@@ -27,6 +27,7 @@ import com.gwowapp.data.model.LiveRoomSession
 import com.gwowapp.data.model.LiveStreamEffect
 import com.gwowapp.data.model.LiveSupporter
 import com.gwowapp.data.model.Message
+import com.gwowapp.data.model.MessagePreviewType
 import com.gwowapp.data.model.MessageStatus
 import com.gwowapp.data.model.NotificationItem
 import com.gwowapp.data.model.NotificationType
@@ -1141,12 +1142,29 @@ class GwowRepository(private val context: Context) {
         )
         dao.insertMessage(initialMsg)
 
+        val previewType = when (mediaType) {
+            "IMAGE" -> MessagePreviewType.PHOTO
+            "VIDEO" -> MessagePreviewType.VIDEO
+            "DOCUMENT" -> MessagePreviewType.DOCUMENT
+            "AUDIO" -> MessagePreviewType.VOICE
+            "LOCATION" -> MessagePreviewType.LOCATION
+            "CONTACT" -> MessagePreviewType.CONTACT
+            else -> MessagePreviewType.TEXT
+        }
+        val cleanPreviewText = when (mediaType) {
+            "DOCUMENT" -> text.substringBefore("|")
+            "LOCATION" -> "📍 " + text.substringBefore("|")
+            "CONTACT" -> "👤 " + text.substringBefore("|")
+            else -> text
+        }
+
         if (isOutgoing) {
             updateConversationLastMessage(
                 conversationId = conversationId,
-                lastMessage = text,
+                lastMessage = cleanPreviewText,
                 status = MessageStatus.SENDING,
-                isOutgoing = true
+                isOutgoing = true,
+                messageType = previewType
             )
             // Simulate network delivery & recipient read receipt progression
             coroutineScope.launch {
@@ -1165,9 +1183,10 @@ class GwowRepository(private val context: Context) {
             dao.updateOutgoingMessagesStatusForConversation(conversationId, MessageStatus.READ.name)
             updateConversationLastMessage(
                 conversationId = conversationId,
-                lastMessage = text,
+                lastMessage = cleanPreviewText,
                 status = MessageStatus.READ,
-                isOutgoing = false
+                isOutgoing = false,
+                messageType = previewType
             )
         }
     }
@@ -1190,7 +1209,8 @@ class GwowRepository(private val context: Context) {
         conversationId: String,
         lastMessage: String,
         status: MessageStatus,
-        isOutgoing: Boolean
+        isOutgoing: Boolean,
+        messageType: MessagePreviewType = MessagePreviewType.TEXT
     ) {
         _conversationsFlow.value = _conversationsFlow.value.map { conv ->
             if (conv.id == conversationId) {
@@ -1200,7 +1220,8 @@ class GwowRepository(private val context: Context) {
                     unreadCount = 0,
                     lastMessageStatus = status,
                     isLastMessageOutgoing = isOutgoing,
-                    formattedTime = "kounye a"
+                    formattedTime = "kounye a",
+                    messageType = messageType
                 )
             } else {
                 conv

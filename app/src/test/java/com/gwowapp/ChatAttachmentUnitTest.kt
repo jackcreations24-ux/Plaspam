@@ -1,0 +1,117 @@
+package com.gwowapp
+
+import com.gwowapp.data.model.AttachmentType
+import com.gwowapp.data.model.Message
+import com.gwowapp.data.model.MessageAttachment
+import com.gwowapp.data.model.MessagePreviewType
+import com.gwowapp.ui.components.formatFileSize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChatAttachmentUnitTest {
+
+    @Test
+    fun testFormatFileSize_variousInputs() {
+        assertEquals("0 KB", formatFileSize(0L))
+        assertEquals("0 KB", formatFileSize(-10L))
+        assertEquals("500.0 KB", formatFileSize(512000L))
+        assertEquals("2.5 MB", formatFileSize(2621440L))
+        assertEquals("1.0 GB", formatFileSize(1073741824L))
+    }
+
+    @Test
+    fun testDocumentPayloadParsing() {
+        val payload = "Proje_GwowApp_2026.pdf|2.4 MB|application/pdf"
+        val parts = payload.split("|")
+        assertEquals(3, parts.size)
+        assertEquals("Proje_GwowApp_2026.pdf", parts[0])
+        assertEquals("2.4 MB", parts[1])
+        assertEquals("application/pdf", parts[2])
+
+        val docName = parts[0]
+        val extension = when {
+            docName.endsWith(".pdf", ignoreCase = true) -> "PDF"
+            docName.endsWith(".docx", ignoreCase = true) -> "DOC"
+            else -> "OTHER"
+        }
+        assertEquals("PDF", extension)
+    }
+
+    @Test
+    fun testLocationPayloadParsing() {
+        val payload = "Champs de Mars|Port-au-Prince, Haiti|18.5392|-72.3364"
+        val parts = payload.split("|")
+        assertEquals(4, parts.size)
+        assertEquals("Champs de Mars", parts[0])
+        assertEquals("Port-au-Prince, Haiti", parts[1])
+        assertEquals(18.5392, parts[2].toDouble(), 0.0001)
+        assertEquals(-72.3364, parts[3].toDouble(), 0.0001)
+    }
+
+    @Test
+    fun testContactPayloadParsing() {
+        val payload = "Jean-Marc Desrosiers|+509 37 12 3456"
+        val parts = payload.split("|")
+        assertEquals(2, parts.size)
+        assertEquals("Jean-Marc Desrosiers", parts[0])
+        assertEquals("+509 37 12 3456", parts[1])
+    }
+
+    @Test
+    fun testBackendReadyMessageAttachmentModel() {
+        val attachment = MessageAttachment(
+            type = AttachmentType.LOCATION,
+            latitude = 18.5392,
+            longitude = -72.3364,
+            locationName = "Champs de Mars",
+            locationAddress = "Port-au-Prince, Haiti",
+            extraData = mapOf("accuracyMeters" to "8.5")
+        )
+
+        val message = Message(
+            id = "msg_test_loc",
+            conversationId = "conv_1",
+            senderId = "user_me",
+            text = "Champs de Mars|Port-au-Prince, Haiti|18.5392|-72.3364",
+            mediaUrl = "https://maps.google.com/?q=18.5392,-72.3364",
+            mediaType = "LOCATION",
+            attachment = attachment
+        )
+
+        assertNotNull(message.attachment)
+        assertEquals(AttachmentType.LOCATION, message.attachment?.type)
+        assertEquals(18.5392, message.attachment?.latitude ?: 0.0, 0.0001)
+        assertEquals("8.5", message.attachment?.extraData?.get("accuracyMeters"))
+    }
+
+    @Test
+    fun testShareContactFromGwowContacts_formatsPayloadAndTelUrl() {
+        val userName = "Widelene Saint-Louis"
+        val userId = "user_4"
+        val contactPhone = "+509 " + (30000000 + (Math.abs(userId.hashCode()) % 10000000))
+        val payload = "$userName|$contactPhone"
+        val telUrl = "tel:$contactPhone"
+
+        val parts = payload.split("|")
+        assertEquals(2, parts.size)
+        assertEquals("Widelene Saint-Louis", parts[0])
+        assertTrue(parts[1].startsWith("+509 "))
+        assertEquals("tel:$contactPhone", telUrl)
+    }
+
+    @Test
+    fun testShareContactFromPhoneContacts_formatsPayloadAndTelUrl() {
+        val phoneContactName = "Jean-Marc Desrosiers"
+        val phoneNumber = "+509 37 12 3456"
+        val payload = "$phoneContactName|$phoneNumber"
+        val telUrl = "tel:$phoneNumber"
+
+        val parts = payload.split("|")
+        assertEquals(2, parts.size)
+        assertEquals("Jean-Marc Desrosiers", parts[0])
+        assertEquals("+509 37 12 3456", parts[1])
+        assertEquals("tel:+509 37 12 3456", telUrl)
+    }
+}

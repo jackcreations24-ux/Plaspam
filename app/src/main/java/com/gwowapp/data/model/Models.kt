@@ -93,6 +93,33 @@ data class Comment(
         get() = maxOf(likesCount, reactions.values.sum())
 }
 
+enum class AttachmentType {
+    DOCUMENT,
+    IMAGE,
+    VIDEO,
+    AUDIO,
+    LOCATION,
+    CONTACT
+}
+
+data class MessageAttachment(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val type: AttachmentType,
+    val uri: String? = null,
+    val fileName: String? = null,
+    val fileSize: Long = 0L,
+    val formattedSize: String = "",
+    val mimeType: String? = null,
+    val durationSeconds: Int? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val locationName: String? = null,
+    val locationAddress: String? = null,
+    val contactName: String? = null,
+    val contactPhone: String? = null,
+    val extraData: Map<String, String> = emptyMap()
+)
+
 data class Message(
     val id: String,
     val conversationId: String,
@@ -102,7 +129,8 @@ data class Message(
     val mediaType: String? = null,
     val timestamp: Long = System.currentTimeMillis(),
     val status: MessageStatus = MessageStatus.SENT,
-    val isOutgoing: Boolean = true
+    val isOutgoing: Boolean = true,
+    val attachment: MessageAttachment? = null
 )
 
 enum class MessagePreviewType {
@@ -110,7 +138,9 @@ enum class MessagePreviewType {
     PHOTO,
     VIDEO,
     DOCUMENT,
-    VOICE
+    VOICE,
+    LOCATION,
+    CONTACT
 }
 
 enum class ConversationCategory {
