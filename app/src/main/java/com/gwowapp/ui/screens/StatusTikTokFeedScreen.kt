@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -77,6 +78,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -88,6 +90,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.DisposableEffect
 import com.gwowapp.data.model.Comment
 import com.gwowapp.data.model.StatusItem
 import com.gwowapp.ui.components.AnimatedStickerVisual
@@ -278,8 +287,9 @@ fun StatusTikTokFeedScreen(
                     .fillMaxSize()
                     .statusDoodleWallpaper(gradientPreset)
             ) {
-                // Background visual asset / custom photo when explicitly provided
+                // Background visual asset / custom photo with Ambient Glass Reflection Effect & Natural Fit (Zero Distortion)
                 if (!stat.mediaUrl.isNullOrBlank()) {
+                    // 1. Ambient Glass Blur Reflection Backdrop (casts image colors/light across the app)
                     AsyncImage(
                         model = stat.mediaUrl,
                         contentDescription = null,
@@ -287,7 +297,7 @@ fun StatusTikTokFeedScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(Color.Black),
-                        alpha = 0.85f
+                        alpha = 0.32f
                     )
                     Box(
                         modifier = Modifier
@@ -295,13 +305,41 @@ fun StatusTikTokFeedScreen(
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        gradientPreset.colors.first().copy(alpha = 0.65f),
-                                        Color.Black.copy(alpha = 0.35f),
-                                        Color.Black.copy(alpha = 0.88f)
+                                        gradientPreset.colors.first().copy(alpha = 0.72f),
+                                        Color.Black.copy(alpha = 0.65f),
+                                        gradientPreset.colors.last().copy(alpha = 0.88f)
                                     )
                                 )
                             )
                     )
+
+                    // 2. Naturally Fitted Foreground Image (Zero distortion, preserving exact aspect ratio with glass frame)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp, vertical = 96.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.Black.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight()
+                                .shadow(16.dp, RoundedCornerShape(20.dp))
+                        ) {
+                            AsyncImage(
+                                model = stat.mediaUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .wrapContentHeight()
+                                    .clip(RoundedCornerShape(20.dp))
+                            )
+                        }
+                    }
                 }
 
                 // 1. Top Story Header (Author info, Category, Privacy Audience, Follow & Close)

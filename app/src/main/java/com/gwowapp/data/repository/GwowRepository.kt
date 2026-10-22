@@ -36,6 +36,7 @@ import com.gwowapp.data.model.StatusItem
 import com.gwowapp.data.model.User
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,10 +52,10 @@ class GwowRepository(private val context: Context) {
         context.applicationContext,
         GwowDatabase::class.java,
         "gwow_database.db"
-    ).fallbackToDestructiveMigration(dropAllTables = true).build()
+    ).build()
 
     private val dao: GwowDao = db.gwowDao()
-    private val coroutineScope = CoroutineScope(Dispatchers.IO)
+    private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     // Current Authenticated User state
     val currentUser = MutableStateFlow(
@@ -1286,7 +1287,7 @@ class GwowRepository(private val context: Context) {
                 totalDiamondsEarned = 42800,
                 roomGoalTitle = "Galaxy 3D Showcase Goal",
                 roomGoalTargetCoins = 60000,
-                activeEffect = LiveStreamEffect.CYBER_VIOLET
+                activeEffect = LiveStreamEffect.NONE
             ),
             LiveRoomSession(
                 id = "live_room_marcus_205",
@@ -1315,7 +1316,7 @@ class GwowRepository(private val context: Context) {
                 totalDiamondsEarned = 68500,
                 roomGoalTitle = "Imperial Castle Goal",
                 roomGoalTargetCoins = 100000,
-                activeEffect = LiveStreamEffect.VELVET_GOLD
+                activeEffect = LiveStreamEffect.NONE
             ),
             LiveRoomSession(
                 id = "live_room_david_404",
@@ -1344,7 +1345,7 @@ class GwowRepository(private val context: Context) {
                 totalDiamondsEarned = 19400,
                 roomGoalTitle = "Crystal Crown Goal",
                 roomGoalTargetCoins = 35000,
-                activeEffect = LiveStreamEffect.MIDNIGHT_PULSE
+                activeEffect = LiveStreamEffect.NONE
             )
         )
     )
@@ -1760,7 +1761,7 @@ class GwowRepository(private val context: Context) {
         title: String,
         description: String,
         topicTag: String,
-        activeEffect: LiveStreamEffect = LiveStreamEffect.CYBER_VIOLET,
+        activeEffect: LiveStreamEffect = LiveStreamEffect.NONE,
         allowGuests: Boolean = true
     ): LiveRoomSession {
         val now = System.currentTimeMillis()

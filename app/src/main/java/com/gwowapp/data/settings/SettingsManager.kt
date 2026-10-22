@@ -21,13 +21,13 @@ class SettingsManager(context: Context) {
     private fun loadSettings(): AppSettings {
         val themeOrdinal = prefs.getInt(KEY_THEME, ThemeMode.SYSTEM.ordinal)
         val langOrdinal = prefs.getInt(KEY_LANGUAGE, AppLanguage.KREYOL.ordinal)
-        val textScaleOrdinal = prefs.getInt(KEY_TEXT_SCALE, TextScale.LARGE.ordinal)
+        val textScaleOrdinal = prefs.getInt(KEY_TEXT_SCALE, TextScale.NORMAL.ordinal)
         val videoQualityOrdinal = prefs.getInt(KEY_VIDEO_QUALITY, VideoQuality.AUTO.ordinal)
 
         return AppSettings(
             themeMode = ThemeMode.entries.getOrElse(themeOrdinal) { ThemeMode.SYSTEM },
             language = AppLanguage.entries.getOrElse(langOrdinal) { AppLanguage.KREYOL },
-            textScale = TextScale.entries.getOrElse(textScaleOrdinal) { TextScale.LARGE },
+            textScale = TextScale.entries.getOrElse(textScaleOrdinal) { TextScale.NORMAL },
             isPrivateProfile = prefs.getBoolean(KEY_PRIVATE_PROFILE, false),
             isDataSaverEnabled = prefs.getBoolean(KEY_DATA_SAVER, false),
             videoQuality = VideoQuality.entries.getOrElse(videoQualityOrdinal) { VideoQuality.AUTO },

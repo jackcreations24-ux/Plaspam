@@ -442,11 +442,15 @@ fun LiveStudioScreen(
 
     val studioCategories = remember {
         listOf(
-            "Konesans & Masterclass",
-            "Biznis & Finans",
+            "Nouvo Lang",
+            "Levanjil",
             "Teknoloji & AI",
+            "Biznis & Finans",
+            "Konesans & Masterclass",
             "Podcast & Deba",
             "Mizik & Kilti",
+            "Gaming & E-sport",
+            "Sante & Byennèt",
             "Q&A VIP"
         )
     }
@@ -1095,47 +1099,62 @@ fun LiveStudioScreen(
                                 }
                             }
 
-                            // Category Selection Card
+                            // Category Selection Card (Grid Style)
                             StudioSectionContainer(
                                 title = "Kategori Emisyon an",
                                 subtitle = "Ede algoritm Gwow la rekòmande Live ou a bay bon odyans lan",
                                 icon = Icons.Default.GridView
                             ) {
-                                FlowRow(
+                                Column(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    studioCategories.forEach { cat ->
-                                        val isSelected = selectedCategory == cat
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = if (isSelected) Color(0xFFEF4444).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.05f),
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (isSelected) Color(0xFFEF4444) else Color.White.copy(alpha = 0.12f)
-                                            ),
-                                            modifier = Modifier.clickable { selectedCategory = cat }
+                                    studioCategories.chunked(2).forEach { rowCategories ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                if (isSelected) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Check,
-                                                        contentDescription = null,
-                                                        tint = Color(0xFFEF4444),
-                                                        modifier = Modifier.size(13.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
+                                            rowCategories.forEach { cat ->
+                                                val isSelected = selectedCategory == cat
+                                                Surface(
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = if (isSelected) Color(0xFFEF4444).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.05f),
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        if (isSelected) Color(0xFFEF4444) else Color.White.copy(alpha = 0.12f)
+                                                    ),
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .clickable { selectedCategory = cat }
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.Center
+                                                    ) {
+                                                        if (isSelected) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.Check,
+                                                                contentDescription = null,
+                                                                tint = Color(0xFFEF4444),
+                                                                modifier = Modifier.size(13.dp)
+                                                            )
+                                                            Spacer(modifier = Modifier.width(4.dp))
+                                                        }
+                                                        Text(
+                                                            text = cat,
+                                                            fontSize = 11.5.sp,
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                            color = if (isSelected) Color.White else Color.White.copy(alpha = 0.78f),
+                                                            maxLines = 1
+                                                        )
+                                                    }
                                                 }
-                                                Text(
-                                                    text = cat,
-                                                    fontSize = 11.5.sp,
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.78f)
-                                                )
+                                            }
+                                            if (rowCategories.size == 1) {
+                                                Spacer(modifier = Modifier.weight(1f))
                                             }
                                         }
                                     }

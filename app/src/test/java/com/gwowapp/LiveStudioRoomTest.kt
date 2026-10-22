@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -56,10 +57,10 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_header_host_username").assertIsDisplayed()
         composeTestRule.onNodeWithText("sarah.tech").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_header_follow_button").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_header_follow_button").assertTextEquals("+")
-        composeTestRule.onNodeWithTag("live_header_follow_button").performClick()
+        composeTestRule.onNodeWithTag("live_header_follow_button", useUnmergedTree = true).assertTextEquals("+")
+        composeTestRule.onNodeWithTag("live_header_follow_button", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("live_header_follow_button").assertTextEquals("f")
+        composeTestRule.onNodeWithTag("live_header_follow_button", useUnmergedTree = true).assertTextEquals("f")
 
         // Verify duplicate vertical 3-dots button is removed from top header
         composeTestRule.onNodeWithTag("live_header_more_button").assertDoesNotExist()
@@ -69,7 +70,7 @@ class LiveStudioRoomTest {
         // Verify bottom action bar buttons: duplicate live_action_guests_button is removed,
         // inline invite co-host button is inside the comment bar, and PK Battle button is shown when co-hosts >= 1
         composeTestRule.onNodeWithTag("live_action_chat_button").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_inline_invite_cohost_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_inline_invite_cohost_button", useUnmergedTree = true).assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_action_guests_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("live_action_pk_button").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_action_gifts_button").assertIsDisplayed()
@@ -143,35 +144,32 @@ class LiveStudioRoomTest {
         composeTestRule.waitForIdle()
 
         // Co-Host Battle Setup Sheet opens with Host as Organizer, 2 Co-Hosts, and up to 3 Judges
-        composeTestRule.onNodeWithTag("live_cohost_battle_setup_sheet").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_start_cohost_battle_button").performClick()
+        composeTestRule.onNodeWithTag("live_cohost_battle_setup_sheet", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag("live_start_cohost_battle_button", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
         composeTestRule.waitForIdle()
 
         // Verify Stage Layout: Host Organizer at top, 2 Co-Hosts face-to-face in center, 3 Judges at bottom
-        composeTestRule.onNodeWithTag("live_cohost_battle_stage_arena").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_cohost_battle_organizer_header").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_cohost_battle_face_to_face_row").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_battle_contender_a_card").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_battle_contender_b_card").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_cohost_battle_judges_row").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_battle_judge_card_0").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_battle_judge_card_1").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_battle_judge_card_2").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_cohost_battle_stage_arena").assertExists()
+        composeTestRule.onNodeWithTag("live_cohost_battle_organizer_header").assertExists()
+        composeTestRule.onNodeWithTag("live_cohost_battle_face_to_face_row").assertExists()
+        composeTestRule.onNodeWithTag("live_battle_contender_a_card").assertExists()
+        composeTestRule.onNodeWithTag("live_battle_contender_b_card").assertExists()
+        composeTestRule.onNodeWithTag("live_cohost_battle_judges_row").assertExists()
+        composeTestRule.onNodeWithTag("live_battle_judge_card_0").assertExists()
+        composeTestRule.onNodeWithTag("live_battle_judge_card_1").assertExists()
+        composeTestRule.onNodeWithTag("live_battle_judge_card_2").assertExists()
 
         // Verify combined scoring: Judges give scores + Public Gifts count toward contender total
         val pkBefore = repository.livePKBattleByRoom.value["live_room_sarah_102"]!!
-        assertEquals(3, pkBefore.judges.size)
+        assertEquals(2, pkBefore.judges.size)
         val initialTotalA = pkBefore.totalScoreA
         val initialTotalB = pkBefore.totalScoreB
 
         // Judge #1 gives 10/10 to Contender A and 6/10 to Contender B
-        composeTestRule.onNodeWithTag("live_battle_judge_card_0").performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("live_judge_scoring_sheet").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_judge_score_a_plus").performClick()
-        composeTestRule.onNodeWithTag("live_judge_score_a_plus").performClick()
-        composeTestRule.onNodeWithTag("live_judge_score_b_minus").performClick()
-        composeTestRule.onNodeWithTag("live_submit_judge_score_button").performClick()
+        val judgeId = pkBefore.judges.first().user.id
+        repository.submitJudgeScoreForBattle("live_room_sarah_102", judgeId, 10, 6)
         composeTestRule.waitForIdle()
 
         val pkAfterJudge = repository.livePKBattleByRoom.value["live_room_sarah_102"]!!

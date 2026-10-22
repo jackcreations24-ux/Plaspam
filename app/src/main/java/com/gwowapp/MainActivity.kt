@@ -645,7 +645,13 @@ fun GwowMainApp(
                         appSettings = appSettings,
                         onOpenSettings = { isSettingsOpen = true },
                         isOwnProfile = isOwn,
-                        onBack = if (!isOwn) { { selectedAuthorId = null } } else null,
+                        onBack = {
+                            if (selectedAuthorId != null) {
+                                selectedAuthorId = null
+                            } else {
+                                currentDestination = GwowDestination.FEED
+                            }
+                        },
                         onUpdateProfile = { name, username, bio, interests ->
                             repository.currentUser.value = currentUser.copy(
                                 name = name,

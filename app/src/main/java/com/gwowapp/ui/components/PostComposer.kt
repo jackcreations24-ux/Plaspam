@@ -1,6 +1,9 @@
 package com.gwowapp.ui.components
 
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -193,6 +197,7 @@ fun CreatePostBottomSheet(
 
     // Navigation state: false = Composer, true = Post Settings
     var isSettingsView by remember { mutableStateOf(false) }
+    var isLiveStudioConfigActive by remember { mutableStateOf(false) }
 
     // Editor state
     var contentText by remember { mutableStateOf("") }
@@ -205,6 +210,7 @@ fun CreatePostBottomSheet(
             }
         )
     }
+
     var liveTopicTag by remember { mutableStateOf("Masterclass Live") }
     var attachedImageUrl by remember {
         mutableStateOf(
@@ -215,6 +221,15 @@ fun CreatePostBottomSheet(
         mutableStateOf(
             if (initialType == PostType.VIDEO) "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" else ""
         )
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            attachedImageUrl = uri.toString()
+            Toast.makeText(context, "Imaj chwazi avèk siksè nan galeri a!", Toast.LENGTH_SHORT).show()
+        }
     }
 
     // Post Settings State
@@ -290,7 +305,25 @@ fun CreatePostBottomSheet(
             )
         }
     ) {
-        if (!isSettingsView) {
+        if (activeTool == "live" && isLiveStudioConfigActive) {
+            LiveStudioScreen(
+                currentUser = currentUser,
+                initialTitle = contentText,
+                onBack = { isLiveStudioConfigActive = false },
+                onContinueToLiveRoom = { config ->
+                    if (onStartLiveBroadcast != null) {
+                        onStartLiveBroadcast(
+                            config.title,
+                            contentText.ifBlank { config.hashtags.joinToString(" ") },
+                            config.category
+                        )
+                        onDismiss()
+                    } else {
+                        publishAction()
+                    }
+                }
+            )
+        } else if (!isSettingsView) {
             // ==========================================
             // STEP 1: CLEAN COMPOSER VIEW
             // ==========================================
@@ -535,7 +568,7 @@ fun CreatePostBottomSheet(
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "Gwow Live Studio • HD Camera & 3D Gifts",
+                                                text = "Gwow Live Studio",
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     color = Color.White,
                                                     fontWeight = FontWeight.ExtraBold
@@ -544,24 +577,60 @@ fun CreatePostBottomSheet(
                                         }
                                     }
 
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                    val composerCategories = listOf(
+                                        "Nouvo Lang",
+                                        "Levanjil",
+                                        "Teknoloji & AI",
+                                        "Biznis & Finans",
+                                        "Konesans & Masterclass",
+                                        "Podcast & Deba",
+                                        "Mizik & Kilti",
+                                        "Gaming & E-sport",
+                                        "Sante & Byennèt",
+                                        "Q&A VIP"
+                                    )
+
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 210.dp)
+                                            .verticalScroll(rememberScrollState()),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        listOf("Masterclass Live", "Android & AI", "SaaS & FinTech", "Design Studio").forEach { tag ->
-                                            val selected = liveTopicTag == tag
-                                            Surface(
-                                                shape = RoundedCornerShape(50),
-                                                color = if (selected) Color(0xFFFF1E8A) else Color.White.copy(alpha = 0.08f),
-                                                modifier = Modifier.clickable { liveTopicTag = tag }
+                                        composerCategories.chunked(2).forEach { rowCats ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                Text(
-                                                    text = tag,
-                                                    color = Color.White,
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                )
+                                                rowCats.forEach { tag ->
+                                                    val selected = liveTopicTag == tag
+                                                    Surface(
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        color = if (selected) Color(0xFFFF1E8A) else Color.White.copy(alpha = 0.08f),
+                                                        border = BorderStroke(1.dp, if (selected) Color(0xFFFF1E8A) else Color.White.copy(alpha = 0.12f)),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .clickable { liveTopicTag = tag }
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Text(
+                                                                text = tag,
+                                                                color = Color.White,
+                                                                fontSize = 11.sp,
+                                                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                                                maxLines = 1
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                if (rowCats.size == 1) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
                                             }
                                         }
                                     }
@@ -569,30 +638,22 @@ fun CreatePostBottomSheet(
                                     if (onStartLiveBroadcast != null) {
                                         Button(
                                             onClick = {
-                                                val title = contentText.take(60).ifBlank {
-                                                    "${currentUser?.name ?: "Alexandre"} • Live Studio"
-                                                }
-                                                onStartLiveBroadcast(
-                                                    title,
-                                                    contentText.ifBlank { "Sesyon an dirèk sou Gwow Live Room!" },
-                                                    liveTopicTag
-                                                )
-                                                onDismiss()
+                                                isLiveStudioConfigActive = true
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF1E8A)),
                                             shape = RoundedCornerShape(50),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(42.dp)
-                                                .testTag("launch_live_room_button")
+                                                .testTag("continue_to_live_studio_btn")
                                         ) {
                                             Icon(Icons.Default.Podcasts, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text(
-                                                text = "Lanse An Dirèk • Go Live Now",
+                                                text = "Kontinye • Parametre Live Studio",
                                                 color = Color.White,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 13.sp
+                                                fontSize = 12.sp
                                             )
                                         }
                                     }
@@ -624,8 +685,7 @@ fun CreatePostBottomSheet(
                                 onClick = {
                                     activeTool = "galeri"
                                     if (attachedImageUrl.isBlank()) {
-                                        attachedImageUrl = "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80"
-                                        Toast.makeText(context, "Imaj chwazi nan galeri", Toast.LENGTH_SHORT).show()
+                                        galleryLauncher.launch("image/*")
                                     } else {
                                         attachedImageUrl = ""
                                     }
@@ -670,24 +730,6 @@ fun CreatePostBottomSheet(
                     }
                 }
             }
-        } else if (activeTool == "live") {
-            LiveStudioScreen(
-                currentUser = currentUser,
-                initialTitle = contentText,
-                onBack = { isSettingsView = false },
-                onContinueToLiveRoom = { config ->
-                    if (onStartLiveBroadcast != null) {
-                        onStartLiveBroadcast(
-                            config.title,
-                            contentText.ifBlank { config.hashtags.joinToString(" ") },
-                            config.category
-                        )
-                        onDismiss()
-                    } else {
-                        publishAction()
-                    }
-                }
-            )
         } else {
             // ==========================================
             // STEP 2: PROFESSIONAL POST SETTINGS SCREEN

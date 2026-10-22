@@ -33,7 +33,7 @@ enum class VideoQuality(val label: String, val detail: String) {
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val language: AppLanguage = AppLanguage.KREYOL,
-    val textScale: TextScale = TextScale.LARGE,
+    val textScale: TextScale = TextScale.NORMAL,
     val isPrivateProfile: Boolean = false,
     val isDataSaverEnabled: Boolean = false,
     val videoQuality: VideoQuality = VideoQuality.AUTO,

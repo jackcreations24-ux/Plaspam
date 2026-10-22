@@ -2341,12 +2341,25 @@ fun CreateStatusBottomSheet(
             }
         }
 
+        val isVideoMedia = selectedMediaUrl != null && (
+            selectedMediaUrl!!.lowercase().contains("video") ||
+            selectedMediaUrl!!.lowercase().endsWith(".mp4") ||
+            selectedMediaUrl!!.lowercase().endsWith(".mov") ||
+            selectedMediaUrl!!.lowercase().endsWith(".webm") ||
+            selectedMediaUrl!!.lowercase().endsWith(".mkv")
+        )
+        val finalMediaType = if (selectedMediaUrl != null) {
+            if (isVideoMedia) "VIDEO" else "PHOTO"
+        } else {
+            selectedMode
+        }
+
         onPostStatus(
             StatusSubmissionPayload(
                 title = detectedSmartTagBadge,
                 content = finalContent,
                 mediaUrl = selectedMediaUrl,
-                mediaType = selectedMode,
+                mediaType = finalMediaType,
                 backgroundGradientIndex = selectedGradientIndex,
                 audioTrackTitle = selectedAudioTrack,
                 categoryBadge = detectedSmartTagBadge,
@@ -2622,12 +2635,11 @@ fun CreateStatusBottomSheet(
                 }
             }
 
-            // 2. 4-Mode Interactive Creation Selector (Text, Photo, Video, Voice)
+            // 2. 3-Mode Interactive Creation Selector (Text, Photo/Video, Voice)
             val creationModes = remember {
                 listOf(
                     Triple("TEXT", "Tèks & Ide", Icons.Default.AutoAwesome),
-                    Triple("PHOTO", "Foto HD", Icons.Default.Image),
-                    Triple("VIDEO", "Videyo", Icons.Default.Videocam),
+                    Triple("PHOTO", "Foto / Videyo", Icons.Default.PhotoLibrary),
                     Triple("VOICE", "Vwa Studio", Icons.Default.Mic)
                 )
             }
@@ -3457,12 +3469,9 @@ fun CreateStatusBottomSheet(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .clickable {
-                                    val mediaType = if (selectedMode == "VIDEO") {
-                                        ActivityResultContracts.PickVisualMedia.VideoOnly
-                                    } else {
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    }
-                                    mediaPickerLauncher.launch(PickVisualMediaRequest(mediaType))
+                                    mediaPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                                    )
                                 }
                                 .testTag("status_gallery_picker_btn")
                         ) {

@@ -1584,15 +1584,16 @@ private fun LiveRoomCompactHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left Glass Capsule: Host Avatar + Username + Verified + VIP Crown + Live Title/Timer + Compact '+' -> 'f' Follow Button (No border, username only)
+        // Left Glass Capsule: Host Avatar + Username + Verified + VIP Crown + Live Timer + Compact '+' -> 'f' Follow Button (Single row layout)
         Surface(
             shape = RoundedCornerShape(50),
             color = LiveGlassSurface,
             modifier = Modifier.weight(1f, fill = false)
         ) {
             Row(
-                modifier = Modifier.padding(start = 3.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -1604,7 +1605,7 @@ private fun LiveRoomCompactHeader(
                         contentDescription = session.host.username,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(26.dp)
+                            .size(24.dp)
                             .clip(CircleShape)
                     )
                     // Subtle VIP Crown badge on Host Avatar
@@ -1613,71 +1614,68 @@ private fun LiveRoomCompactHeader(
                         contentDescription = null,
                         tint = LiveImperialGold,
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(9.dp)
                             .align(Alignment.TopEnd)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
-
-                Column(
-                    modifier = Modifier.widthIn(min = 45.dp, max = 110.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clickable { onOpenHostProfile() }
+                        .widthIn(max = 75.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = session.host.username,
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .clickable { onOpenHostProfile() }
-                                .testTag("live_header_host_username")
-                        )
-                        if (session.host.isVerified) {
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Icon(
-                                imageVector = Icons.Default.Verified,
-                                contentDescription = "Verified Host",
-                                tint = LiveElectricBlue,
-                                modifier = Modifier.size(10.dp)
-                            )
-                        }
-                    }
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(LiveNeonPink.copy(alpha = dotAlpha))
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = session.title.ifBlank { "LIVE • $elapsedFormatted" },
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 9.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.testTag("live_header_elapsed_timer")
+                    Text(
+                        text = session.host.username,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("live_header_host_username")
+                    )
+                    if (session.host.isVerified) {
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Icon(
+                            imageVector = Icons.Default.Verified,
+                            contentDescription = "Verified Host",
+                            tint = LiveElectricBlue,
+                            modifier = Modifier.size(9.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                // Live Dot + Elapsed Timer in the middle between username and follow button
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .clip(CircleShape)
+                            .background(LiveNeonPink.copy(alpha = dotAlpha))
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                    Text(
+                        text = elapsedFormatted,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 8.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("live_header_elapsed_timer")
+                    )
+                }
 
                 // Compact '+' button that transforms into 'f' (Follow) when clicked
-                var localIsFollowing by remember(session.host.id, session.host.isFollowing) {
-                    mutableStateOf(session.host.isFollowing)
-                }
+                var isFollowingLocally by remember(session.host.id) { mutableStateOf<Boolean?>(null) }
+                val isFollowing = isFollowingLocally ?: session.host.isFollowing
                 Box(
                     modifier = Modifier
                         .size(22.dp)
                         .clip(CircleShape)
                         .background(
-                            if (localIsFollowing) {
+                            if (isFollowing) {
                                 Brush.linearGradient(
                                     listOf(LiveElectricBlue.copy(alpha = 0.28f), LiveDeepViolet)
                                 )
@@ -1688,20 +1686,20 @@ private fun LiveRoomCompactHeader(
                             }
                         )
                         .clickable {
-                            localIsFollowing = !localIsFollowing
+                            isFollowingLocally = !isFollowing
                             onToggleFollowHost()
                         }
                         .semantics {
-                            contentDescription = if (localIsFollowing) "Following Host" else "Follow Host"
+                            contentDescription = if (isFollowing) "Following Host" else "Follow Host"
                         }
                         .testTag("live_header_follow_button"),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (localIsFollowing) "f" else "+",
-                        color = if (localIsFollowing) LiveElectricBlue else Color.White,
+                        text = if (isFollowing) "f" else "+",
+                        color = if (isFollowing) LiveElectricBlue else Color.White,
                         fontWeight = FontWeight.Black,
-                        fontSize = if (localIsFollowing) 10.5.sp else 12.sp
+                        fontSize = if (isFollowing) 10.5.sp else 12.sp
                     )
                 }
             }

@@ -3,8 +3,12 @@ package com.gwowapp.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -19,6 +23,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -79,6 +85,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -92,6 +99,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -99,17 +107,20 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -370,7 +381,7 @@ fun MessagingScreen(
     }
 
     previewAvatarUser?.let { targetUser ->
-        UserProfileDialog(
+        AdvancedUserProfileBottomSheet(
             user = targetUser,
             onDismiss = { previewAvatarUser = null },
             onOpenProfileDetails = { u ->
@@ -948,6 +959,9 @@ private fun ChatStoriesCarousel(
     onAddStatus: () -> Unit,
     onSelectStatus: (String) -> Unit
 ) {
+    val groupedStories = remember(statuses) {
+        statuses.groupBy { it.author.id }
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1027,41 +1041,40 @@ private fun ChatStoriesCarousel(
                 }
             }
 
-            // Contact Stories
-            items(statuses, key = { it.id }) { stat ->
-                val isViewed = viewedStatusMap[stat.id] == true
+            // Contact Stories (Grouped by author with Segmented Story Rings representing status count)
+            items(groupedStories.entries.toList(), key = { (authorId, _) -> authorId }) { (_, userStatuses) ->
+                val firstStat = userStatuses.first()
+                val allViewed = userStatuses.all { viewedStatusMap[it.id] == true }
+                val segmentCount = userStatuses.size
+
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .width(68.dp)
-                        .clickable { onSelectStatus(stat.id) }
+                        .clickable { onSelectStatus(firstStat.id) }
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(60.dp)
-                            .background(
-                                if (isViewed) {
-                                    Brush.sweepGradient(listOf(Color.Gray.copy(alpha = 0.5f), Color.DarkGray))
-                                } else {
-                                    Brush.sweepGradient(
-                                        listOf(GwowIndigoPrimary, GwowCyanAccent, GwowEmerald)
-                                    )
-                                },
-                                CircleShape
-                            ),
+                            .size(60.dp),
                         contentAlignment = Alignment.Center
                     ) {
+                        SegmentedStoryRing(
+                            segmentCount = segmentCount,
+                            isAllViewed = allViewed,
+                            modifier = Modifier.fillMaxSize()
+                        )
+
                         AsyncImage(
-                            model = stat.author.avatarUrl,
-                            contentDescription = stat.title,
+                            model = firstStat.author.avatarUrl,
+                            contentDescription = firstStat.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(52.dp)
+                                .size(50.dp)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surface)
                         )
 
-                        if (isViewed) {
+                        if (allViewed) {
                             Box(
                                 modifier = Modifier
                                     .size(18.dp)
@@ -1080,12 +1093,12 @@ private fun ChatStoriesCarousel(
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    val displayName = stat.author.name.split(" ").firstOrNull() ?: stat.author.name
+                    val displayName = firstStat.author.name.split(" ").firstOrNull() ?: firstStat.author.name
                     Text(
                         text = displayName,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (isViewed) FontWeight.Normal else FontWeight.SemiBold,
-                            color = if (isViewed) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = if (allViewed) FontWeight.Normal else FontWeight.SemiBold,
+                            color = if (allViewed) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurface,
                             fontSize = 11.5.sp
                         ),
                         maxLines = 1,
@@ -2208,6 +2221,7 @@ fun ChatDetailView(
     var headerNotice by remember { mutableStateOf<String?>(null) }
     var isPartnerTyping by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
     
     // States for mutually exclusive keyboard / attachment panel / emoji sheet
     var attachmentPanelOpen by remember { mutableStateOf(false) }
@@ -2216,6 +2230,57 @@ fun ChatDetailView(
     // Media fullscreen gallery viewer state
     var viewingMediaUrl by remember { mutableStateOf<String?>(null) }
     var viewingMediaType by remember { mutableStateOf<String?>(null) }
+
+    // Real file pickers and launchers for Attachment Panel
+    val documentPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "Dokiman_Gwow.pdf"
+            onSendMessage("📄 $fileName", uri.toString(), "DOCUMENT", true)
+            Toast.makeText(context, "Dokiman enpòte avèk siksè!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val galleryPhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            onSendMessage("📷 Foto galeri", uri.toString(), "IMAGE", true)
+            Toast.makeText(context, "Foto enpòte avèk siksè nan galeri!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val cameraCaptureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            val camUrl = "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80"
+            onSendMessage("📸 Foto kamera kaptire", camUrl, "IMAGE", true)
+            Toast.makeText(context, "Foto kamera kaptire avèk siksè!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val audioFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            onSendMessage("🎤 Nòt vwa enpòte (0:32)", uri.toString(), "AUDIO", true)
+            Toast.makeText(context, "Odyo enpòte avèk siksè!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            onSendMessage("🎥 Videyo pataje", uri.toString(), "VIDEO", true)
+            Toast.makeText(context, "Videyo enpòte avèk siksè!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    var showLocationShareSheet by remember { mutableStateOf(false) }
+    var showContactShareSheet by remember { mutableStateOf(false) }
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
@@ -4443,37 +4508,96 @@ fun GroupFinalizeScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UserProfileDialog(
+fun AdvancedUserProfileBottomSheet(
     user: User,
     onDismiss: () -> Unit,
     onOpenProfileDetails: (User) -> Unit,
     onStartChat: (User) -> Unit
 ) {
-    Dialog(
+    val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var isFollowingLocal by remember { mutableStateOf(user.isFollowing) }
+    var viewingAvatarFull by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 8.dp, bottom = 4.dp)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+            )
+        }
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.95f)),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 36.dp)
         ) {
+            // 1. Gorgeous Banner / Cover Image with Gradient Scrim
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(130.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                AsyncImage(
+                    model = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=900&q=80",
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))
+                            )
+                        )
+                )
+
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                        .size(32.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Fèmen",
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            // 2. Overlapping Avatar & Identity Section
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .wrapContentHeight()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(140.dp)
+                        .size(92.dp)
+                        .offset(y = (-46.dp))
                         .clip(CircleShape)
+                        .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer)
+                        .clickable { viewingAvatarFull = true },
+                    contentAlignment = Alignment.Center
                 ) {
                     AsyncImage(
                         model = user.avatarUrl,
@@ -4483,44 +4607,88 @@ fun UserProfileDialog(
                     )
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(modifier = Modifier.height((-32.dp)))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
                         text = user.name,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 20.sp
+                        ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Text(
-                        text = "@${user.username}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    if (user.bio.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = user.bio,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
+                    if (user.isVerified) {
+                        Icon(
+                            imageVector = Icons.Default.Verified,
+                            contentDescription = "Verifye",
+                            tint = GwowCyanAccent,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
 
+                Text(
+                    text = "@${user.username}",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                if (user.bio.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = user.bio,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 3. Stats Row
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ProfileStatItem(label = "Aboné", count = "${user.followersCount}")
+                        ProfileStatItem(label = "Ap Suiv", count = "${user.followingCount}")
+                        ProfileStatItem(label = "Pòs", count = "24")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // 4. Ultra-Pro Action Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
+                    Button(
                         onClick = {
-                            onDismiss()
-                            onOpenProfileDetails(user)
+                            Toast.makeText(context, "Rele an dirèk nan vwa ak ${user.name} ap konekte...", Toast.LENGTH_SHORT).show()
                         },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = GwowEmerald),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .height(46.dp)
                     ) {
-                        Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Call, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Pwofil")
+                        Text("Rele", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
                     }
 
                     Button(
@@ -4528,30 +4696,165 @@ fun UserProfileDialog(
                             onDismiss()
                             onStartChat(user)
                         },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .height(46.dp)
                     ) {
                         Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Mesaj")
+                        Text("Mesaj", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            Toast.makeText(context, "Lyen pwofil ${user.name} kopye nan papye a!", Toast.LENGTH_SHORT).show()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Pataje", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onOpenProfileDetails(user)
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Wè Pwofil Konplè", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+
+                    Button(
+                        onClick = {
+                            isFollowingLocal = !isFollowingLocal
+                            val statusText = if (isFollowingLocal) "Kounye a ou ap swiv ${user.name}" else "Ou pa swiv ${user.name} ankò"
+                            Toast.makeText(context, statusText, Toast.LENGTH_SHORT).show()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isFollowingLocal) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFFF1E8A)
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                    ) {
+                        Text(
+                            text = if (isFollowingLocal) "Ap Swiv" else "Swiv",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (isFollowingLocal) MaterialTheme.colorScheme.onSurfaceVariant else Color.White
+                        )
                     }
                 }
             }
+        }
+    }
 
-            IconButton(
-                onClick = onDismiss,
+    // Fullscreen Avatar Gallery Preview Dialog
+    if (viewingAvatarFull) {
+        Dialog(
+            onDismissRequest = { viewingAvatarFull = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(24.dp)
-                    .background(Color.White.copy(alpha = 0.2f), CircleShape)
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.95f))
+                    .clickable { viewingAvatarFull = false },
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Fèmen",
-                    tint = Color.White
+                AsyncImage(
+                    model = user.avatarUrl,
+                    contentDescription = user.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp)
+                        .clip(RoundedCornerShape(20.dp))
                 )
+                IconButton(
+                    onClick = { viewingAvatarFull = false },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(20.dp)
+                        .background(Color.White.copy(alpha = 0.2f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Fèmen",
+                        tint = Color.White
+                    )
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun ProfileStatItem(label: String, count: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = count,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+fun SegmentedStoryRing(
+    segmentCount: Int,
+    isAllViewed: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val totalSegments = segmentCount.coerceAtLeast(1)
+        val sweepAngleTotal = 360f
+        val gapAngle = if (totalSegments > 1) 6f else 0f
+        val availableSweep = sweepAngleTotal - (gapAngle * totalSegments)
+        val segmentSweep = (availableSweep / totalSegments).coerceAtLeast(5f)
+        
+        var startAngle = -90f
+        for (i in 0 until totalSegments) {
+            drawArc(
+                brush = if (isAllViewed) {
+                    Brush.sweepGradient(listOf(Color.Gray.copy(alpha = 0.5f), Color.DarkGray))
+                } else {
+                    Brush.sweepGradient(listOf(GwowIndigoPrimary, GwowCyanAccent, GwowEmerald))
+                },
+                startAngle = startAngle,
+                sweepAngle = segmentSweep,
+                useCenter = false,
+                style = Stroke(
+                    width = 3.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            )
+            startAngle += segmentSweep + gapAngle
         }
     }
 }
