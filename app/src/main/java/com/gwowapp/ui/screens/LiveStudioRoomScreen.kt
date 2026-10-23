@@ -161,7 +161,12 @@ import com.gwowapp.data.model.User
 import com.gwowapp.data.repository.GwowRepository
 import com.gwowapp.ui.components.ActiveGiftShowcaseEvent
 import com.gwowapp.ui.components.SharePostBottomSheet
+import com.gwowapp.ui.components.BattleVSContenders
+import com.gwowapp.ui.components.BattleWinnerResultData
 import com.gwowapp.ui.components.FloatingReactionParticle
+import com.gwowapp.ui.components.LiveBattleFloatingLeaderboardOverlay
+import com.gwowapp.ui.components.LiveBattleVersusOverlay
+import com.gwowapp.ui.components.LiveBattleWinnerOverlay
 import com.gwowapp.ui.components.LiveCoHostBattleSetupBottomSheet
 import com.gwowapp.ui.components.LiveCoHostBattleStageArena
 import com.gwowapp.ui.components.LiveDeepViolet
@@ -294,6 +299,36 @@ fun LiveStudioRoomScreen(
 
     // 3D Full-screen gift showcase queue
     var active3DGiftShowcase by remember { mutableStateOf<ActiveGiftShowcaseEvent?>(null) }
+
+    // Full-screen Versus (VS) Lottie Battle Sequence Intro state
+    var activeBattleVSIntro by remember { mutableStateOf<BattleVSContenders?>(null) }
+
+    // Full-screen End-of-Battle Winner Lottie Celebration state
+    var activeBattleWinnerResult by remember { mutableStateOf<BattleWinnerResultData?>(null) }
+
+    fun triggerEndOfBattleWinnerScreen(state: com.gwowapp.data.model.LivePKBattleState?) {
+        val currentBattle = state ?: return
+        val result = BattleWinnerResultData.fromPKBattleState(currentBattle, session.host)
+        activeBattleVSIntro = null
+        activeBattleWinnerResult = result
+        val announcementMsg = if (result.isTie) {
+            "⚡ BATTLE FINI AN EGALITE! @${result.contenderA.username} (${result.giftScoreA} 💎) = @${result.contenderB.username} (${result.giftScoreB} 💎)"
+        } else {
+            "🏆 GAYAN BATTLE LA: @${result.winnerUser.username} genyen avèk ${result.winnerGiftScore} 💎 (${result.winnerTotalScore} PTS) nan Klasman an!"
+        }
+        repository.appendLiveChatMessage(
+            roomId = session.id,
+            message = LiveChatMessage(
+                id = "lmsg_battle_win_${System.currentTimeMillis()}",
+                roomId = session.id,
+                sender = session.host,
+                text = announcementMsg,
+                type = LiveChatMessageType.HOST_ANNOUNCEMENT,
+                vipLevel = 10,
+                isModerator = true
+            )
+        )
+    }
 
     // Controlled Floating Reactions Particle List (max 18 concurrent particles for low-end performance)
     val reactionParticles = remember { mutableStateListOf<FloatingReactionParticle>() }
@@ -531,12 +566,32 @@ fun LiveStudioRoomScreen(
                     onOpenGifts = { showGiftSheet = true }
                 )
 
-                // PK Battle Dual Score Bar & Co-Host Battle Stage Arena (When PK Battle is active)
+                // PK Battle Dual Score Bar, Floating Gift Leaderboard & Co-Host Battle Stage Arena (When Battle is active)
                 if (pkBattleState != null && pkBattleState.isActive) {
                     Spacer(modifier = Modifier.height(6.dp))
                     LivePKBattleScoreBar(
                         pkState = pkBattleState,
                         hostName = session.host.username
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LiveBattleFloatingLeaderboardOverlay(
+                        pkState = pkBattleState,
+                        hostUser = session.host,
+                        onGiftContenderA = {
+                            giftTargetContenderSide = 1
+                            showGiftSheet = true
+                        },
+                        onGiftContenderB = {
+                            giftTargetContenderSide = 2
+                            showGiftSheet = true
+                        },
+                        onOpenFullLeaderboard = {
+                            showLeaderboardSheet = true
+                        },
+                        onAnnounceWinner = {
+                            triggerEndOfBattleWinnerScreen(pkBattleState)
+                            repository.togglePKBattle(session.id, false)
+                        }
                     )
                     if (pkBattleState.isCoHostBattle) {
                         Spacer(modifier = Modifier.height(6.dp))
@@ -556,10 +611,20 @@ fun LiveStudioRoomScreen(
                                 showJudgeScoringSheet = true
                             },
                             onEndBattle = {
+                                triggerEndOfBattleWinnerScreen(pkBattleState)
                                 repository.togglePKBattle(session.id, false)
                                 coroutineScope.launch {
                                     snackbarHostState.showSnackbar("Battle Co-Host fini.")
                                 }
+                            },
+                            onReplayVSIntro = {
+                                activeBattleVSIntro = BattleVSContenders(
+                                    contenderA = pkBattleState.contenderA ?: session.host,
+                                    contenderB = pkBattleState.contenderB ?: pkBattleState.opponentUser,
+                                    organizer = pkBattleState.organizerHost ?: session.host,
+                                    judgesCount = pkBattleState.judges.size,
+                                    battleTitle = "BATTLE CO-HOST"
+                                )
                             }
                         )
                     }
@@ -609,6 +674,7 @@ fun LiveStudioRoomScreen(
                                 selectedJudgeForScoring = pkBattleState.judges.firstOrNull()
                                 showJudgeScoringSheet = true
                             } else if (pkBattleState?.isActive == true) {
+                                triggerEndOfBattleWinnerScreen(pkBattleState)
                                 repository.togglePKBattle(session.id, false)
                                 coroutineScope.launch {
                                     snackbarHostState.showSnackbar("PK Battle fini.")
@@ -642,6 +708,49 @@ fun LiveStudioRoomScreen(
                 showcaseEvent = active3DGiftShowcase,
                 onAnimationFinished = { active3DGiftShowcase = null }
             )
+
+            // ==================== LAYER 7: FULL-SCREEN BATTLE VERSUS (VS) LOTTIE SEQUENCE OVERLAY ====================
+            activeBattleVSIntro?.let { vsData ->
+                LiveBattleVersusOverlay(
+                    vsData = vsData,
+                    onDismiss = { activeBattleVSIntro = null }
+                )
+            }
+
+            // ==================== LAYER 8: FULL-SCREEN END-OF-BATTLE WINNER LOTTIE CELEBRATION OVERLAY ====================
+            activeBattleWinnerResult?.let { winnerResult ->
+                LiveBattleWinnerOverlay(
+                    result = winnerResult,
+                    onRematchBattle = {
+                        activeBattleWinnerResult = null
+                        if (winnerResult.isCoHostBattle) {
+                            repository.startCoHostPKBattle(
+                                roomId = session.id,
+                                contenderA = winnerResult.contenderA,
+                                contenderB = winnerResult.contenderB,
+                                selectedJudges = winnerResult.judges.map { it.user }
+                            )
+                            activeBattleVSIntro = BattleVSContenders(
+                                contenderA = winnerResult.contenderA,
+                                contenderB = winnerResult.contenderB,
+                                organizer = winnerResult.organizer ?: session.host,
+                                judgesCount = winnerResult.judges.size,
+                                battleTitle = "BATTLE CO-HOST"
+                            )
+                        } else {
+                            repository.togglePKBattle(session.id, true)
+                            activeBattleVSIntro = BattleVSContenders(
+                                contenderA = winnerResult.contenderA,
+                                contenderB = winnerResult.contenderB,
+                                organizer = session.host,
+                                judgesCount = 0,
+                                battleTitle = "PK BATTLE"
+                            )
+                        }
+                    },
+                    onDismiss = { activeBattleWinnerResult = null }
+                )
+            }
         }
     }
 
@@ -1156,6 +1265,14 @@ fun LiveStudioRoomScreen(
                     selectedJudges = selectedJudges
                 )
                 showCoHostBattleSetupSheet = false
+                activeBattleWinnerResult = null
+                activeBattleVSIntro = BattleVSContenders(
+                    contenderA = contenderA,
+                    contenderB = contenderB,
+                    organizer = session.host,
+                    judgesCount = selectedJudges.size,
+                    battleTitle = "BATTLE CO-HOST"
+                )
                 coroutineScope.launch {
                     snackbarHostState.showSnackbar(
                         "Battle Co-Host lanse: @${contenderA.username} vs @${contenderB.username} (${selectedJudges.size} Jij)!"
@@ -1165,6 +1282,23 @@ fun LiveStudioRoomScreen(
             onStartStandardPK = {
                 repository.togglePKBattle(session.id, true)
                 showCoHostBattleSetupSheet = false
+                val opponentUser = guests.firstOrNull { it.user.id != session.host.id }?.user
+                    ?: pkBattleState?.opponentUser
+                    ?: User(
+                        id = "pk_opp_marcus",
+                        name = "Marcus Saint-Jean",
+                        username = "marcus_live",
+                        avatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300",
+                        bio = "Live Creator & PK Challenger"
+                    )
+                activeBattleWinnerResult = null
+                activeBattleVSIntro = BattleVSContenders(
+                    contenderA = session.host,
+                    contenderB = opponentUser,
+                    organizer = session.host,
+                    judgesCount = 0,
+                    battleTitle = "PK BATTLE"
+                )
             },
             onDismiss = { showCoHostBattleSetupSheet = false }
         )
@@ -1187,6 +1321,7 @@ fun LiveStudioRoomScreen(
                 showGiftSheet = true
             },
             onEndBattle = {
+                triggerEndOfBattleWinnerScreen(pkBattleState)
                 repository.togglePKBattle(session.id, false)
             },
             onDismiss = { showJudgeScoringSheet = false }
@@ -1624,6 +1759,7 @@ private fun LiveRoomCompactHeader(
                     modifier = Modifier
                         .clickable { onOpenHostProfile() }
                         .widthIn(max = 75.dp)
+                        .testTag("live_header_host_username")
                 ) {
                     Text(
                         text = session.host.username,
@@ -1631,8 +1767,7 @@ private fun LiveRoomCompactHeader(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 10.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("live_header_host_username")
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (session.host.isVerified) {
                         Spacer(modifier = Modifier.width(2.dp))

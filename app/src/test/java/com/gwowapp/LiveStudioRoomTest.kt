@@ -57,10 +57,10 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_header_host_username").assertIsDisplayed()
         composeTestRule.onNodeWithText("sarah.tech").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_header_follow_button").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("live_header_follow_button", useUnmergedTree = true).assertTextEquals("+")
-        composeTestRule.onNodeWithTag("live_header_follow_button", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("live_header_follow_button").assertTextEquals("+")
+        composeTestRule.onNodeWithTag("live_header_follow_button").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("live_header_follow_button", useUnmergedTree = true).assertTextEquals("f")
+        composeTestRule.onNodeWithTag("live_header_follow_button").assertTextEquals("f")
 
         // Verify duplicate vertical 3-dots button is removed from top header
         composeTestRule.onNodeWithTag("live_header_more_button").assertDoesNotExist()
@@ -293,4 +293,197 @@ class LiveStudioRoomTest {
         composeTestRule.waitForIdle()
         assertTrue(closed)
     }
+
+    @Test
+    fun coHostBattle_triggersVersusScreenWithLottieSequenceBetweenTwoCoHosts() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repository = GwowRepository(context)
+
+        composeTestRule.setContent {
+            GwowTheme(darkTheme = true) {
+                LiveStudioRoomScreen(
+                    roomId = "live_room_sarah_102",
+                    repository = repository,
+                    onCloseRoom = {},
+                    onOpenUserProfile = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        // 1. Open Co-Host Battle Setup Sheet via bottom action PK Battle button
+        composeTestRule.onNodeWithTag("live_action_pk_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_cohost_battle_setup_sheet", useUnmergedTree = true).assertExists()
+
+        // 2. Launch Co-Host Battle
+        composeTestRule.onNodeWithTag("live_start_cohost_battle_button", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        // 3. Verify Versus (VS) screen appears with Lottie Animation and both Co-Hosts
+        composeTestRule.onNodeWithTag("live_battle_versus_screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_contender_a_intro").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_contender_b_intro").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_vs_emblem_intro").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_vs_lottie_animation").assertExists()
+        composeTestRule.onNodeWithTag("start_battle_now_button").assertIsDisplayed()
+
+        // 4. Click Start Battle Now to dismiss overlay and transition to active battle stage arena
+        composeTestRule.onNodeWithTag("start_battle_now_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_battle_versus_screen").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("live_cohost_battle_stage_arena").assertIsDisplayed()
+    }
+
+    @Test
+    fun battleFloatingLeaderboard_displaysRealTimeGiftScoresAndReordersCoHostsOnGifts() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repository = GwowRepository(context)
+
+        composeTestRule.setContent {
+            GwowTheme(darkTheme = true) {
+                LiveStudioRoomScreen(
+                    roomId = "live_room_sarah_102",
+                    repository = repository,
+                    onCloseRoom = {},
+                    onOpenUserProfile = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        // 1. Launch Co-Host Battle via Setup Sheet
+        composeTestRule.onNodeWithTag("live_action_pk_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_start_cohost_battle_button", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        // Dismiss VS Intro overlay to inspect the Battle stage & floating leaderboard
+        composeTestRule.onNodeWithTag("start_battle_now_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // 2. Verify Floating Battle Leaderboard Overlay is displayed with initial gift scores (A = 600, B = 550)
+        composeTestRule.onNodeWithTag("live_battle_floating_leaderboard").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_row_a").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_row_b").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_rank_a").assertTextEquals("👑 #1")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_rank_b").assertTextEquals("#2")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("600 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("550 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_leader_badge").assertTextEquals("👑 @nadia.d +50 💎")
+
+        // 3. Click quick "+ Kado" button on Contender B's row in the floating leaderboard
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_btn_b").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_gift_bottom_sheet").assertIsDisplayed()
+
+        // Select Magic Mic (99 coins) with x5 combo (= 495 coins) and send to Contender B
+        composeTestRule.onNodeWithTag("live_gift_item_gift_magic_mic").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_gift_combo_5").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_send_gift_confirm_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // 4. Verify Contender B's gift score updated in real-time (550 + 495 = 1045) and B overtook #1 rank!
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("1045 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("600 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_rank_b").assertTextEquals("👑 #1")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_rank_a").assertTextEquals("#2")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_leader_badge").assertTextEquals("👑 @kyle.chen +445 💎")
+
+        // 5. Verify expand/collapse toggle works and preserves live gift scores in compact pill mode
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_toggle_expand").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("1045 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("600 💎")
+    }
+
+    @Test
+    fun endOfBattleWinnerScreen_announcesWinnerWithLottieBasedOnFloatingLeaderboardScore() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repository = GwowRepository(context)
+
+        composeTestRule.setContent {
+            GwowTheme(darkTheme = true) {
+                LiveStudioRoomScreen(
+                    roomId = "live_room_sarah_102",
+                    repository = repository,
+                    onCloseRoom = {},
+                    onOpenUserProfile = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        // 1. Start Co-Host Battle via Setup Sheet
+        composeTestRule.onNodeWithTag("live_action_pk_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_start_cohost_battle_button", useUnmergedTree = true)
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        // Dismiss VS Intro overlay
+        composeTestRule.onNodeWithTag("start_battle_now_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // 2. Send gifts to Contender B (@kyle.chen) via Floating Leaderboard so @kyle.chen leads with 1045 💎 vs @nadia.d 600 💎
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_btn_b").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_gift_item_gift_magic_mic").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_gift_combo_5").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_send_gift_confirm_button").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("1045 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("600 💎")
+
+        // 3. End the Battle via "Fini" button on the Co-Host Battle Stage Arena
+        composeTestRule.onNodeWithTag("live_end_cohost_battle_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // 4. Verify End-of-Battle Winner Screen appears with Lottie animation and announces @kyle.chen as #1 Winner from Floating Leaderboard
+        composeTestRule.onNodeWithTag("live_battle_winner_screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_winner_lottie_animation").assertExists()
+        composeTestRule.onNodeWithTag("live_battle_winner_announcement_badge").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_winner_banner_text").assertTextEquals("👑 @kyle.chen GENYEN BATTLE LA!")
+        composeTestRule.onNodeWithTag("live_battle_winner_username").assertTextEquals("@kyle.chen")
+        composeTestRule.onNodeWithTag("live_battle_winner_gift_score").assertTextEquals("1045 💎")
+        composeTestRule.onNodeWithTag("live_battle_winner_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_runner_up_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_runner_up_username").assertTextEquals("@nadia.d")
+        composeTestRule.onNodeWithTag("live_battle_runner_up_gift_score").assertTextEquals("600 💎")
+        composeTestRule.onNodeWithTag("live_battle_winner_leaderboard_summary").assertIsDisplayed()
+
+        // 5. Click Rematch ("Revanch Battle") and verify a new battle starts with the VS intro screen
+        composeTestRule.onNodeWithTag("live_battle_rematch_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_battle_winner_screen").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("live_battle_versus_screen").assertIsDisplayed()
+
+        // Dismiss VS intro, then trigger Winner Screen directly from Floating Leaderboard "🏆 Gayan" pill
+        composeTestRule.onNodeWithTag("start_battle_now_button").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_announce_winner_btn").performClick()
+        composeTestRule.waitForIdle()
+
+        // In fresh rematch, @nadia.d leads initial floating leaderboard (600 💎 vs 550 💎)
+        composeTestRule.onNodeWithTag("live_battle_winner_screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("live_battle_winner_username").assertTextEquals("@nadia.d")
+        composeTestRule.onNodeWithTag("live_battle_winner_gift_score").assertTextEquals("600 💎")
+
+        // 6. Close Winner Screen via "Kontinye Live" button
+        composeTestRule.onNodeWithTag("close_battle_winner_screen_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("live_battle_winner_screen").assertDoesNotExist()
+    }
 }
+
+

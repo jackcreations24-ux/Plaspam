@@ -1,14 +1,29 @@
 package com.gwowapp.ui.screens
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
+import com.gwowapp.ui.components.WhatsAppAttachmentPanel
+import com.gwowapp.ui.components.WhatsAppLocationShareDialog
+import com.gwowapp.ui.components.WhatsAppLocationBubbleCard
+import com.gwowapp.ui.components.WhatsAppContactBubbleCard
+import com.gwowapp.ui.components.getDocumentMetadata
+import com.gwowapp.ui.components.formatFileSize
+import com.gwowapp.ui.components.openDocumentIntent
+import com.gwowapp.ui.components.openMapIntent
+import com.gwowapp.ui.components.dialPhoneIntent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -66,7 +81,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AlternateEmail
@@ -75,7 +92,6 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Edit
@@ -100,7 +116,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -267,12 +282,46 @@ fun MessagingScreen(
         }
     }
 
+    val openOrCreateChatForContact: (name: String, phone: String) -> Unit = { name, phone ->
+        subScreen = MessagingSubScreen.Conversations
+        val cleanName = name.replace("👤", "").trim()
+        val cleanDigits = phone.filter { it.isDigit() }
+        val foundUser = gwowContacts.find {
+            it.name.equals(cleanName, ignoreCase = true) ||
+            it.username.equals(cleanName, ignoreCase = true)
+        } ?: allConversations.find {
+            !it.isGroup && (
+                it.participant.name.equals(cleanName, ignoreCase = true) ||
+                it.participant.username.equals(cleanName, ignoreCase = true)
+            )
+        }?.participant ?: run {
+            val phoneContact = MockChatData.samplePhoneContacts.find {
+                it.name.equals(cleanName, ignoreCase = true) ||
+                (cleanDigits.isNotEmpty() && it.phoneNumber.filter { c -> c.isDigit() } == cleanDigits)
+            }
+            val newUserId = "user_${System.currentTimeMillis()}"
+            val defaultAvatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
+            val newUser = User(
+                id = newUserId,
+                name = cleanName,
+                username = cleanName.lowercase().replace(" ", "_").replace("-", "_"),
+                avatarUrl = defaultAvatar,
+                bio = "Manm GwowApp · ${phoneContact?.phoneNumber ?: phone}",
+                isVerified = false
+            )
+            gwowContacts.add(0, newUser)
+            newUser
+        }
+        openOrCreateChatForUser(foundUser)
+    }
+
     if (activeConversationId != null) {
         val activeConv = allConversations.find { it.id == activeConversationId }
         ChatDetailView(
             conversation = activeConv,
             messages = messages,
             currentUserAvatarUrl = currentUser.avatarUrl,
+            gwowContacts = gwowContacts,
             onBack = onBackToList,
             onSendMessage = { text, mediaUrl, mediaType, isOutgoing ->
                 onSendMessage(activeConversationId, text, mediaUrl, mediaType, isOutgoing)
@@ -280,6 +329,7 @@ fun MessagingScreen(
             onRetryMessage = onRetryMessage,
             onMarkRead = { onMarkConversationRead(activeConversationId) },
             onAvatarClick = { user -> previewAvatarUser = user },
+            onOpenContactChat = openOrCreateChatForContact,
             modifier = modifier
         )
     } else {
@@ -556,7 +606,7 @@ fun ConversationListView(
                             item(key = "header_all") {
                                 SectionHeaderLabel(
                                     title = "Tout konvèsasyon yo",
-                                    icon = Icons.Default.Chat,
+                                    icon = Icons.AutoMirrored.Filled.Chat,
                                     count = standardItems.size
                                 )
                             }
@@ -1354,7 +1404,7 @@ private fun ConversationRowItem(
                     // Mute indicator
                     if (conversation.isMuted) {
                         Icon(
-                            imageVector = Icons.Default.VolumeOff,
+                            imageVector = Icons.AutoMirrored.Filled.VolumeOff,
                             contentDescription = "Silans",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier
@@ -1498,9 +1548,11 @@ fun ContactsListScreen(
     contacts: List<User>,
     onBack: () -> Unit,
     onSelectContact: (User) -> Unit,
-    onOpenAddContact: () -> Unit,
-    onOpenGroupSelect: () -> Unit,
+    onOpenAddContact: () -> Unit = {},
+    onOpenGroupSelect: () -> Unit = {},
     onAvatarClick: ((User) -> Unit)? = null,
+    isShareMode: Boolean = false,
+    onSelectPhoneContact: ((MockChatData.PhoneContact) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -1571,7 +1623,7 @@ fun ContactsListScreen(
                             .padding(start = 4.dp)
                     ) {
                         Text(
-                            text = "Nouvo mesaj",
+                            text = if (isShareMode) "Pataje kontak" else "Nouvo mesaj",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 17.sp
@@ -1579,7 +1631,7 @@ fun ContactsListScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "${allGwowContacts.size} kontak sou GwowApp",
+                            text = if (isShareMode) "Chwazi yon kontak pou pataje nan chat la" else "${allGwowContacts.size} kontak sou GwowApp",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1675,8 +1727,8 @@ fun ContactsListScreen(
                 .testTag("contacts_list"),
             contentPadding = PaddingValues(top = 4.dp, bottom = 110.dp)
         ) {
-            // Quick Action Buttons (shown when search is blank)
-            if (searchQuery.isBlank()) {
+            // Quick Action Buttons (shown only when not in share mode and search is blank)
+            if (!isShareMode && searchQuery.isBlank()) {
                 item(key = "action_new_group") {
                     ContactActionItem(
                         icon = Icons.Default.Groups,
@@ -1721,17 +1773,18 @@ fun ContactsListScreen(
                 items(filteredGwowContacts, key = { "gwow_${it.id}" }) { user ->
                     GwowContactRowItem(
                         user = user,
+                        isShareMode = isShareMode,
                         onClick = { onSelectContact(user) },
                         onAvatarClick = { onAvatarClick?.invoke(user) }
                     )
                 }
             }
 
-            // Section 2: Invite Friends to GwowApp
+            // Section 2: Phone Contacts / Invite Friends
             if (filteredPhoneContacts.isNotEmpty()) {
                 item(key = "header_invite_contacts") {
                     Text(
-                        text = "ENVITE SOU GWOWAPP (${filteredPhoneContacts.size})",
+                        text = if (isShareMode) "KONTAK TELEFÒN (${filteredPhoneContacts.size})" else "ENVITE SOU GWOWAPP (${filteredPhoneContacts.size})",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
@@ -1745,8 +1798,13 @@ fun ContactsListScreen(
                 items(filteredPhoneContacts, key = { "phone_${it.id}" }) { phoneContact ->
                     PhoneContactRowItem(
                         contact = phoneContact,
-                        onInvite = {
-                            Toast.makeText(context, "Lyen envitasyon SMS prepare pou ${phoneContact.name} (${phoneContact.phoneNumber})", Toast.LENGTH_SHORT).show()
+                        isShareMode = isShareMode,
+                        onAction = {
+                            if (isShareMode) {
+                                onSelectPhoneContact?.invoke(phoneContact)
+                            } else {
+                                Toast.makeText(context, "Lyen envitasyon SMS prepare pou ${phoneContact.name} (${phoneContact.phoneNumber})", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     )
                 }
@@ -1829,6 +1887,7 @@ private fun ContactActionItem(
 @Composable
 private fun GwowContactRowItem(
     user: User,
+    isShareMode: Boolean = false,
     onClick: () -> Unit,
     onAvatarClick: (() -> Unit)? = null
 ) {
@@ -1903,17 +1962,20 @@ private fun GwowContactRowItem(
                 )
             }
 
-            // Quick message button
+            // Quick message or share button
             Box(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                    .background(
+                        if (isShareMode) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Chat,
-                    contentDescription = "Voye mesaj",
+                    imageVector = if (isShareMode) Icons.AutoMirrored.Filled.Send else Icons.AutoMirrored.Filled.Chat,
+                    contentDescription = if (isShareMode) "Pataje kontak sa a" else "Voye mesaj",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
@@ -1925,10 +1987,11 @@ private fun GwowContactRowItem(
 @Composable
 private fun PhoneContactRowItem(
     contact: MockChatData.PhoneContact,
-    onInvite: () -> Unit
+    isShareMode: Boolean = false,
+    onAction: () -> Unit
 ) {
     Surface(
-        onClick = onInvite,
+        onClick = onAction,
         color = Color.Transparent,
         modifier = Modifier
             .fillMaxWidth()
@@ -1975,12 +2038,12 @@ private fun PhoneContactRowItem(
                 )
             }
 
-            // Invite Button Pill
+            // Action Button Pill (Pataje nan Share Mode, Envite nan Standard Mode)
             Surface(
-                onClick = onInvite,
+                onClick = onAction,
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                contentColor = MaterialTheme.colorScheme.primary,
+                color = if (isShareMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                contentColor = if (isShareMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.height(28.dp)
             ) {
                 Box(
@@ -1988,7 +2051,7 @@ private fun PhoneContactRowItem(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Envite",
+                        text = if (isShareMode) "Pataje" else "Envite",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp
@@ -2214,6 +2277,8 @@ fun ChatDetailView(
     onMarkRead: () -> Unit = {},
     onAvatarClick: ((User) -> Unit)? = null,
     currentUserAvatarUrl: String = "",
+    gwowContacts: List<User> = emptyList(),
+    onOpenContactChat: ((name: String, phone: String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var inputText by remember { mutableStateOf("") }
@@ -2231,56 +2296,178 @@ fun ChatDetailView(
     var viewingMediaUrl by remember { mutableStateOf<String?>(null) }
     var viewingMediaType by remember { mutableStateOf<String?>(null) }
 
-    // Real file pickers and launchers for Attachment Panel
+    var showLocationDialog by remember { mutableStateOf(false) }
+    var showContactsScreen by remember { mutableStateOf(false) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    // 1. Document Picker Launcher (OpenDocument)
     val documentPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "Dokiman_Gwow.pdf"
-            onSendMessage("📄 $fileName", uri.toString(), "DOCUMENT", true)
-            Toast.makeText(context, "Dokiman enpòte avèk siksè!", Toast.LENGTH_SHORT).show()
+            val (name, size, mime) = getDocumentMetadata(context, uri)
+            val formattedSize = formatFileSize(size)
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {}
+            onSendMessage(
+                "$name|$formattedSize|$mime",
+                uri.toString(),
+                "DOCUMENT",
+                true
+            )
         }
     }
 
-    val galleryPhotoLauncher = rememberLauncherForActivityResult(
+    // 2. Photo / Gallery Picker Launcher (PickVisualMedia)
+    val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            onSendMessage("📷 Foto galeri", uri.toString(), "IMAGE", true)
-            Toast.makeText(context, "Foto enpòte avèk siksè nan galeri!", Toast.LENGTH_SHORT).show()
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {}
+            onSendMessage(
+                "📷 Foto",
+                uri.toString(),
+                "IMAGE",
+                true
+            )
         }
     }
 
-    val cameraCaptureLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicturePreview()
-    ) { bitmap ->
-        if (bitmap != null) {
-            val camUrl = "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80"
-            onSendMessage("📸 Foto kamera kaptire", camUrl, "IMAGE", true)
-            Toast.makeText(context, "Foto kamera kaptire avèk siksè!", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    val audioFileLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            onSendMessage("🎤 Nòt vwa enpòte (0:32)", uri.toString(), "AUDIO", true)
-            Toast.makeText(context, "Odyo enpòte avèk siksè!", Toast.LENGTH_SHORT).show()
-        }
-    }
-
+    // 3. Video Picker Launcher (PickVisualMedia)
     val videoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            onSendMessage("🎥 Videyo pataje", uri.toString(), "VIDEO", true)
-            Toast.makeText(context, "Videyo enpòte avèk siksè!", Toast.LENGTH_SHORT).show()
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {}
+            onSendMessage(
+                "🎥 Videyo",
+                uri.toString(),
+                "VIDEO",
+                true
+            )
         }
     }
 
-    var showLocationShareSheet by remember { mutableStateOf(false) }
-    var showContactShareSheet by remember { mutableStateOf(false) }
+    // 4. Camera Photo Capture Launcher (TakePicture)
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        if (success && pendingCameraUri != null) {
+            onSendMessage(
+                "📸 Foto Kamera",
+                pendingCameraUri.toString(),
+                "IMAGE",
+                true
+            )
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        if (granted) {
+            try {
+                val photoFile = File(context.cacheDir, "camera_capture_${System.currentTimeMillis()}.jpg")
+                val photoUri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    photoFile
+                )
+                pendingCameraUri = photoUri
+                takePictureLauncher.launch(photoUri)
+            } catch (e: Exception) {
+                Toast.makeText(context, "Erè pou louvri kamera: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            Toast.makeText(context, "Pèmisyon kamera nesesè pou pran foto", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val triggerCameraCapture: () -> Unit = {
+        val hasPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasPermission) {
+            try {
+                val photoFile = File(context.cacheDir, "camera_capture_${System.currentTimeMillis()}.jpg")
+                val photoUri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    photoFile
+                )
+                pendingCameraUri = photoUri
+                takePictureLauncher.launch(photoUri)
+            } catch (e: Exception) {
+                Toast.makeText(context, "Erè pou louvri kamera: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    // 5. Audio Picker Launcher (GetContent)
+    val audioPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val (name, size, _) = getDocumentMetadata(context, uri)
+            val formattedSize = formatFileSize(size)
+            onSendMessage(
+                "🎵 $name ($formattedSize)",
+                uri.toString(),
+                "AUDIO",
+                true
+            )
+        }
+    }
+
+    val triggerContactPick: () -> Unit = {
+        showContactsScreen = true
+    }
+
+    // 6. Location Permission Launcher
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ ->
+        showLocationDialog = true
+    }
+
+    val triggerLocationShare: () -> Unit = {
+        val hasFine = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasFine || hasCoarse) {
+            showLocationDialog = true
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
@@ -2297,10 +2484,12 @@ fun ChatDetailView(
         }
     }
 
-    // Handle Android Back button: close media viewer, attachment panel, or emoji picker first if open
-    BackHandler(enabled = viewingMediaUrl != null || attachmentPanelOpen || emojiSheetOpen || showMenu) {
+    // Handle Android Back button: close media viewer, attachment panel, contact selector, or emoji picker first if open
+    BackHandler(enabled = viewingMediaUrl != null || attachmentPanelOpen || emojiSheetOpen || showMenu || showLocationDialog || showContactsScreen) {
         if (viewingMediaUrl != null) viewingMediaUrl = null
         else if (showMenu) showMenu = false
+        else if (showLocationDialog) showLocationDialog = false
+        else if (showContactsScreen) showContactsScreen = false
         else if (attachmentPanelOpen) attachmentPanelOpen = false
         else if (emojiSheetOpen) emojiSheetOpen = false
     }
@@ -2320,12 +2509,42 @@ fun ChatDetailView(
         )
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .imePadding()
-    ) {
+    if (showContactsScreen) {
+        ContactsListScreen(
+            contacts = gwowContacts.ifEmpty { MockChatData.sampleUsers },
+            onBack = { showContactsScreen = false },
+            isShareMode = true,
+            onSelectContact = { user ->
+                showContactsScreen = false
+                val contactPhone = "+509 " + (30000000 + (Math.abs(user.id.hashCode()) % 10000000))
+                onSendMessage(
+                    "${user.name}|$contactPhone",
+                    "tel:$contactPhone",
+                    "CONTACT",
+                    true
+                )
+            },
+            onSelectPhoneContact = { phoneContact ->
+                showContactsScreen = false
+                onSendMessage(
+                    "${phoneContact.name}|${phoneContact.phoneNumber}",
+                    "tel:${phoneContact.phoneNumber}",
+                    "CONTACT",
+                    true
+                )
+            },
+            onOpenAddContact = {},
+            onOpenGroupSelect = {},
+            onAvatarClick = onAvatarClick,
+            modifier = modifier.fillMaxSize()
+        )
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .imePadding()
+        ) {
         // 1. WhatsApp Pro Header with Edge-to-Edge Status Bar integration
         Surface(
             modifier = Modifier
@@ -2565,6 +2784,7 @@ fun ChatDetailView(
                                 viewingMediaUrl = url
                                 viewingMediaType = type
                             },
+                            onOpenContactChat = onOpenContactChat,
                             senderAvatarUrl = senderAvatar
                         )
                     }
@@ -2703,7 +2923,7 @@ fun ChatDetailView(
                                 .clickable {
                                     attachmentPanelOpen = false
                                     emojiSheetOpen = false
-                                    onSendMessage("📷 Pataje yon foto", "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=600&q=80", "IMAGE", true)
+                                    triggerCameraCapture()
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -2799,21 +3019,84 @@ fun ChatDetailView(
                         enter = fadeIn(),
                         exit = fadeOut()
                     ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            AttachmentPanel(
-                                onSelectOption = { type, title, url ->
-                                    attachmentPanelOpen = false
-                                    onSendMessage(title, url, type, true)
+                        WhatsAppAttachmentPanel(
+                            onPickDocument = {
+                                attachmentPanelOpen = false
+                                try {
+                                    documentPickerLauncher.launch(
+                                        arrayOf(
+                                            "application/pdf",
+                                            "application/msword",
+                                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                            "text/plain",
+                                            "application/zip"
+                                        )
+                                    )
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "Erè dokiman: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                                 }
-                            )
-                        }
+                            },
+                            onLaunchCamera = {
+                                attachmentPanelOpen = false
+                                triggerCameraCapture()
+                            },
+                            onPickGallery = {
+                                attachmentPanelOpen = false
+                                try {
+                                    photoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "Erè galeri: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            onPickAudio = {
+                                attachmentPanelOpen = false
+                                try {
+                                    audioPickerLauncher.launch("audio/*")
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "Erè odyo: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            onShareLocation = {
+                                attachmentPanelOpen = false
+                                triggerLocationShare()
+                            },
+                            onShareContact = {
+                                attachmentPanelOpen = false
+                                triggerContactPick()
+                            },
+                            onPickVideo = {
+                                attachmentPanelOpen = false
+                                try {
+                                    videoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+                                    )
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, "Erè videyo: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
                     }
                 }
             }
         }
+    }
+    }
+
+    if (showLocationDialog) {
+        WhatsAppLocationShareDialog(
+            onDismiss = { showLocationDialog = false },
+            onShareLocation = { lat, lng, placeName, address ->
+                showLocationDialog = false
+                onSendMessage(
+                    "$placeName|$address|$lat|$lng",
+                    "https://maps.google.com/?q=$lat,$lng",
+                    "LOCATION",
+                    true
+                )
+            }
+        )
     }
 }
 
@@ -2907,149 +3190,7 @@ fun FullScreenMediaDialog(
     }
 }
 
-/**
- * Professional Attachment Panel replacing keyboard area
- */
-@Composable
-fun AttachmentPanel(
-    onSelectOption: (type: String, title: String, url: String?) -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f),
-        tonalElevation = 4.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = "Pataje Atachman",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
-            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                AttachmentItem(
-                    icon = Icons.Default.Description,
-                    label = "Dokiman (PDF)",
-                    color = Color(0xFFE53935)
-                ) {
-                    onSelectOption(
-                        "DOCUMENT",
-                        "Plan_GwowApp.pdf",
-                        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-                    )
-                }
-
-                AttachmentItem(
-                    icon = Icons.Default.Image,
-                    label = "Galeri",
-                    color = Color(0xFF1877F2)
-                ) {
-                    onSelectOption(
-                        "IMAGE",
-                        "📷 Pataje yon bèl foto",
-                        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80"
-                    )
-                }
-
-                AttachmentItem(
-                    icon = Icons.Default.PhotoCamera,
-                    label = "Kamera",
-                    color = Color(0xFF9C27B0)
-                ) {
-                    onSelectOption(
-                        "IMAGE",
-                        "📸 Foto kamera",
-                        "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80"
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                AttachmentItem(
-                    icon = Icons.Default.GraphicEq,
-                    label = "Nòt Odyo",
-                    color = Color(0xFFFF9800)
-                ) {
-                    onSelectOption(
-                        "AUDIO",
-                        "🎤 Nòt vwa (0:28)",
-                        "https://www.soundhelix.com.gwows/mp3/SoundHelix-Song-1.mp3"
-                    )
-                }
-
-                AttachmentItem(
-                    icon = Icons.Default.Videocam,
-                    label = "Videyo",
-                    color = GwowCyanAccent
-                ) {
-                    onSelectOption(
-                        "VIDEO",
-                        "🎥 Pataje yon videyo",
-                        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
-                    )
-                }
-
-                AttachmentItem(
-                    icon = Icons.Default.Share,
-                    label = "Kote",
-                    color = GwowEmerald
-                ) {
-                    onSelectOption(
-                        "TEXT",
-                        "📍 Kote mwen ye kounye a (Port-au-Prince)",
-                        null
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun AttachmentItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    color: Color,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clickable { onClick() }
-            .padding(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .background(color, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = Color.White,
-                modifier = Modifier.size(26.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
 
 /**
  * Telegram/WhatsApp-style chat bubble text with seamless integrated timestamp:
@@ -3552,6 +3693,7 @@ fun MessageBubble(
     message: Message,
     onRetry: () -> Unit,
     onOpenMedia: (String, String) -> Unit,
+    onOpenContactChat: ((name: String, phone: String) -> Unit)? = null,
     senderAvatarUrl: String = ""
 ) {
     val isOut = message.isOutgoing
@@ -3969,7 +4111,21 @@ fun MessageBubble(
                     .widthIn(min = 44.dp, max = 320.dp)
             ) {
                 if (message.mediaType == "DOCUMENT") {
-                    // Document / PDF Item
+                    val parts = remember(message.text) { message.text.split("|") }
+                    val docName = parts.getOrNull(0)?.ifBlank { "Dokiman" } ?: "Dokiman"
+                    val docSize = parts.getOrNull(1) ?: ""
+                    val docMime = parts.getOrNull(2) ?: ""
+                    val docExt = remember(docName) {
+                        when {
+                            docName.endsWith(".pdf", ignoreCase = true) -> "PDF"
+                            docName.endsWith(".doc", ignoreCase = true) || docName.endsWith(".docx", ignoreCase = true) -> "DOC"
+                            docName.endsWith(".xls", ignoreCase = true) || docName.endsWith(".xlsx", ignoreCase = true) -> "XLS"
+                            docName.endsWith(".zip", ignoreCase = true) -> "ZIP"
+                            else -> "FILE"
+                        }
+                    }
+                    val subtitle = listOf(docSize, docExt).filter { it.isNotBlank() }.joinToString(" • ")
+
                     Column(
                         modifier = Modifier
                             .wrapContentSize()
@@ -3980,7 +4136,19 @@ fun MessageBubble(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    Toast.makeText(context, "Ouvri dokiman: ${message.text}", Toast.LENGTH_SHORT).show()
+                                    if (!message.mediaUrl.isNullOrBlank()) {
+                                        try {
+                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                                                setDataAndType(Uri.parse(message.mediaUrl), docMime.ifBlank { "*/*" })
+                                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {
+                                            Toast.makeText(context, "Ouvri dokiman: $docName", Toast.LENGTH_SHORT).show()
+                                        }
+                                    } else {
+                                        Toast.makeText(context, "Ouvri dokiman: $docName", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                                 .background(
                                     if (isOut) Color.White.copy(alpha = 0.15f) else if (isDark) Color(0xFF0F172A) else Color(0xFFF1F5F9),
@@ -3990,21 +4158,29 @@ fun MessageBubble(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .background(Color(0xFFE53935), RoundedCornerShape(8.dp)),
+                                    .size(38.dp)
+                                    .background(
+                                        when (docExt) {
+                                            "PDF" -> Color(0xFFE53935)
+                                            "DOC" -> Color(0xFF1E88E5)
+                                            "XLS" -> Color(0xFF43A047)
+                                            else -> Color(0xFF7E57C2)
+                                        },
+                                        RoundedCornerShape(8.dp)
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Description,
-                                    contentDescription = "PDF",
+                                    contentDescription = docExt,
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = message.text,
+                                    text = docName,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
@@ -4014,7 +4190,7 @@ fun MessageBubble(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "2.4 MB • PDF",
+                                    text = subtitle.ifBlank { "Dokiman atache" },
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     color = timeColor
                                 )
@@ -4039,6 +4215,287 @@ fun MessageBubble(
                                     tint = statusIconTint,
                                     isOnDarkBubble = true
                                 )
+                            }
+                        }
+                    }
+                } else if (message.mediaType == "LOCATION") {
+                    val parts = remember(message.text) { message.text.split("|") }
+                    val placeName = parts.getOrNull(0)?.ifBlank { "Lokalizasyon an dirèk" } ?: "Lokalizasyon an dirèk"
+                    val address = parts.getOrNull(1) ?: ""
+                    val lat = parts.getOrNull(2) ?: ""
+                    val lng = parts.getOrNull(3) ?: ""
+                    val mapsUrl = message.mediaUrl ?: "https://maps.google.com/?q=$lat,$lng"
+
+                    Column(
+                        modifier = Modifier
+                            .wrapContentSize()
+                            .widthIn(min = 220.dp, max = 290.dp)
+                            .clickable {
+                                try {
+                                    val mapIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(mapsUrl))
+                                    context.startActivity(mapIntent)
+                                } catch (_: Exception) {
+                                    Toast.makeText(context, "Lokalizasyon: $placeName", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            .padding(8.dp)
+                    ) {
+                        // Map graphic header preview
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(95.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    brush = Brush.verticalGradient(
+                                        colors = if (isDark) listOf(Color(0xFF1E293B), Color(0xFF0F172A))
+                                        else listOf(Color(0xFFE2E8F0), Color(0xFFCBD5E1))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(Color(0xFF25D366), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.LocationOn,
+                                        contentDescription = "Kat",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Lokalizasyon an dirèk",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = if (isDark) Color.White else Color(0xFF0F172A)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = placeName,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp
+                            ),
+                            color = textColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (address.isNotBlank()) {
+                            Text(
+                                text = address,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                color = timeColor,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "Gade sou kat ↗",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                ),
+                                color = if (isOut) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.primary
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = formattedTime,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                    color = timeColor
+                                )
+                                if (isOut) {
+                                    MessageStatusIndicatorIcons(
+                                        status = message.status,
+                                        messageId = message.id,
+                                        onRetry = onRetry,
+                                        tint = statusIconTint,
+                                        isOnDarkBubble = true
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else if (message.mediaType == "CONTACT") {
+                    val parts = remember(message.text) { message.text.split("|") }
+                    val contactName = parts.getOrNull(0)?.ifBlank { "Kontak" } ?: "Kontak"
+                    val contactPhone = parts.getOrNull(1) ?: (message.mediaUrl?.removePrefix("tel:") ?: "")
+
+                    Column(
+                        modifier = Modifier
+                            .wrapContentSize()
+                            .widthIn(min = 210.dp, max = 280.dp)
+                            .padding(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onOpenContactChat?.invoke(contactName, contactPhone)
+                                }
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(
+                                        if (isOut) Color.White.copy(alpha = 0.25f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                        CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = "Kontak",
+                                    tint = if (isOut) Color.White else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = contactName,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp
+                                    ),
+                                    color = textColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = contactPhone.ifBlank { "Nimewo enkoni" },
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    color = timeColor
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 6.dp),
+                            color = if (isOut) Color.White.copy(alpha = 0.2f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                            thickness = 0.5.dp
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isOut) Color.White.copy(alpha = 0.2f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                    modifier = Modifier.clickable {
+                                        try {
+                                            val dialIntent = android.content.Intent(android.content.Intent.ACTION_DIAL, Uri.parse("tel:$contactPhone"))
+                                            context.startActivity(dialIntent)
+                                        } catch (_: Exception) {
+                                            Toast.makeText(context, "Rele $contactPhone", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Call,
+                                            contentDescription = "Rele",
+                                            tint = if (isOut) Color.White else MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "Rele",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 11.sp
+                                            ),
+                                            color = if (isOut) Color.White else MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isOut) Color.White.copy(alpha = 0.25f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                    modifier = Modifier
+                                        .testTag("contact_message_button_${message.id}")
+                                        .clickable {
+                                            if (onOpenContactChat != null) {
+                                                onOpenContactChat(contactName, contactPhone)
+                                            } else {
+                                                try {
+                                                    val smsIntent = android.content.Intent(android.content.Intent.ACTION_SENDTO, Uri.parse("smsto:$contactPhone"))
+                                                    context.startActivity(smsIntent)
+                                                } catch (_: Exception) {
+                                                    Toast.makeText(context, "Voye mesaj bay $contactName", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.Chat,
+                                            contentDescription = "Mesaj",
+                                            tint = if (isOut) Color.White else MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "Mesaj",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 11.sp
+                                            ),
+                                            color = if (isOut) Color.White else MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = formattedTime,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                    color = timeColor
+                                )
+                                if (isOut) {
+                                    MessageStatusIndicatorIcons(
+                                        status = message.status,
+                                        messageId = message.id,
+                                        onRetry = onRetry,
+                                        tint = statusIconTint,
+                                        isOnDarkBubble = true
+                                    )
+                                }
                             }
                         }
                     }
@@ -4702,7 +5159,7 @@ fun AdvancedUserProfileBottomSheet(
                             .weight(1f)
                             .height(46.dp)
                     ) {
-                        Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Mesaj", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }

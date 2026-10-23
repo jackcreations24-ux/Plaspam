@@ -114,4 +114,58 @@ class ChatAttachmentUnitTest {
         assertEquals("+509 37 12 3456", parts[1])
         assertEquals("tel:+509 37 12 3456", telUrl)
     }
+
+    @Test
+    fun testResolveContactForDirectChat_existingAndNewUsers() {
+        // Mock list of contacts similar to gwowContacts
+        val mockContacts = listOf(
+            com.gwowapp.data.model.User(
+                id = "user_marie",
+                name = "Marie Love",
+                username = "marielove",
+                avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200",
+                bio = "Mizik ak kilti",
+                isVerified = true
+            ),
+            com.gwowapp.data.model.User(
+                id = "user_jean",
+                name = "Jean Baptiste",
+                username = "jeanb",
+                avatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200",
+                bio = "Fotograf"
+            )
+        )
+
+        val cleanName = "👤 Marie Love".replace("👤", "").replace("📞", "").trim()
+        assertEquals("Marie Love", cleanName)
+
+        // Matching existing contact
+        val foundUser = mockContacts.find {
+            it.name.equals(cleanName, ignoreCase = true) ||
+            it.username.equals(cleanName.replace(" ", "").lowercase(), ignoreCase = true)
+        }
+        assertNotNull(foundUser)
+        assertEquals("user_marie", foundUser?.id)
+        assertEquals("Marie Love", foundUser?.name)
+
+        // Resolving unfamiliar contact creates valid new user session
+        val unknownContactName = "Pierre Richard"
+        val unknownPhone = "+509 38 11 2233"
+        val phoneDigits = unknownPhone.filter { it.isDigit() }
+        val newUserId = "contact_${phoneDigits.ifBlank { Math.abs(unknownContactName.hashCode()).toString() }}"
+
+        val newUser = com.gwowapp.data.model.User(
+            id = newUserId,
+            name = unknownContactName,
+            username = unknownContactName.lowercase().replace(" ", "."),
+            avatarUrl = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+            bio = "Kontak pataje: $unknownPhone"
+        )
+
+        assertEquals("contact_50938112233", newUser.id)
+        assertEquals("Pierre Richard", newUser.name)
+        assertEquals("pierre.richard", newUser.username)
+        assertTrue(newUser.bio.contains("+509 38 11 2233"))
+    }
 }
+

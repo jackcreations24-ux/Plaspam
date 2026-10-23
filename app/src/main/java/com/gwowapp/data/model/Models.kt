@@ -292,6 +292,14 @@ data class LiveBattleJudge(
     val hasScored: Boolean = true
 )
 
+data class LiveBattleGiftContributor(
+    val user: User,
+    val giftCoinsContributed: Int,
+    val lastGiftName: String = "",
+    val giftCount: Int = 1,
+    val contenderSide: Int = 1 // 1 = Contender A, 2 = Contender B
+)
+
 data class LivePKBattleState(
     val isActive: Boolean = false,
     val opponentUser: User,
@@ -308,6 +316,12 @@ data class LivePKBattleState(
     val contenderBStreamUrl: String = "",
     val giftScoreA: Int = 0,
     val giftScoreB: Int = 0,
+    val giftsCountA: Int = 0,
+    val giftsCountB: Int = 0,
+    val lastGiftLabelA: String = "",
+    val lastGiftLabelB: String = "",
+    val topContributorsA: List<LiveBattleGiftContributor> = emptyList(),
+    val topContributorsB: List<LiveBattleGiftContributor> = emptyList(),
     val judgePointsPerScoreUnit: Int = 100,
     val judges: List<LiveBattleJudge> = emptyList()
 ) {
@@ -323,11 +337,37 @@ data class LivePKBattleState(
     val judgeBonusPointsB: Int
         get() = judgeScoreSumB * judgePointsPerScoreUnit
 
+    val effectiveGiftScoreA: Int
+        get() = if (isCoHostBattle || giftScoreA > 0) giftScoreA else hostScore
+
+    val effectiveGiftScoreB: Int
+        get() = if (isCoHostBattle || giftScoreB > 0) giftScoreB else opponentScore
+
     val totalScoreA: Int
         get() = if (isCoHostBattle) (giftScoreA + judgeBonusPointsA) else hostScore
 
     val totalScoreB: Int
         get() = if (isCoHostBattle) (giftScoreB + judgeBonusPointsB) else opponentScore
+
+    val leadingContenderSide: Int
+        get() = when {
+            totalScoreA > totalScoreB -> 1
+            totalScoreB > totalScoreA -> 2
+            else -> 0
+        }
+
+    val giftLeadingSide: Int
+        get() = when {
+            effectiveGiftScoreA > effectiveGiftScoreB -> 1
+            effectiveGiftScoreB > effectiveGiftScoreA -> 2
+            else -> 0
+        }
+
+    val giftScoreDelta: Int
+        get() = kotlin.math.abs(effectiveGiftScoreA - effectiveGiftScoreB)
+
+    val totalScoreDelta: Int
+        get() = kotlin.math.abs(totalScoreA - totalScoreB)
 }
 
 enum class LiveStreamEffect(val label: String, val description: String) {

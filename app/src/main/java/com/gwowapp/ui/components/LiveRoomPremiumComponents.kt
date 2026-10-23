@@ -738,10 +738,10 @@ fun LiveGiftBottomSheetPanel(
                 }
             }
 
-            // Target Contender Selector when Co-Host Battle is Active
-            if (pkBattleState != null && pkBattleState.isActive && pkBattleState.isCoHostBattle) {
+            // Target Contender Selector when Battle is Active
+            if (pkBattleState != null && pkBattleState.isActive) {
                 val nameA = pkBattleState.contenderA?.username ?: "Co-Host 1"
-                val nameB = pkBattleState.contenderB?.username ?: "Co-Host 2"
+                val nameB = pkBattleState.contenderB?.username ?: pkBattleState.opponentUser.username
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier
@@ -847,7 +847,7 @@ fun LiveGiftBottomSheetPanel(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(185.dp)
+                    .height(if (pkBattleState?.isActive == true) 136.dp else 185.dp)
             ) {
                 items(filteredGifts, key = { it.id }) { gift ->
                     val isSelected = selectedGift.id == gift.id
@@ -1959,6 +1959,7 @@ fun LiveCoHostBattleStageArena(
     onGiftContenderB: () -> Unit,
     onOpenJudgeScoring: (LiveBattleJudge?) -> Unit,
     onEndBattle: () -> Unit,
+    onReplayVSIntro: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val organizer = pkState.organizerHost ?: hostUser
@@ -2079,7 +2080,7 @@ fun LiveCoHostBattleStageArena(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(176.dp)
+                .height(128.dp)
                 .testTag("live_cohost_battle_face_to_face_row")
         ) {
             Row(
@@ -2134,6 +2135,8 @@ fun LiveCoHostBattleStageArena(
                 modifier = Modifier
                     .size(34.dp)
                     .align(Alignment.Center)
+                    .clickable(enabled = onReplayVSIntro != null) { onReplayVSIntro?.invoke() }
+                    .testTag("live_battle_center_vs_emblem")
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(

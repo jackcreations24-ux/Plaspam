@@ -19,6 +19,7 @@ import com.gwowapp.data.model.LiveChatMessageType
 import com.gwowapp.data.model.LiveCoinTransactionResult
 import com.gwowapp.data.model.LiveGiftCategory
 import com.gwowapp.data.model.LiveGiftItem
+import com.gwowapp.data.model.LiveBattleGiftContributor
 import com.gwowapp.data.model.LiveBattleJudge
 import com.gwowapp.data.model.LiveGuestInvitation
 import com.gwowapp.data.model.LiveGuestParticipant
@@ -2032,28 +2033,95 @@ class GwowRepository(private val context: Context) {
                 }
             }
 
-            // Update PK Battle score if active (both standard PK and Co-Host vs Co-Host Battle)
+            val sender = currentUser.value
+
+            // Update PK Battle score and real-time gift leaderboard if active
             val currentPk = _livePKBattleByRoom.value[roomId]
             if (currentPk != null && currentPk.isActive) {
-                val updatedPk = if (currentPk.isCoHostBattle) {
-                    if (targetContenderSide == 2) {
-                        val nextGiftB = currentPk.giftScoreB + totalCost
+                val giftLabel = "${gift.name} x$safeCombo"
+                val updatedPk = if (targetContenderSide == 2) {
+                    val baseGiftB = if (currentPk.isCoHostBattle || currentPk.giftScoreB > 0) currentPk.giftScoreB else currentPk.opponentScore
+                    val nextGiftB = baseGiftB + totalCost
+                    val updatedContribB = currentPk.topContributorsB.toMutableList().apply {
+                        val idx = indexOfFirst { it.user.id == sender.id }
+                        if (idx >= 0) {
+                            val existing = this[idx]
+                            this[idx] = existing.copy(
+                                giftCoinsContributed = existing.giftCoinsContributed + totalCost,
+                                lastGiftName = gift.name,
+                                giftCount = existing.giftCount + safeCombo
+                            )
+                        } else {
+                            add(
+                                LiveBattleGiftContributor(
+                                    user = sender,
+                                    giftCoinsContributed = totalCost,
+                                    lastGiftName = gift.name,
+                                    giftCount = safeCombo,
+                                    contenderSide = 2
+                                )
+                            )
+                        }
+                    }.sortedByDescending { it.giftCoinsContributed }
+
+                    if (currentPk.isCoHostBattle) {
                         currentPk.copy(
                             giftScoreB = nextGiftB,
+                            giftsCountB = currentPk.giftsCountB + safeCombo,
+                            lastGiftLabelB = giftLabel,
+                            topContributorsB = updatedContribB,
                             opponentScore = nextGiftB + currentPk.judgeBonusPointsB
                         )
                     } else {
-                        val nextGiftA = currentPk.giftScoreA + totalCost
                         currentPk.copy(
-                            giftScoreA = nextGiftA,
-                            hostScore = nextGiftA + currentPk.judgeBonusPointsA
+                            giftScoreB = nextGiftB,
+                            giftsCountB = currentPk.giftsCountB + safeCombo,
+                            lastGiftLabelB = giftLabel,
+                            topContributorsB = updatedContribB,
+                            opponentScore = currentPk.opponentScore + totalCost
                         )
                     }
                 } else {
-                    if (targetContenderSide == 2) {
-                        currentPk.copy(opponentScore = currentPk.opponentScore + totalCost)
+                    val baseGiftA = if (currentPk.isCoHostBattle || currentPk.giftScoreA > 0) currentPk.giftScoreA else currentPk.hostScore
+                    val nextGiftA = baseGiftA + totalCost
+                    val updatedContribA = currentPk.topContributorsA.toMutableList().apply {
+                        val idx = indexOfFirst { it.user.id == sender.id }
+                        if (idx >= 0) {
+                            val existing = this[idx]
+                            this[idx] = existing.copy(
+                                giftCoinsContributed = existing.giftCoinsContributed + totalCost,
+                                lastGiftName = gift.name,
+                                giftCount = existing.giftCount + safeCombo
+                            )
+                        } else {
+                            add(
+                                LiveBattleGiftContributor(
+                                    user = sender,
+                                    giftCoinsContributed = totalCost,
+                                    lastGiftName = gift.name,
+                                    giftCount = safeCombo,
+                                    contenderSide = 1
+                                )
+                            )
+                        }
+                    }.sortedByDescending { it.giftCoinsContributed }
+
+                    if (currentPk.isCoHostBattle) {
+                        currentPk.copy(
+                            giftScoreA = nextGiftA,
+                            giftsCountA = currentPk.giftsCountA + safeCombo,
+                            lastGiftLabelA = giftLabel,
+                            topContributorsA = updatedContribA,
+                            hostScore = nextGiftA + currentPk.judgeBonusPointsA
+                        )
                     } else {
-                        currentPk.copy(hostScore = currentPk.hostScore + totalCost)
+                        currentPk.copy(
+                            giftScoreA = nextGiftA,
+                            giftsCountA = currentPk.giftsCountA + safeCombo,
+                            lastGiftLabelA = giftLabel,
+                            topContributorsA = updatedContribA,
+                            hostScore = currentPk.hostScore + totalCost
+                        )
                     }
                 }
                 _livePKBattleByRoom.value = _livePKBattleByRoom.value.toMutableMap().apply {
@@ -2062,7 +2130,6 @@ class GwowRepository(private val context: Context) {
             }
 
             // Update Supporter Leaderboard for room
-            val sender = currentUser.value
             val currentSupporters = (_liveSupportersByRoom.value[roomId] ?: emptyList()).toMutableList()
             val existingIdx = currentSupporters.indexOfFirst { it.user.id == sender.id }
             if (existingIdx >= 0) {
@@ -2282,6 +2349,7 @@ class GwowRepository(private val context: Context) {
         } else {
             User("usr_marcus_205", "marcus.saas", "Marcus Valéry", "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80", "SaaS Creator", isVerified = true)
         }
+        val roomSupporters = _liveSupportersByRoom.value[roomId] ?: emptyList()
         val pkState = LivePKBattleState(
             isActive = true,
             opponentUser = opponent,
@@ -2293,7 +2361,31 @@ class GwowRepository(private val context: Context) {
             isCoHostBattle = false,
             organizerHost = session?.host,
             contenderA = session?.host,
-            contenderB = opponent
+            contenderB = opponent,
+            giftScoreA = 1420,
+            giftScoreB = 1180,
+            giftsCountA = 6,
+            giftsCountB = 4,
+            lastGiftLabelA = "Crystal Crown x1",
+            lastGiftLabelB = "Magic Mic x2",
+            topContributorsA = roomSupporters.take(2).mapIndexed { i, sup ->
+                LiveBattleGiftContributor(
+                    user = sup.user,
+                    giftCoinsContributed = if (i == 0) 920 else 500,
+                    lastGiftName = if (i == 0) "Crystal Crown" else "Neon Heart",
+                    giftCount = if (i == 0) 1 else 5,
+                    contenderSide = 1
+                )
+            },
+            topContributorsB = roomSupporters.drop(1).take(2).mapIndexed { i, sup ->
+                LiveBattleGiftContributor(
+                    user = sup.user,
+                    giftCoinsContributed = if (i == 0) 780 else 400,
+                    lastGiftName = if (i == 0) "Magic Mic" else "Gwow Rose",
+                    giftCount = if (i == 0) 2 else 4,
+                    contenderSide = 2
+                )
+            }
         )
         _livePKBattleByRoom.value = _livePKBattleByRoom.value.toMutableMap().apply {
             put(roomId, pkState)
@@ -2348,6 +2440,7 @@ class GwowRepository(private val context: Context) {
         val initialGiftB = 550
         val bonusA = judgeList.sumOf { it.scoreForA } * 100
         val bonusB = judgeList.sumOf { it.scoreForB } * 100
+        val roomSupporters = _liveSupportersByRoom.value[roomId] ?: emptyList()
 
         val pkState = LivePKBattleState(
             isActive = true,
@@ -2365,6 +2458,32 @@ class GwowRepository(private val context: Context) {
             contenderBStreamUrl = streamB,
             giftScoreA = initialGiftA,
             giftScoreB = initialGiftB,
+            giftsCountA = 3,
+            giftsCountB = 2,
+            lastGiftLabelA = "Diamond Ring x1",
+            lastGiftLabelB = "Magic Mic x1",
+            topContributorsA = roomSupporters.firstOrNull()?.let { sup ->
+                listOf(
+                    LiveBattleGiftContributor(
+                        user = sup.user,
+                        giftCoinsContributed = initialGiftA,
+                        lastGiftName = "Diamond Ring",
+                        giftCount = 3,
+                        contenderSide = 1
+                    )
+                )
+            } ?: emptyList(),
+            topContributorsB = (roomSupporters.getOrNull(1) ?: roomSupporters.firstOrNull())?.let { sup ->
+                listOf(
+                    LiveBattleGiftContributor(
+                        user = sup.user,
+                        giftCoinsContributed = initialGiftB,
+                        lastGiftName = "Magic Mic",
+                        giftCount = 2,
+                        contenderSide = 2
+                    )
+                )
+            } ?: emptyList(),
             judgePointsPerScoreUnit = 100,
             judges = judgeList
         )
