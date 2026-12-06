@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="24dp"
+    android:viewportWidth="36"
+    android:viewportHeight="24">
+    <!-- Broadcast Waves Outer Left -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1E8A"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M7,5 A8,8 0 0,0 7,19" />
+    <!-- Broadcast Waves Inner Left -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1E8A"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M10,8 A4.5,4.5 0 0,0 10,16" />
+    <!-- Center Live Core Beacon Dot -->
+    <path
+        android:fillColor="#FF1E8A"
+        android:pathData="M13.5,12a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0" />
+    <!-- Broadcast Waves Inner Right -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1E8A"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M20,8 A4.5,4.5 0 0,1 20,16" />
+    <!-- Broadcast Waves Outer Right -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1E8A"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M23,5 A8,8 0 0,1 23,19" />
+    <!-- Subtle Live Text Baseline -->
+    <path
+        android:fillColor="#FF1E8A"
+        android:pathData="M28,8 h3.5 M28,12 h2.5 M28,16 h3.5 M28,8 v8" />
+</vector>

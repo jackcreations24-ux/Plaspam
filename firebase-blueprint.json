@@ -1,0 +1,377 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated GwowApp user profile stored under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Must match the authenticated Firebase user UID."
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique display handle (1 to 50 chars)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name (1 to 80 chars)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "User biography (0 to 500 chars)."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Profile picture URL (0 to 1000 chars)."
+        },
+        "followersCount": {
+          "type": "integer",
+          "description": "Follower count."
+        },
+        "followingCount": {
+          "type": "integer",
+          "description": "Following count."
+        },
+        "lastUsernameChange": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the user's most recent username change."
+        },
+        "usernameChangeCountMonth": {
+          "type": "integer",
+          "description": "Number of times the user has changed their username in the current 30-day window (max 2 for standard users)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "username", "name", "createdAt", "updatedAt"]
+    },
+    "CloudPost": {
+      "title": "CloudPost",
+      "description": "User-authored post or knowledge item stored in /users/{userId}/posts/{postId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching path {userId} and request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Post title (1 to 200 chars)."
+        },
+        "content": {
+          "type": "string",
+          "description": "Post content or caption (1 to 4000 chars)."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "description": "Optional media URL or preset identifier (0 to 1500 chars)."
+        },
+        "postType": {
+          "type": "string",
+          "description": "Post format type (TEXT, IMAGE, VIDEO, AUDIO, KNOWLEDGE, LIVE)."
+        },
+        "priceUsd": {
+          "type": "number",
+          "description": "Price in USD (>= 0)."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Number of likes (>= 0)."
+        },
+        "commentsCount": {
+          "type": "integer",
+          "description": "Number of comments (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "title", "content", "postType", "createdAt", "updatedAt"]
+    },
+    "CloudStatus": {
+      "title": "CloudStatus",
+      "description": "24h status story item stored in /users/{userId}/statuses/{statusId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching path {userId} and request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Status title or summary (0 to 200 chars)."
+        },
+        "content": {
+          "type": "string",
+          "description": "Status caption/description (1 to 2000 chars)."
+        },
+        "mediaType": {
+          "type": "string",
+          "description": "Media type (TEXT, IMAGE, VIDEO, VOICE)."
+        },
+        "categoryBadge": {
+          "type": "string",
+          "description": "Category badge label (1 to 80 chars)."
+        },
+        "viewsCount": {
+          "type": "integer",
+          "description": "Number of status views (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "content", "mediaType", "categoryBadge", "createdAt", "updatedAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "Blocked user record stored under /users/{userId}/blocked_users/{blockedUid}.",
+      "type": "object",
+      "properties": {
+        "blockerUid": {
+          "type": "string",
+          "description": "UID of the user who initiated the block (must match {userId} and request.auth.uid)."
+        },
+        "blockedUid": {
+          "type": "string",
+          "description": "UID of the blocked target account (must match {blockedUid} and differ from {userId})."
+        },
+        "blockedUsername": {
+          "type": "string",
+          "description": "Username handle of the blocked account (1 to 80 chars)."
+        },
+        "blockedDisplayName": {
+          "type": "string",
+          "description": "Display name of the blocked account (1 to 100 chars)."
+        },
+        "blockedAvatarUrl": {
+          "type": "string",
+          "description": "Optional avatar URL of the blocked account (0 to 1000 chars)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Reason for blocking (1 to 300 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["blockerUid", "blockedUid", "blockedUsername", "blockedDisplayName", "reason", "createdAt", "updatedAt"]
+    },
+    "UserReport": {
+      "title": "UserReport",
+      "description": "Safety and community moderation report stored in /user_reports/{reportId}.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "description": "Document ID of the moderation report."
+        },
+        "reporterUid": {
+          "type": "string",
+          "description": "UID of the authenticated user submitting the report."
+        },
+        "reportedUid": {
+          "type": "string",
+          "description": "UID of the reported target user (must differ from reporterUid)."
+        },
+        "reportedUsername": {
+          "type": "string",
+          "description": "Username of the reported user (1 to 80 chars)."
+        },
+        "reportedDisplayName": {
+          "type": "string",
+          "description": "Display name of the reported user (0 to 100 chars)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Moderation category (spam, harassment, hate_speech, impersonation, misinformation, inappropriate_content, other)."
+        },
+        "details": {
+          "type": "string",
+          "description": "Optional reporter notes or description (0 to 1000 chars)."
+        },
+        "alsoBlocked": {
+          "type": "boolean",
+          "description": "Whether the reporter also blocked the user when submitting the report."
+        },
+        "status": {
+          "type": "string",
+          "description": "Moderation workflow status (pending, reviewed, resolved, dismissed)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["reportId", "reporterUid", "reportedUid", "reportedUsername", "reason", "details", "alsoBlocked", "status", "createdAt", "updatedAt"]
+    },
+    "FeatureModuleConfig": {
+      "title": "FeatureModuleConfig",
+      "description": "Dynamic feature module configuration registered in /feature_modules/{moduleId} and controlled by the Developer Panel.",
+      "type": "object",
+      "properties": {
+        "moduleId": {
+          "type": "string",
+          "description": "Unique identifier of the feature module matching {moduleId} (1 to 80 chars)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the feature module (1 to 100 chars)."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Short description of the feature module (0 to 300 chars)."
+        },
+        "category": {
+          "type": "string",
+          "description": "Module category (CORE_NAVIGATION, SOCIAL_COMMUNICATION, MONETIZATION_GIFTS, CREATOR_STUDIO, MEDIA_LABORATORY, DYNAMIC_EXTENSION)."
+        },
+        "placement": {
+          "type": "string",
+          "description": "UI surface placement (TOP_BAR, BOTTOM_NAV, FEED_HEADER, PROFILE_ACTION, CHAT_TOOLBAR, LIVE_ROOM, SETTINGS_MENU)."
+        },
+        "actionType": {
+          "type": "string",
+          "description": "Execution action type (NATIVE_ROUTE, BOTTOM_SHEET, DYNAMIC_MODAL, EXTERNAL_ACTION)."
+        },
+        "iconKey": {
+          "type": "string",
+          "description": "Icon identifier key (1 to 60 chars)."
+        },
+        "badgeText": {
+          "type": "string",
+          "description": "Optional badge label such as NEW, VIP, BETA (0 to 30 chars)."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this feature module is enabled globally."
+        },
+        "minRole": {
+          "type": "string",
+          "description": "Minimum user role required (user, moderator, finance_manager, support_agent, super_admin)."
+        },
+        "rolloutPercentage": {
+          "type": "integer",
+          "description": "Percentage rollout from 0 to 100."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display sort order (0 to 1000)."
+        },
+        "configJson": {
+          "type": "string",
+          "description": "Optional serialized JSON configuration payload (0 to 4000 chars)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the admin/developer who last updated the module."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "moduleId",
+        "title",
+        "subtitle",
+        "category",
+        "placement",
+        "actionType",
+        "iconKey",
+        "badgeText",
+        "enabled",
+        "minRole",
+        "rolloutPercentage",
+        "sortOrder",
+        "configJson",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile document owned by {userId}."
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/CloudPost"
+      },
+      "description": "User-authored posts scoped under the owner's user document."
+    },
+    "/users/{userId}/statuses/{statusId}": {
+      "schema": {
+        "$ref": "#/entities/CloudStatus"
+      },
+      "description": "User-authored 24h status items scoped under the owner's user document."
+    },
+    "/users/{userId}/blocked_users/{blockedUid}": {
+      "schema": {
+        "$ref": "#/entities/BlockedUser"
+      },
+      "description": "Users blocked by {userId}."
+    },
+    "/user_reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/UserReport"
+      },
+      "description": "Community moderation reports submitted by authenticated users."
+    },
+    "/feature_modules/{moduleId}": {
+      "schema": {
+        "$ref": "#/entities/FeatureModuleConfig"
+      },
+      "description": "Dynamic feature module registry configuration controlled by the Developer Panel."
+    }
+  }
+}
+

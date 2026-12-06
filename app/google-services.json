@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1069171309836",
+    "project_id": "plaspam",
+    "storage_bucket": "plaspam.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1069171309836:android:1e72a4db0f66a467945d29",
+        "android_client_info": {
+          "package_name": "com.zoutiw.plaspam"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1069171309836-eq4qg2t21u9708q256jc22c58187bl92.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrjvERSXLeezhuPJvFt2OINIA-ZsrOTiw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1069171309836-eq4qg2t21u9708q256jc22c58187bl92.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

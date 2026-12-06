@@ -1,0 +1,449 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin' &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus == 'active';
+    }
+
+    function isReservedUsername(uname) {
+      return uname in [
+        'admin', 'support', 'gwowapp', 'growapp', 'growap', 'gwowap', 'gwowup',
+        'moderator', 'system', 'root', 'official', 'security', 'help', 'staff',
+        'superadmin', 'super_admin', 'verified'
+      ] ||
+      uname.matches('.*(gwowapp|growapp|growap|gwowap|gwowup|gwow_app|grow_app|grow_ap|gwow_ap|gwow_up).*') ||
+      uname.matches('^(admin|support|official|moderator|system|root|security|staff|help|superadmin|super_admin|verified)_.*') ||
+      uname.matches('.*_(admin|support|official|moderator|system|root|security|staff|help|superadmin|super_admin|verified)$') ||
+      uname.matches('^(gwow|grow)_(official|admin|support|staff|system|mod|team|help).*');
+    }
+
+    function isValidNormalizedUsername(uname) {
+      return uname is string &&
+             uname.size() >= 3 &&
+             uname.size() <= 24 &&
+             uname.matches('^[a-z0-9_]{3,24}$') &&
+             (!isReservedUsername(uname) || isSuperAdmin());
+    }
+
+    function isValidE164OrEmpty(phone) {
+      return phone is string &&
+             (phone == '' || phone.matches('^\\+[1-9][0-9]{6,14}$'));
+    }
+
+    function isValidPrivacySettings(settings) {
+      return settings is map &&
+             settings.keys().hasAll(['discoverableByPhone', 'showPhoneNumber']) &&
+             settings.keys().hasOnly([
+               'discoverableByPhone',
+               'showPhoneNumber',
+               'showEmail',
+               'emailVisibility',
+               'phoneVisibility',
+               'showActivityStatus',
+               'activityStatusVisibility',
+               'showLastSeen',
+               'showBioAndDetails'
+             ]) &&
+             settings.discoverableByPhone is bool &&
+             settings.showPhoneNumber is bool &&
+             (!('showEmail' in settings) || settings.showEmail is bool) &&
+             (!('emailVisibility' in settings) || (settings.emailVisibility is string && settings.emailVisibility in ['EVERYONE', 'FOLLOWERS', 'ONLY_ME'])) &&
+             (!('phoneVisibility' in settings) || (settings.phoneVisibility is string && settings.phoneVisibility in ['EVERYONE', 'FOLLOWERS', 'ONLY_ME'])) &&
+             (!('showActivityStatus' in settings) || settings.showActivityStatus is bool) &&
+             (!('activityStatusVisibility' in settings) || (settings.activityStatusVisibility is string && settings.activityStatusVisibility in ['EVERYONE', 'FOLLOWERS', 'NOBODY'])) &&
+             (!('showLastSeen' in settings) || settings.showLastSeen is bool) &&
+             (!('showBioAndDetails' in settings) || settings.showBioAndDetails is bool);
+    }
+
+    function isAdminUser() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in [
+               'super_admin', 'moderator', 'finance_manager', 'support_agent'
+             ] &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus == 'active';
+    }
+
+    function isValidUserIdentity(data, userId) {
+      return data.uid is string && data.uid == userId && data.uid == request.auth.uid &&
+             data.userId is string && data.userId == userId &&
+             isValidE164OrEmpty(data.phoneNumber) &&
+             data.phoneVerified is bool &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 24 &&
+             data.normalizedUsername is string &&
+             data.normalizedUsername == data.username.lower() &&
+             isValidNormalizedUsername(data.normalizedUsername) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.profilePhoto is string && data.profilePhoto.size() <= 1000 &&
+             data.avatarUrl is string && data.avatarUrl.size() <= 1000 &&
+             data.bio is string && data.bio.size() <= 500 &&
+             data.accountStatus is string && data.accountStatus in ['active', 'suspended', 'banned', 'under_review'] &&
+             data.role is string && data.role in ['user', 'super_admin', 'moderator', 'finance_manager', 'support_agent'] &&
+             data.isVerified is bool &&
+             data.onboardingCompleted is bool &&
+             isValidPrivacySettings(data.privacySettings) &&
+             (!('followersCount' in data) || (data.followersCount is int && data.followersCount >= 0)) &&
+             (!('followingCount' in data) || (data.followingCount is int && data.followingCount >= 0)) &&
+             (!('lastUsernameChange' in data) || data.lastUsernameChange == null || isValidTimestamp(data.lastUsernameChange)) &&
+             (!('usernameChangeCountMonth' in data) || (data.usernameChangeCountMonth is int && data.usernameChangeCountMonth >= 0 && data.usernameChangeCountMonth <= 2)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt) &&
+             isValidTimestamp(data.lastLoginAt);
+    }
+
+    function isAllowedUsernameChangeOnUpdate() {
+      return incoming().normalizedUsername == existing().normalizedUsername ||
+             isSuperAdmin() ||
+             (
+               (
+                 !('usernameChangeCountMonth' in existing()) ||
+                 existing().usernameChangeCountMonth < 2 ||
+                 (
+                   'lastUsernameChange' in existing() &&
+                   existing().lastUsernameChange is timestamp &&
+                   request.time >= existing().lastUsernameChange + duration.value(30, 'd')
+                 )
+               ) &&
+               'lastUsernameChange' in incoming() &&
+               isValidTimestamp(incoming().lastUsernameChange) &&
+               'usernameChangeCountMonth' in incoming() &&
+               incoming().usernameChangeCountMonth is int &&
+               incoming().usernameChangeCountMonth >= 1 &&
+               incoming().usernameChangeCountMonth <= 2
+             );
+    }
+
+    function isValidCloudPost(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+             data.postType is string && data.postType in ['TEXT', 'IMAGE', 'VIDEO', 'AUDIO', 'KNOWLEDGE', 'LIVE'] &&
+             (!('mediaUrl' in data) || data.mediaUrl == null || (data.mediaUrl is string && data.mediaUrl.size() <= 1500)) &&
+             (!('priceUsd' in data) || ((data.priceUsd is int || data.priceUsd is float) && data.priceUsd >= 0)) &&
+             (!('likesCount' in data) || (data.likesCount is int && data.likesCount >= 0)) &&
+             (!('commentsCount' in data) || (data.commentsCount is int && data.commentsCount >= 0)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCloudStatus(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             (!('title' in data) || data.title == null || (data.title is string && data.title.size() <= 200)) &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+             data.mediaType is string && data.mediaType in ['TEXT', 'IMAGE', 'VIDEO', 'VOICE'] &&
+             data.categoryBadge is string && data.categoryBadge.size() >= 1 && data.categoryBadge.size() <= 80 &&
+             (!('viewsCount' in data) || (data.viewsCount is int && data.viewsCount >= 0)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 1. User Identity Collection: users/{userId}
+    match /users/{userId} {
+      // Owner can always read their own document (even before creation during transactions).
+      // Other signed-in users can only read full user doc if account is active AND user opted in to showPhoneNumber, or if requester is an active Admin.
+      allow get: if isValidId(userId) && (
+                   isOwner(userId) ||
+                   isAdminUser() ||
+                   (isSignedIn() && resource != null && existing().accountStatus == 'active' && existing().privacySettings.showPhoneNumber == true)
+                 );
+      allow list: if isOwner(userId) || isAdminUser();
+
+      // Client creation: strictly enforces role == 'user', accountStatus == 'active', isVerified == false
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'uid', 'userId', 'phoneNumber', 'phoneVerified', 'username', 'normalizedUsername',
+                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'bio',
+                         'accountStatus', 'role', 'isVerified', 'onboardingCompleted', 'privacySettings',
+                         'createdAt', 'updatedAt', 'lastLoginAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'uid', 'userId', 'phoneNumber', 'phoneVerified', 'username', 'normalizedUsername',
+                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'bio',
+                         'accountStatus', 'role', 'isVerified', 'onboardingCompleted', 'privacySettings',
+                         'followersCount', 'followingCount', 'lastUsernameChange', 'usernameChangeCountMonth',
+                         'createdAt', 'updatedAt', 'lastLoginAt'
+                       ]) &&
+                       isValidUserIdentity(incoming(), userId) &&
+                       incoming().role == 'user' &&
+                       incoming().accountStatus == 'active' &&
+                       incoming().isVerified == false;
+
+      // Client update: uid, userId, role, accountStatus, isVerified, createdAt are strictly immutable from client!
+      // Suspended or banned users cannot update their profile.
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       existing().accountStatus == 'active' &&
+                       incoming().keys().hasOnly([
+                         'uid', 'userId', 'phoneNumber', 'phoneVerified', 'username', 'normalizedUsername',
+                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'bio',
+                         'accountStatus', 'role', 'isVerified', 'onboardingCompleted', 'privacySettings',
+                         'followersCount', 'followingCount', 'lastUsernameChange', 'usernameChangeCountMonth',
+                         'createdAt', 'updatedAt', 'lastLoginAt'
+                       ]) &&
+                       isValidUserIdentity(incoming(), userId) &&
+                       isAllowedUsernameChangeOnUpdate() &&
+                       incoming().uid == existing().uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().role == existing().role &&
+                       incoming().accountStatus == existing().accountStatus &&
+                       incoming().isVerified == existing().isVerified &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'phoneNumber', 'phoneVerified', 'username', 'normalizedUsername',
+                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'bio',
+                         'onboardingCompleted', 'privacySettings',
+                         'followersCount', 'followingCount', 'lastUsernameChange', 'usernameChangeCountMonth',
+                         'updatedAt', 'lastLoginAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /posts/{postId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(postId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(postId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'content', 'postType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'content', 'mediaUrl', 'postType', 'priceUsd', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt']) &&
+                         isValidCloudPost(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(postId) &&
+                         isValidCloudPost(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'mediaUrl', 'postType', 'priceUsd', 'likesCount', 'commentsCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(postId);
+      }
+
+      match /statuses/{statusId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(statusId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(statusId) &&
+                         incoming().keys().hasAll(['userId', 'content', 'mediaType', 'categoryBadge', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'content', 'mediaType', 'categoryBadge', 'viewsCount', 'createdAt', 'updatedAt']) &&
+                         isValidCloudStatus(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(statusId) &&
+                         isValidCloudStatus(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'mediaType', 'categoryBadge', 'viewsCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(statusId);
+      }
+
+      match /blocked_users/{blockedUid} {
+        allow get: if isValidId(userId) && isValidId(blockedUid) && (isOwner(userId) || isAdminUser());
+        allow list: if isOwner(userId) || isAdminUser();
+
+        allow create, update: if isOwner(userId) &&
+                                 isValidId(userId) &&
+                                 isValidId(blockedUid) &&
+                                 blockedUid != userId &&
+                                 incoming().keys().hasAll(['blockerUid', 'blockedUid', 'blockedUsername', 'blockedDisplayName', 'reason', 'createdAt', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['blockerUid', 'blockedUid', 'blockedUsername', 'blockedDisplayName', 'blockedAvatarUrl', 'reason', 'createdAt', 'updatedAt']) &&
+                                 incoming().blockerUid is string && incoming().blockerUid == userId &&
+                                 incoming().blockedUid is string && incoming().blockedUid == blockedUid &&
+                                 incoming().blockedUsername is string && incoming().blockedUsername.size() >= 1 && incoming().blockedUsername.size() <= 80 &&
+                                 incoming().blockedDisplayName is string && incoming().blockedDisplayName.size() >= 1 && incoming().blockedDisplayName.size() <= 100 &&
+                                 (!('blockedAvatarUrl' in incoming()) || (incoming().blockedAvatarUrl is string && incoming().blockedAvatarUrl.size() <= 1000)) &&
+                                 incoming().reason is string && incoming().reason.size() >= 1 && incoming().reason.size() <= 300 &&
+                                 isValidTimestamp(incoming().createdAt) &&
+                                 isValidTimestamp(incoming().updatedAt);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(blockedUid);
+      }
+    }
+
+    // 2. Unique Username Index Collection: usernames/{normalizedUsername}
+    // Publicly readable by authenticated users for availability check and public profile lookup without exposing phoneNumber.
+    match /usernames/{normalizedUsername} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidNormalizedUsername(normalizedUsername) &&
+                       !exists(/databases/$(database)/documents/usernames/$(normalizedUsername)) &&
+                       incoming().keys().hasAll(['uid', 'username', 'normalizedUsername', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'username', 'normalizedUsername', 'displayName', 'profilePhoto', 'isVerified', 'createdAt', 'updatedAt']) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().normalizedUsername == normalizedUsername &&
+                       incoming().username is string &&
+                       incoming().username.lower() == normalizedUsername &&
+                       isValidTimestamp(incoming().createdAt);
+
+      allow update: if isSignedIn() &&
+                       existing().uid == request.auth.uid &&
+                       incoming().uid == existing().uid &&
+                       incoming().normalizedUsername == existing().normalizedUsername &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly(['uid', 'username', 'normalizedUsername', 'displayName', 'profilePhoto', 'isVerified', 'createdAt', 'updatedAt']);
+
+      allow delete: if isSignedIn() && existing().uid == request.auth.uid;
+    }
+
+    // 3. Privacy-Preserving Contact Discovery Index: phone_hashes/{phoneHash}
+    // Stores SHA-256 hash of normalized E.164 phone number ONLY when user has discoverableByPhone == true.
+    match /phone_hashes/{phoneHash} {
+      allow get, list: if isSignedIn();
+
+      allow create, update: if isSignedIn() &&
+                               phoneHash.matches('^[a-f0-9]{64}$') &&
+                               incoming().keys().hasAll(['uid', 'phoneHash', 'username', 'displayName', 'discoverableByPhone', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['uid', 'phoneHash', 'username', 'displayName', 'profilePhoto', 'isVerified', 'discoverableByPhone', 'updatedAt']) &&
+                               incoming().uid == request.auth.uid &&
+                               incoming().phoneHash == phoneHash &&
+                               incoming().discoverableByPhone == true &&
+                               incoming().username is string &&
+                               incoming().displayName is string &&
+                               isValidTimestamp(incoming().updatedAt);
+
+      allow delete: if isSignedIn() && existing().uid == request.auth.uid;
+    }
+
+    // 4. Community Moderation & User Reports Collection: user_reports/{reportId}
+    match /user_reports/{reportId} {
+      allow get, list: if isAdminUser() || (isSignedIn() && resource != null && existing().reporterUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll(['reportId', 'reporterUid', 'reportedUid', 'reportedUsername', 'reason', 'details', 'alsoBlocked', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['reportId', 'reporterUid', 'reportedUid', 'reportedUsername', 'reportedDisplayName', 'reason', 'details', 'alsoBlocked', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().reportId is string && incoming().reportId == reportId &&
+                       incoming().reporterUid is string && incoming().reporterUid == request.auth.uid &&
+                       isValidId(incoming().reportedUid) &&
+                       incoming().reportedUid != request.auth.uid &&
+                       incoming().reportedUsername is string && incoming().reportedUsername.size() >= 1 && incoming().reportedUsername.size() <= 80 &&
+                       (!('reportedDisplayName' in incoming()) || (incoming().reportedDisplayName is string && incoming().reportedDisplayName.size() <= 100)) &&
+                       incoming().reason is string &&
+                       incoming().reason in ['spam', 'harassment', 'hate_speech', 'impersonation', 'misinformation', 'inappropriate_content', 'other'] &&
+                       incoming().details is string && incoming().details.size() <= 1000 &&
+                       incoming().alsoBlocked is bool &&
+                       incoming().status == 'pending' &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isAdminUser() &&
+                       incoming().reportId == existing().reportId &&
+                       incoming().reporterUid == existing().reporterUid &&
+                       incoming().reportedUid == existing().reportedUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().status in ['pending', 'reviewed', 'resolved', 'dismissed'] &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow delete: if false;
+    }
+
+    // 5. Administrative Audit Logs: audit_logs/{logId}
+    // Strictly read-only for active Admins; client writes are completely forbidden (written only by Cloud Functions / Admin SDK).
+    match /audit_logs/{logId} {
+      allow get, list: if isAdminUser();
+      allow create, update, delete: if false;
+    }
+
+    function isValidFeatureModuleConfig(data, moduleId) {
+      return data.keys().hasAll([
+               'moduleId', 'title', 'subtitle', 'category', 'placement',
+               'actionType', 'iconKey', 'badgeText', 'enabled', 'minRole',
+               'rolloutPercentage', 'sortOrder', 'configJson', 'updatedByUid',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'moduleId', 'title', 'subtitle', 'category', 'placement',
+               'actionType', 'iconKey', 'badgeText', 'enabled', 'minRole',
+               'rolloutPercentage', 'sortOrder', 'configJson', 'updatedByUid',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.moduleId is string && data.moduleId == moduleId &&
+             data.moduleId.size() >= 1 && data.moduleId.size() <= 80 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.subtitle is string && data.subtitle.size() <= 300 &&
+             data.category is string && data.category in [
+               'CORE_NAVIGATION', 'SOCIAL_COMMUNICATION', 'MONETIZATION_GIFTS',
+               'CREATOR_STUDIO', 'MEDIA_LABORATORY', 'DYNAMIC_EXTENSION'
+             ] &&
+             data.placement is string && data.placement in [
+               'TOP_BAR', 'BOTTOM_NAV', 'FEED_HEADER', 'PROFILE_ACTION',
+               'CHAT_TOOLBAR', 'LIVE_ROOM', 'SETTINGS_MENU'
+             ] &&
+             data.actionType is string && data.actionType in [
+               'NATIVE_ROUTE', 'BOTTOM_SHEET', 'DYNAMIC_MODAL', 'EXTERNAL_ACTION'
+             ] &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 60 &&
+             data.badgeText is string && data.badgeText.size() <= 30 &&
+             data.enabled is bool &&
+             data.minRole is string && data.minRole in [
+               'user', 'moderator', 'finance_manager', 'support_agent', 'super_admin'
+             ] &&
+             data.rolloutPercentage is int && data.rolloutPercentage >= 0 && data.rolloutPercentage <= 100 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.configJson is string && data.configJson.size() <= 4000 &&
+             data.updatedByUid is string && data.updatedByUid == request.auth.uid &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 6. Dynamic Feature Module Registry: feature_modules/{moduleId}
+    // Readable by all authenticated users for real-time feature flag & dynamic module sync;
+    // writable exclusively by active Admin / SuperAdmin accounts from the Developer Panel.
+    match /feature_modules/{moduleId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isAdminUser() &&
+                       isValidId(moduleId) &&
+                       isValidFeatureModuleConfig(incoming(), moduleId);
+
+      allow update: if isAdminUser() &&
+                       isValidId(moduleId) &&
+                       isValidFeatureModuleConfig(incoming(), moduleId) &&
+                       incoming().moduleId == existing().moduleId &&
+                       incoming().createdAt == existing().createdAt;
+
+      allow delete: if isSuperAdmin() && isValidId(moduleId);
+    }
+  }
+}
+

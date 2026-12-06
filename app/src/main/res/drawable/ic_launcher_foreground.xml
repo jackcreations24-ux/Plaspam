@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Radiating light rays -->
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M50,16 h8 v4 h-8 z" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M22,50 h4 v4 h-4 z" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M50,88 h8 v4 h-8 z" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M80,50 h4 v4 h-4 z" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M76,72 l3,3 l-3,3 l-3,-3 z" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M76,34 l3,-3 l-3,-3 l-3,3 z" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M32,72 l-3,3 l3,3 l3,-3 z" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M32,34 l-3,-3 l3,-3 l3,3 z" />
+
+    <!-- Top Cap -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M48,22 h12 v6 h-12 z" />
+
+    <!-- Side Spout on the left -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M38,44 l-10,-5 l-3,3 l10,5 z" />
+
+    <!-- Main Lightbulb / Flask Body -->
+    <path
+        android:pathData="M54,28 c10,0 18,8 18,18 c0,7.5 -4.5,14 -11,17 c-2.5,1.2 -4,3.8 -4,6.6 v4.4 c0,2.8 -2.2,5 -5,5 h-8 c-2.8,0 -5,-2.2 -5,-5 v-4.4 c0,-2.8 -1.5,-5.4 -4,-6.6 c-6.5,-3 -11,-9.5 -11,-17 c0,-10 8,-18 18,-18 z"
+        android:fillColor="#FBBF24">
+    </path>
+
+    <!-- Gradient Overlay / Core Glow for Bulb Body -->
+    <path
+        android:pathData="M54,30 c8.8,0 16,7.2 16,16 c0,6.7 -4,12.5 -9.8,15.2 c-3.5,1.6 -5.8,5.1 -5.8,9 v3.8 h-0.8 h-0.8 v-3.8 c0,-3.9 -2.3,-7.4 -5.8,-9 C38,58.5 34,52.7 34,46 c0,-8.8 7.2,-16 16,-16 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:angle="135"
+                android:endX="68"
+                android:endY="75"
+                android:startX="36"
+                android:startY="32"
+                android:type="linear">
+                <item android:color="#FEF08A" android:offset="0.0" />
+                <item android:color="#FBBF24" android:offset="0.5" />
+                <item android:color="#D97706" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner Highlight Arc -->
+    <path
+        android:pathData="M58,54 c2.5,-2 4,-5 4,-8.5 c0,-4.4 -3.6,-8 -8,-8"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+</vector>

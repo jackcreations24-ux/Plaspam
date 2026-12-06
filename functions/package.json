@@ -1,0 +1,13 @@
+{
+  "name": "gwowapp-cloud-functions",
+  "version": "1.0.0",
+  "description": "GwowApp Authoritative Identity, Username Reservation, Contact Discovery & Admin RBAC Cloud Functions",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.6.0",
+    "firebase-functions": "^6.1.0"
+  }
+}

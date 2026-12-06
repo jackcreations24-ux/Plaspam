@@ -1,0 +1,3512 @@
+{
+  "version": "2.0.0",
+  "totalCount": 124,
+  "format": "PNG32_RGBA",
+  "categories": [
+    {
+      "id": "riches_lajan",
+      "title": "Richès & Lajan"
+    },
+    {
+      "id": "diamonds_bijou",
+      "title": "Diamonds & Bijou"
+    },
+    {
+      "id": "luxury_lifestyle",
+      "title": "Luxury & Lifestyle"
+    },
+    {
+      "id": "gifts_surprises",
+      "title": "Gifts & Surprises"
+    },
+    {
+      "id": "vip_premium",
+      "title": "VIP & Premium"
+    },
+    {
+      "id": "achievements_rewards",
+      "title": "Achievements & Rewards"
+    }
+  ],
+  "gifts": [
+    {
+      "id": "gift_ruby_money_bag",
+      "slug": "ruby_money_bag",
+      "name": "Sak Lajan Rwayal",
+      "subtitle": "Ruby Fortune Money Bag",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/ruby_money_bag.png",
+      "coinValue": 100,
+      "primaryColorHex": "0xFFE11D48",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "money",
+        "bag",
+        "lajan",
+        "sak",
+        "riches",
+        "dollar"
+      ],
+      "originalBounds": {
+        "x": 13,
+        "y": 13,
+        "width": 234,
+        "height": 262
+      }
+    },
+    {
+      "id": "gift_gold_coin_stacks",
+      "slug": "gold_coin_stacks",
+      "name": "Pil Pyès Lò",
+      "subtitle": "Golden Dollar Coin Stacks",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gold_coin_stacks.png",
+      "coinValue": 50,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFFBBF24",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "coins",
+        "gold",
+        "pyès",
+        "lò",
+        "lajan",
+        "riches"
+      ],
+      "originalBounds": {
+        "x": 242,
+        "y": 26,
+        "width": 213,
+        "height": 240
+      }
+    },
+    {
+      "id": "gift_gold_bullion_bars",
+      "slug": "gold_bullion_bars",
+      "name": "Lengò Lò 24K",
+      "subtitle": "24K Pure Gold Bullion",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gold_bullion_bars.png",
+      "coinValue": 500,
+      "primaryColorHex": "0xFFD97706",
+      "secondaryColorHex": "0xFFFDE047",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "gold",
+        "bars",
+        "bullion",
+        "lengò",
+        "lò",
+        "riches"
+      ],
+      "originalBounds": {
+        "x": 451,
+        "y": 30,
+        "width": 269,
+        "height": 243
+      }
+    },
+    {
+      "id": "gift_sapphire_blue_diamond",
+      "slug": "sapphire_blue_diamond",
+      "name": "Dyaman Ble Rwayal",
+      "subtitle": "Imperial Cut Blue Diamond",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/sapphire_blue_diamond.png",
+      "coinValue": 450,
+      "primaryColorHex": "0xFF00E5FF",
+      "secondaryColorHex": "0xFF2563EB",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "diamond",
+        "blue",
+        "dyaman",
+        "ble",
+        "bijou",
+        "gem"
+      ],
+      "originalBounds": {
+        "x": 688,
+        "y": 38,
+        "width": 223,
+        "height": 202
+      }
+    },
+    {
+      "id": "gift_pink_rose_diamond",
+      "slug": "pink_rose_diamond",
+      "name": "Dyaman Wòz Enperyal",
+      "subtitle": "Radiant Pink Rose Diamond",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/pink_rose_diamond.png",
+      "coinValue": 550,
+      "primaryColorHex": "0xFFEC4899",
+      "secondaryColorHex": "0xFFF43F5E",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "diamond",
+        "pink",
+        "dyaman",
+        "wòz",
+        "bijou",
+        "crystal"
+      ],
+      "originalBounds": {
+        "x": 904,
+        "y": 43,
+        "width": 213,
+        "height": 209
+      }
+    },
+    {
+      "id": "gift_imperial_royal_crown",
+      "slug": "imperial_royal_crown",
+      "name": "Kouwòn Enperyal VIP",
+      "subtitle": "Sovereign Jeweled Crown",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/imperial_royal_crown.png",
+      "coinValue": 2500,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF9333EA",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "crown",
+        "vip",
+        "king",
+        "queen",
+        "kouwòn",
+        "rwayal"
+      ],
+      "originalBounds": {
+        "x": 1114,
+        "y": 5,
+        "width": 212,
+        "height": 249
+      }
+    },
+    {
+      "id": "gift_golden_treasure_chest",
+      "slug": "golden_treasure_chest",
+      "name": "Kòf Trezò Lò",
+      "subtitle": "Overflowing Royal Treasure Chest",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/golden_treasure_chest.png",
+      "coinValue": 1000,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFB45309",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "treasure",
+        "chest",
+        "kòf",
+        "trezò",
+        "kado",
+        "surprise"
+      ],
+      "originalBounds": {
+        "x": 1319,
+        "y": 17,
+        "width": 217,
+        "height": 255
+      }
+    },
+    {
+      "id": "gift_cash_bundle_stack",
+      "slug": "cash_bundle_stack",
+      "name": "Lyas Dola Vèt",
+      "subtitle": "Crisp Dollar Bill Stack",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/cash_bundle_stack.png",
+      "coinValue": 150,
+      "primaryColorHex": "0xFF16A34A",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "cash",
+        "bills",
+        "dollar",
+        "lyas",
+        "dola",
+        "lajan"
+      ],
+      "originalBounds": {
+        "x": 1,
+        "y": 287,
+        "width": 250,
+        "height": 229
+      }
+    },
+    {
+      "id": "gift_double_gold_coins",
+      "slug": "double_gold_coins",
+      "name": "Trezò Pyès Lò",
+      "subtitle": "Twin Golden Coin Towers",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/double_gold_coins.png",
+      "coinValue": 80,
+      "primaryColorHex": "0xFFEAB308",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "coins",
+        "gold",
+        "tower",
+        "pyès",
+        "lò",
+        "trezò"
+      ],
+      "originalBounds": {
+        "x": 241,
+        "y": 279,
+        "width": 205,
+        "height": 235
+      }
+    },
+    {
+      "id": "gift_amethyst_money_bag",
+      "slug": "amethyst_money_bag",
+      "name": "Sak Fòtin Mòv VIP",
+      "subtitle": "Amethyst VIP Fortune Sack",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/amethyst_money_bag.png",
+      "coinValue": 750,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "vip",
+        "purple",
+        "bag",
+        "sak",
+        "fòtin",
+        "mòv"
+      ],
+      "originalBounds": {
+        "x": 444,
+        "y": 264,
+        "width": 218,
+        "height": 251
+      }
+    },
+    {
+      "id": "gift_luxury_cash_wallet",
+      "slug": "luxury_cash_wallet",
+      "name": "Bous Liks Dola",
+      "subtitle": "Executive Leather Cash Wallet",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/luxury_cash_wallet.png",
+      "coinValue": 120,
+      "primaryColorHex": "0xFFDC2626",
+      "secondaryColorHex": "0xFF16A34A",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "wallet",
+        "cash",
+        "bous",
+        "dola",
+        "lajan"
+      ],
+      "originalBounds": {
+        "x": 657,
+        "y": 270,
+        "width": 244,
+        "height": 245
+      }
+    },
+    {
+      "id": "gift_vip_platinum_card",
+      "slug": "vip_platinum_card",
+      "name": "Kat Kredi Platinum VIP",
+      "subtitle": "Unlimited VIP Sapphire Card",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/vip_platinum_card.png",
+      "coinValue": 1800,
+      "primaryColorHex": "0xFF2563EB",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "card",
+        "credit",
+        "vip",
+        "kat",
+        "platinum",
+        "bank"
+      ],
+      "originalBounds": {
+        "x": 882,
+        "y": 298,
+        "width": 228,
+        "height": 186
+      }
+    },
+    {
+      "id": "gift_golden_piggy_bank",
+      "slug": "golden_piggy_bank",
+      "name": "Tireli Fòtin Lò",
+      "subtitle": "Lucky Golden Coin Piggy Bank",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/golden_piggy_bank.png",
+      "coinValue": 60,
+      "primaryColorHex": "0xFFF43F5E",
+      "secondaryColorHex": "0xFFFBBF24",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "piggy",
+        "bank",
+        "savings",
+        "tireli",
+        "ekonomi",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 1104,
+        "y": 253,
+        "width": 213,
+        "height": 255
+      }
+    },
+    {
+      "id": "gift_titanium_vault_safe",
+      "slug": "titanium_vault_safe",
+      "name": "Kòfrefò Sekirite",
+      "subtitle": "Titanium Gold-Wheel Vault",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/titanium_vault_safe.png",
+      "coinValue": 600,
+      "primaryColorHex": "0xFF6366F1",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "safe",
+        "vault",
+        "kòfrefò",
+        "sekirite",
+        "bank",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 1310,
+        "y": 275,
+        "width": 224,
+        "height": 232
+      }
+    },
+    {
+      "id": "gift_central_wealth_bank",
+      "slug": "central_wealth_bank",
+      "name": "Bank Santral Richès",
+      "subtitle": "Grand Imperial Wealth Bank",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/central_wealth_bank.png",
+      "coinValue": 1200,
+      "primaryColorHex": "0xFF6366F1",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "bank",
+        "empire",
+        "wealth",
+        "riches",
+        "santral",
+        "finans"
+      ],
+      "originalBounds": {
+        "x": 1,
+        "y": 507,
+        "width": 251,
+        "height": 234
+      }
+    },
+    {
+      "id": "gift_golden_growth_chart",
+      "slug": "golden_growth_chart",
+      "name": "Grafik Siksè Lò",
+      "subtitle": "Golden Breakout Growth Chart",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/golden_growth_chart.png",
+      "coinValue": 300,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFFDE047",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "chart",
+        "growth",
+        "success",
+        "grafik",
+        "siksè",
+        "monte"
+      ],
+      "originalBounds": {
+        "x": 242,
+        "y": 515,
+        "width": 201,
+        "height": 223
+      }
+    },
+    {
+      "id": "gift_prosperity_money_tree",
+      "slug": "prosperity_money_tree",
+      "name": "Pyebwa Pwosperite",
+      "subtitle": "Blooming Golden Coin Tree",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/prosperity_money_tree.png",
+      "coinValue": 400,
+      "primaryColorHex": "0xFF16A34A",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "tree",
+        "prosperity",
+        "growth",
+        "pyebwa",
+        "pwosperite",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 439,
+        "y": 512,
+        "width": 233,
+        "height": 248
+      }
+    },
+    {
+      "id": "gift_creator_tip_hand",
+      "slug": "creator_tip_hand",
+      "name": "Men Sipò Kreyatè",
+      "subtitle": "Direct Creator Gold Coin Tip",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/creator_tip_hand.png",
+      "coinValue": 99,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFFB923C",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "support",
+        "creator",
+        "tip",
+        "hand",
+        "sipò",
+        "kreyatè",
+        "men"
+      ],
+      "originalBounds": {
+        "x": 650,
+        "y": 513,
+        "width": 239,
+        "height": 224
+      }
+    },
+    {
+      "id": "gift_winged_flying_cash",
+      "slug": "winged_flying_cash",
+      "name": "Lajan ak Zèl",
+      "subtitle": "Winged Turbo Cash Boost",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/winged_flying_cash.png",
+      "coinValue": 250,
+      "primaryColorHex": "0xFF22C55E",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "flying",
+        "cash",
+        "wings",
+        "boost",
+        "lajan",
+        "zèl",
+        "kado"
+      ],
+      "originalBounds": {
+        "x": 860,
+        "y": 518,
+        "width": 260,
+        "height": 219
+      }
+    },
+    {
+      "id": "gift_blue_diamond_ring",
+      "slug": "blue_diamond_ring",
+      "name": "Bag Dyaman Solitè",
+      "subtitle": "24K Gold Sapphire Diamond Ring",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/blue_diamond_ring.png",
+      "coinValue": 880,
+      "primaryColorHex": "0xFF00E5FF",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "ring",
+        "diamond",
+        "jewelry",
+        "bag",
+        "dyaman",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 1090,
+        "y": 505,
+        "width": 227,
+        "height": 246
+      }
+    },
+    {
+      "id": "gift_golden_champion_trophy",
+      "slug": "golden_champion_trophy",
+      "name": "Tròfe Chanpyon Lò",
+      "subtitle": "Supreme Champion Gold Cup",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/golden_champion_trophy.png",
+      "coinValue": 1600,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFFD97706",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "trophy",
+        "champion",
+        "winner",
+        "tròfe",
+        "chanpyon",
+        "prim"
+      ],
+      "originalBounds": {
+        "x": 1293,
+        "y": 502,
+        "width": 243,
+        "height": 250
+      }
+    },
+    {
+      "id": "gift_luxury_pool_villa",
+      "slug": "luxury_pool_villa",
+      "name": "Vila Liks ak Pisin",
+      "subtitle": "Tropical Oceanfront Pool Estate",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/luxury_pool_villa.png",
+      "coinValue": 5000,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF06B6D4",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "villa",
+        "mansion",
+        "house",
+        "pool",
+        "vila",
+        "kay",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 0,
+        "y": 739,
+        "width": 271,
+        "height": 244
+      }
+    },
+    {
+      "id": "gift_golden_supercar",
+      "slug": "golden_supercar",
+      "name": "Supermachin Lò",
+      "subtitle": "Golden V12 Exotic Hypercar",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/golden_supercar.png",
+      "coinValue": 2200,
+      "primaryColorHex": "0xFFFACC15",
+      "secondaryColorHex": "0xFFEA580C",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "car",
+        "supercar",
+        "sports car",
+        "machin",
+        "liks",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 249,
+        "y": 799,
+        "width": 244,
+        "height": 171
+      }
+    },
+    {
+      "id": "gift_mega_luxury_yacht",
+      "slug": "mega_luxury_yacht",
+      "name": "Yatch Liks Rwayal",
+      "subtitle": "Sovereign Ocean Mega Yacht",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/mega_luxury_yacht.png",
+      "coinValue": 2800,
+      "primaryColorHex": "0xFF0EA5E9",
+      "secondaryColorHex": "0xFF38BDF8",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "yacht",
+        "boat",
+        "cruise",
+        "yatch",
+        "bato",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 483,
+        "y": 753,
+        "width": 219,
+        "height": 227
+      }
+    },
+    {
+      "id": "gift_vip_private_jet",
+      "slug": "vip_private_jet",
+      "name": "Jet Prive VIP",
+      "subtitle": "Supersonic VIP Executive Jet",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/vip_private_jet.png",
+      "coinValue": 3500,
+      "primaryColorHex": "0xFF8B5CF6",
+      "secondaryColorHex": "0xFF38BDF8",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "jet",
+        "plane",
+        "airplane",
+        "avyon",
+        "prive",
+        "liks",
+        "vip"
+      ],
+      "originalBounds": {
+        "x": 679,
+        "y": 798,
+        "width": 243,
+        "height": 142
+      }
+    },
+    {
+      "id": "gift_luxury_shopping_bags",
+      "slug": "luxury_shopping_bags",
+      "name": "Sak Shopping Liks",
+      "subtitle": "Designer VIP Couture Bags",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/luxury_shopping_bags.png",
+      "coinValue": 350,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFEC4899",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "shopping",
+        "bags",
+        "fashion",
+        "sak",
+        "mòd",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 913,
+        "y": 751,
+        "width": 198,
+        "height": 239
+      }
+    },
+    {
+      "id": "gift_royal_surprise_box",
+      "slug": "royal_surprise_box",
+      "name": "Bwat Kado Sipriz",
+      "subtitle": "Golden Ribbon Surprise Box",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/royal_surprise_box.png",
+      "coinValue": 200,
+      "primaryColorHex": "0xFFEF4444",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "gift",
+        "box",
+        "surprise",
+        "present",
+        "kado",
+        "bwat",
+        "sipriz"
+      ],
+      "originalBounds": {
+        "x": 1099,
+        "y": 763,
+        "width": 225,
+        "height": 231
+      }
+    },
+    {
+      "id": "gift_diamond_treasure_sack",
+      "slug": "diamond_treasure_sack",
+      "name": "Sak Dyaman Rwayal",
+      "subtitle": "Golden Sack Overflowing with Diamonds",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/diamond_treasure_sack.png",
+      "coinValue": 1500,
+      "primaryColorHex": "0xFF00E5FF",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "diamonds",
+        "sack",
+        "treasure",
+        "dyaman",
+        "sak",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 1304,
+        "y": 753,
+        "width": 232,
+        "height": 243
+      }
+    },
+    {
+      "id": "gift_graduation_cap_royal",
+      "slug": "graduation_cap_royal",
+      "name": "Tokè Gradyasyon Rwayal",
+      "subtitle": "Royal Violet & Gold Mortarboard",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/graduation_cap_royal.png",
+      "coinValue": 450,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "graduation",
+        "cap",
+        "ediksyon",
+        "lekòl",
+        "diplòm",
+        "siksè"
+      ],
+      "originalBounds": {
+        "x": 2,
+        "y": 59,
+        "width": 311,
+        "height": 238
+      }
+    },
+    {
+      "id": "gift_diploma_scroll_seal",
+      "slug": "diploma_scroll_seal",
+      "name": "Diplòm Sètifye Lò",
+      "subtitle": "Sealed Honor Diploma Scroll",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/diploma_scroll_seal.png",
+      "coinValue": 380,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFEF4444",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "diploma",
+        "scroll",
+        "certificate",
+        "ediksyon",
+        "diplòm",
+        "siksè"
+      ],
+      "originalBounds": {
+        "x": 282,
+        "y": 82,
+        "width": 254,
+        "height": 219
+      }
+    },
+    {
+      "id": "gift_royal_book_stack",
+      "slug": "royal_book_stack",
+      "name": "Pil Liv Konesans",
+      "subtitle": "Trilogy of Knowledge Books",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/royal_book_stack.png",
+      "coinValue": 220,
+      "primaryColorHex": "0xFF2563EB",
+      "secondaryColorHex": "0xFFEF4444",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "books",
+        "library",
+        "study",
+        "liv",
+        "ediksyon",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 514,
+        "y": 48,
+        "width": 261,
+        "height": 270
+      }
+    },
+    {
+      "id": "gift_glowing_book_of_knowledge",
+      "slug": "glowing_book_of_knowledge",
+      "name": "Liv Limyè Sajès",
+      "subtitle": "Radiant Open Book of Wisdom",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/glowing_book_of_knowledge.png",
+      "coinValue": 650,
+      "primaryColorHex": "0xFFFACC15",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "book",
+        "wisdom",
+        "light",
+        "liv",
+        "konesans",
+        "sajès",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 740,
+        "y": 52,
+        "width": 324,
+        "height": 265
+      }
+    },
+    {
+      "id": "gift_elearning_graduation_laptop",
+      "slug": "elearning_graduation_laptop",
+      "name": "Laptop Akademi VIP",
+      "subtitle": "Masterclass E-Learning Laptop",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/elearning_graduation_laptop.png",
+      "coinValue": 950,
+      "primaryColorHex": "0xFF6366F1",
+      "secondaryColorHex": "0xFF8B5CF6",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "laptop",
+        "computer",
+        "course",
+        "ediksyon",
+        "teknoloji",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 1024,
+        "y": 58,
+        "width": 302,
+        "height": 271
+      }
+    },
+    {
+      "id": "gift_golden_world_globe",
+      "slug": "golden_world_globe",
+      "name": "Glòb Mondyal Lò",
+      "subtitle": "Golden Sovereign World Globe",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/golden_world_globe.png",
+      "coinValue": 520,
+      "primaryColorHex": "0xFF0EA5E9",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "globe",
+        "world",
+        "earth",
+        "monn",
+        "ediksyon",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 1283,
+        "y": 25,
+        "width": 246,
+        "height": 312
+      }
+    },
+    {
+      "id": "gift_gwow_scholar_backpack",
+      "slug": "gwow_scholar_backpack",
+      "name": "Valiz Gwow Akademi",
+      "subtitle": "Violet & Gold Gwow Scholar Backpack",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/gwow_scholar_backpack.png",
+      "coinValue": 280,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "backpack",
+        "bag",
+        "school",
+        "valiz",
+        "gwow",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 0,
+        "y": 313,
+        "width": 267,
+        "height": 295
+      }
+    },
+    {
+      "id": "gift_creative_art_pencil_cup",
+      "slug": "creative_art_pencil_cup",
+      "name": "Bwat Kreyon Kreyatif",
+      "subtitle": "Creator Art Pencils & Brush Cup",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/creative_art_pencil_cup.png",
+      "coinValue": 120,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "pencils",
+        "art",
+        "ruler",
+        "brush",
+        "kreyon",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 237,
+        "y": 329,
+        "width": 234,
+        "height": 278
+      }
+    },
+    {
+      "id": "gift_science_lab_microscope",
+      "slug": "science_lab_microscope",
+      "name": "Mikwoskòp Laboratwa",
+      "subtitle": "Precision 3D Research Microscope",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/science_lab_microscope.png",
+      "coinValue": 420,
+      "primaryColorHex": "0xFF8B5CF6",
+      "secondaryColorHex": "0xFF6366F1",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "microscope",
+        "science",
+        "lab",
+        "syans",
+        "konesans",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 432,
+        "y": 324,
+        "width": 194,
+        "height": 279
+      }
+    },
+    {
+      "id": "gift_chemistry_lab_flasks",
+      "slug": "chemistry_lab_flasks",
+      "name": "Flakon Chimi Lumine",
+      "subtitle": "Neon Blue & Pink Alchemy Flasks",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/chemistry_lab_flasks.png",
+      "coinValue": 260,
+      "primaryColorHex": "0xFF06B6D4",
+      "secondaryColorHex": "0xFFEC4899",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "chemistry",
+        "flasks",
+        "science",
+        "lab",
+        "chimi",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 610,
+        "y": 356,
+        "width": 206,
+        "height": 239
+      }
+    },
+    {
+      "id": "gift_quantum_atom_model",
+      "slug": "quantum_atom_model",
+      "name": "Atòm Enèji Kwantik",
+      "subtitle": "Golden & Cyan Quantum Atom",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/quantum_atom_model.png",
+      "coinValue": 480,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF0EA5E9",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "atom",
+        "physics",
+        "quantum",
+        "science",
+        "syans",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 787,
+        "y": 358,
+        "width": 222,
+        "height": 230
+      }
+    },
+    {
+      "id": "gift_dna_double_helix",
+      "slug": "dna_double_helix",
+      "name": "ADN Jeni Kreyatè",
+      "subtitle": "Glowing Violet & Cyan DNA Helix",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/dna_double_helix.png",
+      "coinValue": 580,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFF00E5FF",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "dna",
+        "genetics",
+        "science",
+        "geni",
+        "syans",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 982,
+        "y": 347,
+        "width": 153,
+        "height": 231
+      }
+    },
+    {
+      "id": "gift_bright_idea_lightbulb",
+      "slug": "bright_idea_lightbulb",
+      "name": "Anpoul Gwo Ide Lò",
+      "subtitle": "Brilliant Golden Idea Bulb",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/bright_idea_lightbulb.png",
+      "coinValue": 320,
+      "primaryColorHex": "0xFFFACC15",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "idea",
+        "lightbulb",
+        "innovation",
+        "ide",
+        "limyè",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 1122,
+        "y": 334,
+        "width": 185,
+        "height": 268
+      }
+    },
+    {
+      "id": "gift_aplus_honor_chalkboard",
+      "slug": "aplus_honor_chalkboard",
+      "name": "Tablo A+ Ekselans",
+      "subtitle": "Golden Frame A+ Honor Board",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/aplus_honor_chalkboard.png",
+      "coinValue": 360,
+      "primaryColorHex": "0xFF16A34A",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "aplus",
+        "board",
+        "grade",
+        "school",
+        "tablo",
+        "ekselans",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 1282,
+        "y": 349,
+        "width": 254,
+        "height": 261
+      }
+    },
+    {
+      "id": "gift_academy_schoolhouse",
+      "slug": "academy_schoolhouse",
+      "name": "Akademi Ekselans",
+      "subtitle": "Grand Golden Bell Academy",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/academy_schoolhouse.png",
+      "coinValue": 850,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFEF4444",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "school",
+        "academy",
+        "campus",
+        "lekòl",
+        "akademi",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 0,
+        "y": 596,
+        "width": 300,
+        "height": 217
+      }
+    },
+    {
+      "id": "gift_audiobook_headphones_stack",
+      "slug": "audiobook_headphones_stack",
+      "name": "Kask Odyo & Liv",
+      "subtitle": "Golden Studio Headphones & Books",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/audiobook_headphones_stack.png",
+      "coinValue": 390,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF9333EA",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "headphones",
+        "audiobook",
+        "music",
+        "kask",
+        "liv",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 287,
+        "y": 595,
+        "width": 268,
+        "height": 223
+      }
+    },
+    {
+      "id": "gift_astronomy_star_telescope",
+      "slug": "astronomy_star_telescope",
+      "name": "Teleskòp Etwal Lò",
+      "subtitle": "Golden Observatory Star Telescope",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/astronomy_star_telescope.png",
+      "coinValue": 620,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF6366F1",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "telescope",
+        "stars",
+        "astronomy",
+        "teleskòp",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 549,
+        "y": 590,
+        "width": 259,
+        "height": 238
+      }
+    },
+    {
+      "id": "gift_golden_smart_calculator",
+      "slug": "golden_smart_calculator",
+      "name": "Kalkilatris Finans Lò",
+      "subtitle": "24K Gold & Violet Smart Calculator",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/golden_smart_calculator.png",
+      "coinValue": 180,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF9333EA",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "calculator",
+        "math",
+        "finance",
+        "kalkilatris",
+        "lajan",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 795,
+        "y": 613,
+        "width": 203,
+        "height": 202
+      }
+    },
+    {
+      "id": "gift_geometry_compass_set",
+      "slug": "geometry_compass_set",
+      "name": "Konpa Achitèk Lò",
+      "subtitle": "Golden Architect Compass & Set Square",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/geometry_compass_set.png",
+      "coinValue": 240,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFD97706",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "compass",
+        "geometry",
+        "ruler",
+        "konpa",
+        "matematik",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 985,
+        "y": 604,
+        "width": 338,
+        "height": 214
+      }
+    },
+    {
+      "id": "gift_master_checklist_notepad",
+      "slug": "master_checklist_notepad",
+      "name": "Kayè Plan Siksè",
+      "subtitle": "Verified Master Plan Notepad",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/master_checklist_notepad.png",
+      "coinValue": 190,
+      "primaryColorHex": "0xFF8B5CF6",
+      "secondaryColorHex": "0xFF22C55E",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "notepad",
+        "checklist",
+        "plan",
+        "kayè",
+        "siksè",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 1308,
+        "y": 601,
+        "width": 228,
+        "height": 216
+      }
+    },
+    {
+      "id": "gift_graduation_milestone_calendar",
+      "slug": "graduation_milestone_calendar",
+      "name": "Kalandriye Gradyasyon",
+      "subtitle": "Academic Milestone Calendar",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/graduation_milestone_calendar.png",
+      "coinValue": 210,
+      "primaryColorHex": "0xFF8B5CF6",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "calendar",
+        "graduation",
+        "date",
+        "kalandriye",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 101,
+        "y": 810,
+        "width": 240,
+        "height": 205
+      }
+    },
+    {
+      "id": "gift_laurel_graduation_trophy",
+      "slug": "laurel_graduation_trophy",
+      "name": "Tròfe Loreya Akademik",
+      "subtitle": "Golden Laurel Scholar Trophy Cup",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/laurel_graduation_trophy.png",
+      "coinValue": 1400,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "trophy",
+        "graduation",
+        "laurel",
+        "tròfe",
+        "loreya",
+        "siksè"
+      ],
+      "originalBounds": {
+        "x": 350,
+        "y": 796,
+        "width": 259,
+        "height": 227
+      }
+    },
+    {
+      "id": "gift_violet_genius_brain",
+      "slug": "violet_genius_brain",
+      "name": "Sèvo Jeni Mòv 3D",
+      "subtitle": "Hyper-Intelligent Violet Brain",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/violet_genius_brain.png",
+      "coinValue": 780,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFD946EF",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "brain",
+        "genius",
+        "mind",
+        "sèvo",
+        "jeni",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 678,
+        "y": 803,
+        "width": 279,
+        "height": 220
+      }
+    },
+    {
+      "id": "gift_graduating_scholars_duo",
+      "slug": "graduating_scholars_duo",
+      "name": "Elèv Loreya GwowApp",
+      "subtitle": "Graduating Honors Scholars Duo",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/graduating_scholars_duo.png",
+      "coinValue": 1900,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "graduates",
+        "students",
+        "scholars",
+        "elèv",
+        "loreya",
+        "ediksyon"
+      ],
+      "originalBounds": {
+        "x": 1029,
+        "y": 790,
+        "width": 387,
+        "height": 231
+      }
+    },
+    {
+      "id": "gift_gwow_gold_g_coin",
+      "slug": "gwow_gold_g_coin",
+      "name": "Pyès Lò Gwow 'G'",
+      "subtitle": "Official GwowApp 24K Gold Coin",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_gold_g_coin.png",
+      "coinValue": 100,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "coin",
+        "gwow",
+        "gold",
+        "pyès",
+        "lò",
+        "riches"
+      ],
+      "originalBounds": {
+        "x": 13,
+        "y": 3,
+        "width": 215,
+        "height": 230
+      }
+    },
+    {
+      "id": "gift_gwow_crown_gold_medallion",
+      "slug": "gwow_crown_gold_medallion",
+      "name": "Medayon Kouwòn GwowApp",
+      "subtitle": "Crowned GwowApp Gold Medallion",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwow_crown_gold_medallion.png",
+      "coinValue": 350,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF9333EA",
+      "isVip": true,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "medallion",
+        "crown",
+        "gwowapp",
+        "gold",
+        "vip",
+        "pyès"
+      ],
+      "originalBounds": {
+        "x": 228,
+        "y": 0,
+        "width": 209,
+        "height": 232
+      }
+    },
+    {
+      "id": "gift_gwow_diamond_gold_coin",
+      "slug": "gwow_diamond_gold_coin",
+      "name": "Pyès Lò Dyaman",
+      "subtitle": "Diamond-Embossed Gold Coin",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/gwow_diamond_gold_coin.png",
+      "coinValue": 280,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFFDE047",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "coin",
+        "diamond",
+        "gold",
+        "dyaman",
+        "pyès",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 436,
+        "y": 4,
+        "width": 190,
+        "height": 220
+      }
+    },
+    {
+      "id": "gift_gwow_star_gold_coin",
+      "slug": "gwow_star_gold_coin",
+      "name": "Pyès Lò Etwal",
+      "subtitle": "Golden Star Crest Token",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/gwow_star_gold_coin.png",
+      "coinValue": 160,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFD97706",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "coin",
+        "star",
+        "gold",
+        "etwal",
+        "pyès",
+        "prim"
+      ],
+      "originalBounds": {
+        "x": 625,
+        "y": 5,
+        "width": 182,
+        "height": 214
+      }
+    },
+    {
+      "id": "gift_gwow_silver_g_coin",
+      "slug": "gwow_silver_g_coin",
+      "name": "Pyès Ajan Gwow 'G'",
+      "subtitle": "Platinum Silver Gwow Token",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_silver_g_coin.png",
+      "coinValue": 75,
+      "primaryColorHex": "0xFF94A3B8",
+      "secondaryColorHex": "0xFF6366F1",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "silver",
+        "coin",
+        "gwow",
+        "ajan",
+        "pyès",
+        "lajan"
+      ],
+      "originalBounds": {
+        "x": 805,
+        "y": 2,
+        "width": 187,
+        "height": 219
+      }
+    },
+    {
+      "id": "gift_gwow_silver_laurel_medallion",
+      "slug": "gwow_silver_laurel_medallion",
+      "name": "Medayon Ajan GwowApp",
+      "subtitle": "Silver Laurel GwowApp Medallion",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/gwow_silver_laurel_medallion.png",
+      "coinValue": 220,
+      "primaryColorHex": "0xFFCBD5E1",
+      "secondaryColorHex": "0xFF4F46E5",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "silver",
+        "medallion",
+        "laurel",
+        "gwowapp",
+        "meday"
+      ],
+      "originalBounds": {
+        "x": 990,
+        "y": 4,
+        "width": 181,
+        "height": 216
+      }
+    },
+    {
+      "id": "gift_gwow_violet_crown_coin",
+      "slug": "gwow_violet_crown_coin",
+      "name": "Pyès Kouwòn Mòv VIP",
+      "subtitle": "Amethyst Crown Royal Token",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwow_violet_crown_coin.png",
+      "coinValue": 420,
+      "primaryColorHex": "0xFFA855F7",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": true,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "violet",
+        "crown",
+        "coin",
+        "vip",
+        "kouwòn",
+        "mòv"
+      ],
+      "originalBounds": {
+        "x": 1172,
+        "y": 2,
+        "width": 175,
+        "height": 217
+      }
+    },
+    {
+      "id": "gift_gwow_blue_lightning_coin",
+      "slug": "gwow_blue_lightning_coin",
+      "name": "Pyès Zèklè Ble",
+      "subtitle": "Electric Cyan Turbo Boost Coin",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/gwow_blue_lightning_coin.png",
+      "coinValue": 190,
+      "primaryColorHex": "0xFF0EA5E9",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "lightning",
+        "boost",
+        "blue",
+        "coin",
+        "zèklè",
+        "vitès"
+      ],
+      "originalBounds": {
+        "x": 1346,
+        "y": 4,
+        "width": 185,
+        "height": 214
+      }
+    },
+    {
+      "id": "gift_gwow_gold_coin_stack",
+      "slug": "gwow_gold_coin_stack",
+      "name": "Pil Pyès Gwow Lò",
+      "subtitle": "Stacked Gold Gwow 'G' Coins",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_gold_coin_stack.png",
+      "coinValue": 240,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "stack",
+        "coins",
+        "gwow",
+        "gold",
+        "pil",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 4,
+        "y": 225,
+        "width": 197,
+        "height": 187
+      }
+    },
+    {
+      "id": "gift_gwow_triple_gold_stack",
+      "slug": "gwow_triple_gold_stack",
+      "name": " Trezò 3 Pil Gwow Lò",
+      "subtitle": "Triple Tower of Gold Gwow Coins",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_triple_gold_stack.png",
+      "coinValue": 320,
+      "primaryColorHex": "0xFFD97706",
+      "secondaryColorHex": "0xFF9333EA",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "triple",
+        "stack",
+        "coins",
+        "gwow",
+        "trezò",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 197,
+        "y": 230,
+        "width": 196,
+        "height": 187
+      }
+    },
+    {
+      "id": "gift_gwow_silver_coin_stack",
+      "slug": "gwow_silver_coin_stack",
+      "name": "Pil Pyès Gwow Ajan",
+      "subtitle": "Triple Tower of Silver Gwow Coins",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_silver_coin_stack.png",
+      "coinValue": 210,
+      "primaryColorHex": "0xFF94A3B8",
+      "secondaryColorHex": "0xFF3B82F6",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "silver",
+        "stack",
+        "coins",
+        "gwow",
+        "ajan"
+      ],
+      "originalBounds": {
+        "x": 382,
+        "y": 223,
+        "width": 188,
+        "height": 190
+      }
+    },
+    {
+      "id": "gift_gwow_mixed_coin_stacks",
+      "slug": "gwow_mixed_coin_stacks",
+      "name": "Pil Lò & Ajan Gwow",
+      "subtitle": "Gold & Silver Gwow Reserve Stacks",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_mixed_coin_stacks.png",
+      "coinValue": 380,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF94A3B8",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "mixed",
+        "gold",
+        "silver",
+        "coins",
+        "gwow",
+        "riches"
+      ],
+      "originalBounds": {
+        "x": 564,
+        "y": 219,
+        "width": 202,
+        "height": 208
+      }
+    },
+    {
+      "id": "gift_gwow_violet_money_sack",
+      "slug": "gwow_violet_money_sack",
+      "name": "Sak Fòtin Gwow Mòv",
+      "subtitle": "Royal Violet Gwow 'G' Money Bag",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_violet_money_sack.png",
+      "coinValue": 520,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "sack",
+        "bag",
+        "violet",
+        "gwow",
+        "sak",
+        "lajan"
+      ],
+      "originalBounds": {
+        "x": 760,
+        "y": 216,
+        "width": 187,
+        "height": 209
+      }
+    },
+    {
+      "id": "gift_gwow_blue_money_sack",
+      "slug": "gwow_blue_money_sack",
+      "name": "Sak Fòtin GwowApp Ble",
+      "subtitle": "Sapphire Blue GwowApp Fortune Bag",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_blue_money_sack.png",
+      "coinValue": 540,
+      "primaryColorHex": "0xFF0284C7",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "sack",
+        "bag",
+        "blue",
+        "gwowapp",
+        "sak",
+        "fòtin"
+      ],
+      "originalBounds": {
+        "x": 946,
+        "y": 211,
+        "width": 186,
+        "height": 210
+      }
+    },
+    {
+      "id": "gift_gwow_golden_diamond_sack",
+      "slug": "gwow_golden_diamond_sack",
+      "name": "Sak Lò & Dyaman Gwow",
+      "subtitle": "Golden Gwow Sack Overflowing with Gems",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/gwow_golden_diamond_sack.png",
+      "coinValue": 1250,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF38BDF8",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "sack",
+        "diamonds",
+        "gold",
+        "gwow",
+        "dyaman",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 1129,
+        "y": 215,
+        "width": 223,
+        "height": 206
+      }
+    },
+    {
+      "id": "gift_royal_diamond_cluster",
+      "slug": "royal_diamond_cluster",
+      "name": "Bouchon Dyaman Rwayal",
+      "subtitle": "Multi-Carat Blue & Amethyst Diamonds",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/royal_diamond_cluster.png",
+      "coinValue": 1100,
+      "primaryColorHex": "0xFF00E5FF",
+      "secondaryColorHex": "0xFFA855F7",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "diamonds",
+        "cluster",
+        "gems",
+        "dyaman",
+        "bijou",
+        "kristal"
+      ],
+      "originalBounds": {
+        "x": 1326,
+        "y": 224,
+        "width": 210,
+        "height": 186
+      }
+    },
+    {
+      "id": "gift_gwow_coin_treasure_chest",
+      "slug": "gwow_coin_treasure_chest",
+      "name": "Kòf Pyès Lò Gwow",
+      "subtitle": "Violet & Gold Gwow Coin Chest",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_coin_treasure_chest.png",
+      "coinValue": 1350,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "chest",
+        "treasure",
+        "coins",
+        "gwow",
+        "kòf",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 0,
+        "y": 404,
+        "width": 232,
+        "height": 231
+      }
+    },
+    {
+      "id": "gift_gwow_diamond_treasure_chest",
+      "slug": "gwow_diamond_treasure_chest",
+      "name": "Kòf Dyaman Ble Gwow",
+      "subtitle": "Overflowing Sapphire Diamond Chest",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/gwow_diamond_treasure_chest.png",
+      "coinValue": 1650,
+      "primaryColorHex": "0xFF00E5FF",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "chest",
+        "diamonds",
+        "sapphire",
+        "gwow",
+        "kòf",
+        "dyaman"
+      ],
+      "originalBounds": {
+        "x": 220,
+        "y": 412,
+        "width": 213,
+        "height": 215
+      }
+    },
+    {
+      "id": "gift_gwowapp_royal_treasure_chest",
+      "slug": "gwowapp_royal_treasure_chest",
+      "name": "Kòf Enperyal GwowApp",
+      "subtitle": "Official GwowApp Grand Treasure Chest",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwowapp_royal_treasure_chest.png",
+      "coinValue": 2100,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF9333EA",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "chest",
+        "gwowapp",
+        "royal",
+        "vip",
+        "kòf",
+        "trezò"
+      ],
+      "originalBounds": {
+        "x": 421,
+        "y": 405,
+        "width": 235,
+        "height": 222
+      }
+    },
+    {
+      "id": "gift_gwow_gold_coin_jar",
+      "slug": "gwow_gold_coin_jar",
+      "name": "Bokal Pyès Lò Gwow",
+      "subtitle": "Crystal Reserve Jar of Gold Coins",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_gold_coin_jar.png",
+      "coinValue": 460,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFFDE047",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "jar",
+        "coins",
+        "gold",
+        "savings",
+        "bokal",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 661,
+        "y": 410,
+        "width": 162,
+        "height": 216
+      }
+    },
+    {
+      "id": "gift_gwow_blue_diamond_jar",
+      "slug": "gwow_blue_diamond_jar",
+      "name": "Bokal Dyaman Safi",
+      "subtitle": "Crystal Jar of Blue Diamonds",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/gwow_blue_diamond_jar.png",
+      "coinValue": 680,
+      "primaryColorHex": "0xFF00E5FF",
+      "secondaryColorHex": "0xFF3B82F6",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "jar",
+        "diamonds",
+        "blue",
+        "bokal",
+        "dyaman",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 823,
+        "y": 413,
+        "width": 167,
+        "height": 213
+      }
+    },
+    {
+      "id": "gift_gwow_pink_gem_jar",
+      "slug": "gwow_pink_gem_jar",
+      "name": "Bokal Rubi Kouwòn",
+      "subtitle": "Crystal Jar of Pink Crown Gems",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/gwow_pink_gem_jar.png",
+      "coinValue": 720,
+      "primaryColorHex": "0xFFEC4899",
+      "secondaryColorHex": "0xFFA855F7",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "jar",
+        "pink",
+        "gems",
+        "crown",
+        "bokal",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 989,
+        "y": 412,
+        "width": 173,
+        "height": 215
+      }
+    },
+    {
+      "id": "gift_gwow_violet_leather_wallet",
+      "slug": "gwow_violet_leather_wallet",
+      "name": "Bous Mòv Gwow VIP",
+      "subtitle": "Stitched Violet Leather Gwow Wallet",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/gwow_violet_leather_wallet.png",
+      "coinValue": 340,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "wallet",
+        "leather",
+        "violet",
+        "gwow",
+        "bous",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 1159,
+        "y": 424,
+        "width": 193,
+        "height": 200
+      }
+    },
+    {
+      "id": "gift_gwow_pink_heart_wallet",
+      "slug": "gwow_pink_heart_wallet",
+      "name": "Bous Wòz Kè Liks",
+      "subtitle": "Rose Couture Heart Leather Wallet",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/gwow_pink_heart_wallet.png",
+      "coinValue": 360,
+      "primaryColorHex": "0xFFEC4899",
+      "secondaryColorHex": "0xFFF43F5E",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "wallet",
+        "pink",
+        "heart",
+        "fashion",
+        "bous",
+        "kè",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 1345,
+        "y": 420,
+        "width": 191,
+        "height": 200
+      }
+    },
+    {
+      "id": "gift_gwowapp_violet_vip_card",
+      "slug": "gwowapp_violet_vip_card",
+      "name": "Kat VIP GwowApp Mòv",
+      "subtitle": "Contactless GwowApp Royal Gold Card",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwowapp_violet_vip_card.png",
+      "coinValue": 1450,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "card",
+        "vip",
+        "gwowapp",
+        "credit",
+        "kat",
+        "premium"
+      ],
+      "originalBounds": {
+        "x": 7,
+        "y": 637,
+        "width": 238,
+        "height": 181
+      }
+    },
+    {
+      "id": "gift_gwow_violet_gold_gift_box",
+      "slug": "gwow_violet_gold_gift_box",
+      "name": "Bwat Kado Gwow Mòv",
+      "subtitle": "Violet Box with Golden Bow & Coin",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/gwow_violet_gold_gift_box.png",
+      "coinValue": 290,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "gift",
+        "box",
+        "violet",
+        "gwow",
+        "kado",
+        "bwat",
+        "sipriz"
+      ],
+      "originalBounds": {
+        "x": 246,
+        "y": 617,
+        "width": 198,
+        "height": 201
+      }
+    },
+    {
+      "id": "gift_gwow_blue_silver_gift_box",
+      "slug": "gwow_blue_silver_gift_box",
+      "name": "Bwat Kado Gwow Safi",
+      "subtitle": "Sapphire Blue Box with Silver Ribbon",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/gwow_blue_silver_gift_box.png",
+      "coinValue": 310,
+      "primaryColorHex": "0xFF0284C7",
+      "secondaryColorHex": "0xFFE2E8F0",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "gift",
+        "box",
+        "blue",
+        "gwow",
+        "kado",
+        "sipriz"
+      ],
+      "originalBounds": {
+        "x": 448,
+        "y": 618,
+        "width": 193,
+        "height": 198
+      }
+    },
+    {
+      "id": "gift_gwow_pink_heart_gift_box",
+      "slug": "gwow_pink_heart_gift_box",
+      "name": "Bwat Kado Wòz Kè",
+      "subtitle": "Pink Romance Gift Box with Heart Bow",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/gwow_pink_heart_gift_box.png",
+      "coinValue": 330,
+      "primaryColorHex": "0xFFEC4899",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "gift",
+        "box",
+        "pink",
+        "heart",
+        "kado",
+        "wòz",
+        "kè"
+      ],
+      "originalBounds": {
+        "x": 635,
+        "y": 621,
+        "width": 190,
+        "height": 197
+      }
+    },
+    {
+      "id": "gift_gwow_reward_calendar",
+      "slug": "gwow_reward_calendar",
+      "name": "Kalandriye Rekonpans",
+      "subtitle": "Daily Gwow Coin Bonus Calendar",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/gwow_reward_calendar.png",
+      "coinValue": 175,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "calendar",
+        "daily",
+        "bonus",
+        "reward",
+        "kalandriye",
+        "kado"
+      ],
+      "originalBounds": {
+        "x": 829,
+        "y": 628,
+        "width": 173,
+        "height": 186
+      }
+    },
+    {
+      "id": "gift_gwow_violet_growth_chart",
+      "slug": "gwow_violet_growth_chart",
+      "name": "Grafik Kwasans Gwow",
+      "subtitle": "Violet & Gold Ascending Coin Chart",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/gwow_violet_growth_chart.png",
+      "coinValue": 410,
+      "primaryColorHex": "0xFFA855F7",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "chart",
+        "growth",
+        "coins",
+        "gwow",
+        "grafik",
+        "siksè"
+      ],
+      "originalBounds": {
+        "x": 1003,
+        "y": 618,
+        "width": 176,
+        "height": 203
+      }
+    },
+    {
+      "id": "gift_gwow_coin_cycle_boost",
+      "slug": "gwow_coin_cycle_boost",
+      "name": "Sikilasyon Fòtin Gwow",
+      "subtitle": "Infinite Gwow Coin Multiplier Loop",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_coin_cycle_boost.png",
+      "coinValue": 370,
+      "primaryColorHex": "0xFF8B5CF6",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "cycle",
+        "exchange",
+        "boost",
+        "coin",
+        "lajan",
+        "gwow"
+      ],
+      "originalBounds": {
+        "x": 1180,
+        "y": 629,
+        "width": 172,
+        "height": 184
+      }
+    },
+    {
+      "id": "gift_gwow_gold_rosette_medal",
+      "slug": "gwow_gold_rosette_medal",
+      "name": "Meday Rozèt Lò Gwow",
+      "subtitle": "Golden Ribbon Seal of Excellence",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/gwow_gold_rosette_medal.png",
+      "coinValue": 490,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "medal",
+        "rosette",
+        "ribbon",
+        "gold",
+        "meday",
+        "prim"
+      ],
+      "originalBounds": {
+        "x": 1354,
+        "y": 616,
+        "width": 177,
+        "height": 222
+      }
+    },
+    {
+      "id": "gift_gwow_crowned_laurel_emblem",
+      "slug": "gwow_crowned_laurel_emblem",
+      "name": "Anblèm Loreya Kouwòn",
+      "subtitle": "Crowned Golden Laurel Gwow Crest",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwow_crowned_laurel_emblem.png",
+      "coinValue": 1550,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "laurel",
+        "crown",
+        "crest",
+        "vip",
+        "kouwòn",
+        "loreya"
+      ],
+      "originalBounds": {
+        "x": 3,
+        "y": 810,
+        "width": 227,
+        "height": 206
+      }
+    },
+    {
+      "id": "gift_gwow_violet_gold_shield",
+      "slug": "gwow_violet_gold_shield",
+      "name": "Boukliye Rwayal Gwow",
+      "subtitle": "Golden-Framed Violet Gwow Shield",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwow_violet_gold_shield.png",
+      "coinValue": 820,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "shield",
+        "crest",
+        "protection",
+        "vip",
+        "boukliye",
+        "gwow"
+      ],
+      "originalBounds": {
+        "x": 225,
+        "y": 810,
+        "width": 187,
+        "height": 208
+      }
+    },
+    {
+      "id": "gift_gwow_diamond_royal_shield",
+      "slug": "gwow_diamond_royal_shield",
+      "name": "Boukliye Dyaman Safi",
+      "subtitle": "Imperial Gold & Blue Diamond Shield",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/gwow_diamond_royal_shield.png",
+      "coinValue": 1150,
+      "primaryColorHex": "0xFF0284C7",
+      "secondaryColorHex": "0xFFFFD700",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "shield",
+        "diamond",
+        "blue",
+        "boukliye",
+        "dyaman",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 411,
+        "y": 809,
+        "width": 175,
+        "height": 207
+      }
+    },
+    {
+      "id": "gift_gwow_pink_crystal_heart",
+      "slug": "gwow_pink_crystal_heart",
+      "name": "Kè Kristal Wòz Gwow",
+      "subtitle": "Faceted Ruby Pink Crystal Heart",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/gwow_pink_crystal_heart.png",
+      "coinValue": 640,
+      "primaryColorHex": "0xFFEC4899",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "heart",
+        "crystal",
+        "pink",
+        "gem",
+        "kè",
+        "kristal",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 584,
+        "y": 822,
+        "width": 194,
+        "height": 191
+      }
+    },
+    {
+      "id": "gift_gwow_golden_star_emblem",
+      "slug": "gwow_golden_star_emblem",
+      "name": "Etwal Lò Chanpyon",
+      "subtitle": "Five-Point 24K Gold Gwow Star",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/gwow_golden_star_emblem.png",
+      "coinValue": 530,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF9333EA",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "star",
+        "gold",
+        "champion",
+        "etwal",
+        "lò",
+        "chanpyon"
+      ],
+      "originalBounds": {
+        "x": 777,
+        "y": 811,
+        "width": 189,
+        "height": 199
+      }
+    },
+    {
+      "id": "gift_gwow_vip_laurel_medallion",
+      "slug": "gwow_vip_laurel_medallion",
+      "name": "Medayon Souvren VIP",
+      "subtitle": "Crowned VIP Golden Laurel Badge",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwow_vip_laurel_medallion.png",
+      "coinValue": 2400,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "vip",
+        "crown",
+        "laurel",
+        "badge",
+        "medayon",
+        "premium"
+      ],
+      "originalBounds": {
+        "x": 958,
+        "y": 807,
+        "width": 205,
+        "height": 210
+      }
+    },
+    {
+      "id": "gift_gwow_verified_royal_badge",
+      "slug": "gwow_verified_royal_badge",
+      "name": "Badj Sètifye Gwow Lò",
+      "subtitle": "Official Verified Violet & Gold Seal",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/gwow_verified_royal_badge.png",
+      "coinValue": 600,
+      "primaryColorHex": "0xFF8B5CF6",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "verified",
+        "check",
+        "badge",
+        "seal",
+        "sètifye",
+        "badj"
+      ],
+      "originalBounds": {
+        "x": 1165,
+        "y": 817,
+        "width": 182,
+        "height": 195
+      }
+    },
+    {
+      "id": "gift_gwow_levelup_arrow_badge",
+      "slug": "gwow_levelup_arrow_badge",
+      "name": "Flèch Nivo Siperyè",
+      "subtitle": "Golden Level-Up Ascendant Emblem",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/gwow_levelup_arrow_badge.png",
+      "coinValue": 440,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "levelup",
+        "arrow",
+        "upgrade",
+        "boost",
+        "nivo",
+        "siksè"
+      ],
+      "originalBounds": {
+        "x": 1349,
+        "y": 829,
+        "width": 187,
+        "height": 184
+      }
+    },
+    {
+      "id": "gift_grand_laurel_gold_g_coin",
+      "slug": "grand_laurel_gold_g_coin",
+      "name": "Gran Pyès Loreya Lò",
+      "subtitle": "Imperial Laurel Wreath Gold Gwow Coin",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/grand_laurel_gold_g_coin.png",
+      "coinValue": 400,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "gold",
+        "coin",
+        "laurel",
+        "gwow",
+        "pyès",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 9,
+        "y": 0,
+        "width": 293,
+        "height": 314
+      }
+    },
+    {
+      "id": "gift_gwowapp_crowned_reserve_coin",
+      "slug": "gwowapp_crowned_reserve_coin",
+      "name": "Pyès Rezèv Kouwòn Lò",
+      "subtitle": "GwowApp Sovereign Reserve Gold Coin",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwowapp_crowned_reserve_coin.png",
+      "coinValue": 650,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFFD97706",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "reserve",
+        "crown",
+        "coin",
+        "gwowapp",
+        "vip",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 300,
+        "y": 0,
+        "width": 265,
+        "height": 305
+      }
+    },
+    {
+      "id": "gift_gwowapp_neon_violet_coin",
+      "slug": "gwowapp_neon_violet_coin",
+      "name": "Pyès Neyon Mòv GwowApp",
+      "subtitle": "Glowing Amethyst GwowApp Master Coin",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwowapp_neon_violet_coin.png",
+      "coinValue": 580,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFD946EF",
+      "isVip": true,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "neon",
+        "violet",
+        "coin",
+        "gwowapp",
+        "vip",
+        "mòv"
+      ],
+      "originalBounds": {
+        "x": 561,
+        "y": 0,
+        "width": 273,
+        "height": 306
+      }
+    },
+    {
+      "id": "gift_gwow_crystal_blue_coin",
+      "slug": "gwow_crystal_blue_coin",
+      "name": "Pyès Kristal Safi Gwow",
+      "subtitle": "Faceted Sapphire Crystal Gwow Coin",
+      "category": "diamonds_bijou",
+      "categoryTitle": "Diamonds & Bijou",
+      "filePath": "gifts/diamonds_bijou/gwow_crystal_blue_coin.png",
+      "coinValue": 620,
+      "primaryColorHex": "0xFF00E5FF",
+      "secondaryColorHex": "0xFF2563EB",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "crystal",
+        "sapphire",
+        "coin",
+        "blue",
+        "dyaman",
+        "bijou"
+      ],
+      "originalBounds": {
+        "x": 832,
+        "y": 14,
+        "width": 241,
+        "height": 279
+      }
+    },
+    {
+      "id": "gift_gwow_platinum_silver_coin",
+      "slug": "gwow_platinum_silver_coin",
+      "name": "Pyès Platin Ajan Gwow",
+      "subtitle": "Pure Brushed Platinum Gwow Coin",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_platinum_silver_coin.png",
+      "coinValue": 290,
+      "primaryColorHex": "0xFFCBD5E1",
+      "secondaryColorHex": "0xFF64748B",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "platinum",
+        "silver",
+        "coin",
+        "gwow",
+        "platin",
+        "ajan"
+      ],
+      "originalBounds": {
+        "x": 1074,
+        "y": 14,
+        "width": 239,
+        "height": 279
+      }
+    },
+    {
+      "id": "gift_gleaming_gold_g_stack",
+      "slug": "gleaming_gold_g_stack",
+      "name": " Kòlòn Pyès Lò Gwow",
+      "subtitle": "Gleaming 5-Coin Gold Gwow Pillar",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gleaming_gold_g_stack.png",
+      "coinValue": 360,
+      "primaryColorHex": "0xFFFACC15",
+      "secondaryColorHex": "0xFFD97706",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "stack",
+        "gold",
+        "coins",
+        "pillar",
+        "pil",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 1308,
+        "y": 16,
+        "width": 227,
+        "height": 268
+      }
+    },
+    {
+      "id": "gift_triple_gold_g_reserve",
+      "slug": "triple_gold_g_reserve",
+      "name": "Rezèv Rwayal Pyès Lò",
+      "subtitle": "Triple Bullion Gold Coin Stacks",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/triple_gold_g_reserve.png",
+      "coinValue": 480,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFB45309",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "reserve",
+        "gold",
+        "stacks",
+        "coins",
+        "trezò",
+        "lò"
+      ],
+      "originalBounds": {
+        "x": 0,
+        "y": 316,
+        "width": 229,
+        "height": 215
+      }
+    },
+    {
+      "id": "gift_triple_silver_g_reserve",
+      "slug": "triple_silver_g_reserve",
+      "name": "Rezèv Platin Ajan",
+      "subtitle": "Triple Brushed Silver Coin Stacks",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/triple_silver_g_reserve.png",
+      "coinValue": 340,
+      "primaryColorHex": "0xFF94A3B8",
+      "secondaryColorHex": "0xFF475569",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "reserve",
+        "silver",
+        "platinum",
+        "stacks",
+        "ajan"
+      ],
+      "originalBounds": {
+        "x": 229,
+        "y": 312,
+        "width": 223,
+        "height": 211
+      }
+    },
+    {
+      "id": "gift_bimetallic_gwow_coin_stack",
+      "slug": "bimetallic_gwow_coin_stack",
+      "name": " Trezò Bi-Metalik Gwow",
+      "subtitle": "Gold & Platinum Bi-Metallic Reserve",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/bimetallic_gwow_coin_stack.png",
+      "coinValue": 550,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF94A3B8",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "bimetallic",
+        "gold",
+        "silver",
+        "coins",
+        "riches"
+      ],
+      "originalBounds": {
+        "x": 453,
+        "y": 298,
+        "width": 271,
+        "height": 232
+      }
+    },
+    {
+      "id": "gift_gwowapp_violet_fortune_sack",
+      "slug": "gwowapp_violet_fortune_sack",
+      "name": "Gwo Sak Fòtin GwowApp",
+      "subtitle": "Deluxe Violet GwowApp Money Bag",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwowapp_violet_fortune_sack.png",
+      "coinValue": 890,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "sack",
+        "fortune",
+        "gwowapp",
+        "violet",
+        "vip",
+        "sak"
+      ],
+      "originalBounds": {
+        "x": 731,
+        "y": 270,
+        "width": 256,
+        "height": 268
+      }
+    },
+    {
+      "id": "gift_gwow_sapphire_fortune_sack",
+      "slug": "gwow_sapphire_fortune_sack",
+      "name": "Sak Safi Ble Gwow",
+      "subtitle": "Luminous Sapphire Blue Fortune Sack",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/gwow_sapphire_fortune_sack.png",
+      "coinValue": 670,
+      "primaryColorHex": "0xFF0284C7",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "sack",
+        "sapphire",
+        "blue",
+        "fortune",
+        "sak",
+        "lajan"
+      ],
+      "originalBounds": {
+        "x": 1003,
+        "y": 283,
+        "width": 227,
+        "height": 250
+      }
+    },
+    {
+      "id": "gift_gwow_executive_card_wallet",
+      "slug": "gwow_executive_card_wallet",
+      "name": "Bous Egzekitif & Pyès Lò",
+      "subtitle": "Executive Gwow Wallet with Cards & Coins",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/gwow_executive_card_wallet.png",
+      "coinValue": 740,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "wallet",
+        "cards",
+        "coins",
+        "executive",
+        "bous",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 1238,
+        "y": 280,
+        "width": 297,
+        "height": 246
+      }
+    },
+    {
+      "id": "gift_glowing_gold_gwow_chest",
+      "slug": "glowing_gold_gwow_chest",
+      "name": "Kòf Lò Lumine Gwow",
+      "subtitle": "Radiant Wooden & Gold Gwow Treasure Chest",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/glowing_gold_gwow_chest.png",
+      "coinValue": 1750,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFB45309",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "chest",
+        "gold",
+        "glowing",
+        "treasure",
+        "kòf",
+        "kado"
+      ],
+      "originalBounds": {
+        "x": 10,
+        "y": 532,
+        "width": 251,
+        "height": 232
+      }
+    },
+    {
+      "id": "gift_cyber_silver_violet_chest",
+      "slug": "cyber_silver_violet_chest",
+      "name": "Kòf Platin & Mòv VIP",
+      "subtitle": "Cyber Platinum & Amethyst Coin Chest",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/cyber_silver_violet_chest.png",
+      "coinValue": 1950,
+      "primaryColorHex": "0xFF8B5CF6",
+      "secondaryColorHex": "0xFFCBD5E1",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "chest",
+        "platinum",
+        "violet",
+        "vip",
+        "kòf",
+        "trezò"
+      ],
+      "originalBounds": {
+        "x": 268,
+        "y": 530,
+        "width": 239,
+        "height": 232
+      }
+    },
+    {
+      "id": "gift_iridescent_chrome_vault_safe",
+      "slug": "iridescent_chrome_vault_safe",
+      "name": "Kòfrefò Kwòm & Lò",
+      "subtitle": "Iridescent Chrome Vault with Gold Wheel",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/iridescent_chrome_vault_safe.png",
+      "coinValue": 1100,
+      "primaryColorHex": "0xFF818CF8",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "safe",
+        "vault",
+        "chrome",
+        "gold",
+        "kòfrefò",
+        "bank"
+      ],
+      "originalBounds": {
+        "x": 521,
+        "y": 531,
+        "width": 236,
+        "height": 225
+      }
+    },
+    {
+      "id": "gift_gwowapp_contactless_vip_card",
+      "slug": "gwowapp_contactless_vip_card",
+      "name": "Kat Bankè GwowApp VIP",
+      "subtitle": "Holographic Violet GwowApp Smart Card",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/gwowapp_contactless_vip_card.png",
+      "coinValue": 1650,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFEC4899",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "card",
+        "smartcard",
+        "vip",
+        "gwowapp",
+        "kat",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 759,
+        "y": 541,
+        "width": 261,
+        "height": 213
+      }
+    },
+    {
+      "id": "gift_gwow_floating_coins_phone",
+      "slug": "gwow_floating_coins_phone",
+      "name": " telefòn Gwow Lajan",
+      "subtitle": "Smartphone Orbiting Golden Gwow Coins",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/gwow_floating_coins_phone.png",
+      "coinValue": 1300,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "phone",
+        "smartphone",
+        "mobile",
+        "coins",
+        "telefòn",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 1027,
+        "y": 521,
+        "width": 224,
+        "height": 241
+      }
+    },
+    {
+      "id": "gift_gwow_gold_shopping_cart",
+      "slug": "gwow_gold_shopping_cart",
+      "name": "Charyo Liks Pyès Lò",
+      "subtitle": "VIP Shopping Cart Overflowing with Gold",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/gwow_gold_shopping_cart.png",
+      "coinValue": 980,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "cart",
+        "shopping",
+        "gold",
+        "luxury",
+        "charyo",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 1261,
+        "y": 524,
+        "width": 260,
+        "height": 238
+      }
+    },
+    {
+      "id": "gift_radiant_magenta_gwow_box",
+      "slug": "radiant_magenta_gwow_box",
+      "name": "Bwat Sipriz Magenta Lò",
+      "subtitle": "Glowing Magenta & Gold Ribbon Gift Box",
+      "category": "gifts_surprises",
+      "categoryTitle": "Gifts & Surprises",
+      "filePath": "gifts/gifts_surprises/radiant_magenta_gwow_box.png",
+      "coinValue": 560,
+      "primaryColorHex": "0xFFD946EF",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "gift",
+        "box",
+        "magenta",
+        "surprise",
+        "kado",
+        "sipriz"
+      ],
+      "originalBounds": {
+        "x": 13,
+        "y": 754,
+        "width": 268,
+        "height": 270
+      }
+    },
+    {
+      "id": "gift_grand_gwow_champion_cup",
+      "slug": "grand_gwow_champion_cup",
+      "name": "Koup Chanpyon Gwow Lò",
+      "subtitle": "Grand Golden Gwow 'G' Trophy Cup",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/grand_gwow_champion_cup.png",
+      "coinValue": 2000,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "cup",
+        "trophy",
+        "champion",
+        "gwow",
+        "koup",
+        "tròfe"
+      ],
+      "originalBounds": {
+        "x": 275,
+        "y": 758,
+        "width": 256,
+        "height": 261
+      }
+    },
+    {
+      "id": "gift_gwow_ribbon_medal_of_honor",
+      "slug": "gwow_ribbon_medal_of_honor",
+      "name": "Meday Onè Ruban Mòv",
+      "subtitle": "Golden Laurel Medal with Violet Neck Ribbon",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/gwow_ribbon_medal_of_honor.png",
+      "coinValue": 760,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "medal",
+        "ribbon",
+        "honor",
+        "award",
+        "meday",
+        "onè"
+      ],
+      "originalBounds": {
+        "x": 550,
+        "y": 756,
+        "width": 196,
+        "height": 265
+      }
+    },
+    {
+      "id": "gift_supreme_golden_gwow_star",
+      "slug": "supreme_golden_gwow_star",
+      "name": "Gwo Etwal Souvren Lò",
+      "subtitle": "Supreme Beveled 24K Gold Gwow Star",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/supreme_golden_gwow_star.png",
+      "coinValue": 690,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF9333EA",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "star",
+        "supreme",
+        "gold",
+        "gwow",
+        "etwal",
+        "prim"
+      ],
+      "originalBounds": {
+        "x": 758,
+        "y": 753,
+        "width": 264,
+        "height": 262
+      }
+    },
+    {
+      "id": "gift_imperial_gwow_crest_shield",
+      "slug": "imperial_gwow_crest_shield",
+      "name": "Boukliye Enperyal Gwow",
+      "subtitle": "Royal Gold & Violet Armor Crest Shield",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/imperial_gwow_crest_shield.png",
+      "coinValue": 1250,
+      "primaryColorHex": "0xFF7C3AED",
+      "secondaryColorHex": "0xFFFFD700",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "shield",
+        "imperial",
+        "armor",
+        "vip",
+        "boukliye",
+        "rwayal"
+      ],
+      "originalBounds": {
+        "x": 1023,
+        "y": 758,
+        "width": 227,
+        "height": 259
+      }
+    },
+    {
+      "id": "gift_violet_laurel_grand_rosette",
+      "slug": "violet_laurel_grand_rosette",
+      "name": "Gran Sòt Loreya Gwow",
+      "subtitle": "Golden Rosette Seal with Violet Laurel Ribbons",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/violet_laurel_grand_rosette.png",
+      "coinValue": 840,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFF8B5CF6",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "rosette",
+        "seal",
+        "laurel",
+        "medal",
+        "meday",
+        "siksè"
+      ],
+      "originalBounds": {
+        "x": 1267,
+        "y": 753,
+        "width": 249,
+        "height": 266
+      }
+    },
+    {
+      "id": "gift_riches_royal_crest_badge",
+      "slug": "riches_royal_crest_badge",
+      "name": "Anblèm Rwayal Richès",
+      "subtitle": "Crowned Diamond 'Richès' 3D Crest Badge",
+      "category": "riches_lajan",
+      "categoryTitle": "Richès & Lajan",
+      "filePath": "gifts/riches_lajan/riches_royal_crest_badge.png",
+      "coinValue": 1500,
+      "primaryColorHex": "0xFFFFD700",
+      "secondaryColorHex": "0xFF7C3AED",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "riches",
+        "crest",
+        "crown",
+        "diamond",
+        "anblèm",
+        "lajan"
+      ],
+      "originalBounds": {
+        "x": 0,
+        "y": 16,
+        "width": 295,
+        "height": 262
+      }
+    },
+    {
+      "id": "gift_modern_glass_pool_mansion",
+      "slug": "modern_glass_pool_mansion",
+      "name": "Vila Modèn ak Pisin",
+      "subtitle": "Architectural Glass Pool Mansion",
+      "category": "luxury_lifestyle",
+      "categoryTitle": "Luxury & Lifestyle",
+      "filePath": "gifts/luxury_lifestyle/modern_glass_pool_mansion.png",
+      "coinValue": 5500,
+      "primaryColorHex": "0xFF06B6D4",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "mansion",
+        "villa",
+        "pool",
+        "modern",
+        "vila",
+        "kay",
+        "liks"
+      ],
+      "originalBounds": {
+        "x": 3,
+        "y": 15,
+        "width": 278,
+        "height": 243
+      }
+    },
+    {
+      "id": "gift_ediksyon_royal_crest_badge",
+      "slug": "ediksyon_royal_crest_badge",
+      "name": "Anblèm Rwayal Ediksyon",
+      "subtitle": "Scholar Mortarboard 'Ediksyon' 3D Crest",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/ediksyon_royal_crest_badge.png",
+      "coinValue": 1400,
+      "primaryColorHex": "0xFF2563EB",
+      "secondaryColorHex": "0xFFFFD700",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "ediksyon",
+        "education",
+        "crest",
+        "badge",
+        "anblèm",
+        "lekòl"
+      ],
+      "originalBounds": {
+        "x": 1,
+        "y": 20,
+        "width": 294,
+        "height": 249
+      }
+    },
+    {
+      "id": "gift_konesans_royal_crest_badge",
+      "slug": "konesans_royal_crest_badge",
+      "name": "Anblèm Rwayal Konesans",
+      "subtitle": "Glowing Brain 'Konesans' 3D Crest Badge",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/konesans_royal_crest_badge.png",
+      "coinValue": 1450,
+      "primaryColorHex": "0xFF9333EA",
+      "secondaryColorHex": "0xFFFFD700",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "konesans",
+        "knowledge",
+        "brain",
+        "crest",
+        "anblèm",
+        "sajès"
+      ],
+      "originalBounds": {
+        "x": 0,
+        "y": 21,
+        "width": 295,
+        "height": 260
+      }
+    },
+    {
+      "id": "gift_glowing_brain_pedestal",
+      "slug": "glowing_brain_pedestal",
+      "name": "Tròfe Sèvo Lumine",
+      "subtitle": "Neon Violet Genius Brain on Gold Pedestal",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/glowing_brain_pedestal.png",
+      "coinValue": 920,
+      "primaryColorHex": "0xFFA855F7",
+      "secondaryColorHex": "0xFFF59E0B",
+      "isVip": false,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "brain",
+        "pedestal",
+        "trophy",
+        "konesans",
+        "sèvo",
+        "jeni"
+      ],
+      "originalBounds": {
+        "x": 5,
+        "y": 34,
+        "width": 181,
+        "height": 193
+      }
+    },
+    {
+      "id": "gift_magnifying_glass_research_books",
+      "slug": "magnifying_glass_research_books",
+      "name": "Loup Rechèch & Liv",
+      "subtitle": "Golden Magnifying Glass & Research Books",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/magnifying_glass_research_books.png",
+      "coinValue": 430,
+      "primaryColorHex": "0xFFF59E0B",
+      "secondaryColorHex": "0xFFEC4899",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "magnifying",
+        "research",
+        "books",
+        "loup",
+        "rechèch",
+        "konesans"
+      ],
+      "originalBounds": {
+        "x": 0,
+        "y": 30,
+        "width": 205,
+        "height": 187
+      }
+    },
+    {
+      "id": "gift_cyber_neural_mind_head",
+      "slug": "cyber_neural_mind_head",
+      "name": "Espri Neyon Konesans",
+      "subtitle": "Glowing Neural Network Mind Sculpture",
+      "category": "vip_premium",
+      "categoryTitle": "VIP & Premium",
+      "filePath": "gifts/vip_premium/cyber_neural_mind_head.png",
+      "coinValue": 1600,
+      "primaryColorHex": "0xFF3B82F6",
+      "secondaryColorHex": "0xFFEC4899",
+      "isVip": true,
+      "isFullScreenShowcase": true,
+      "keywords": [
+        "neural",
+        "mind",
+        "ai",
+        "brain",
+        "konesans",
+        "jeni",
+        "vip"
+      ],
+      "originalBounds": {
+        "x": 2,
+        "y": 29,
+        "width": 185,
+        "height": 214
+      }
+    },
+    {
+      "id": "gift_neon_violet_bar_chart",
+      "slug": "neon_violet_bar_chart",
+      "name": "Grafik Neyon Konesans",
+      "subtitle": "Neon Violet & Gold Ascending Bar Chart",
+      "category": "achievements_rewards",
+      "categoryTitle": "Achievements & Rewards",
+      "filePath": "gifts/achievements_rewards/neon_violet_bar_chart.png",
+      "coinValue": 470,
+      "primaryColorHex": "0xFFA855F7",
+      "secondaryColorHex": "0xFFFACC15",
+      "isVip": false,
+      "isFullScreenShowcase": false,
+      "keywords": [
+        "chart",
+        "bars",
+        "arrow",
+        "growth",
+        "grafik",
+        "konesans",
+        "siksè"
+      ],
+      "originalBounds": {
+        "x": 4,
+        "y": 25,
+        "width": 221,
+        "height": 210
+      }
+    }
+  ]
+}

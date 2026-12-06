@@ -1,0 +1,572 @@
+package com.plaspam
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.plaspam.data.model.PostType
+import com.plaspam.data.repository.GwowRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class GwowRepositoryRobolectricTest {
+
+    private lateinit var repository: GwowRepository
+    private lateinit var context: Context
+
+    @Before
+    fun setup() {
+        context = ApplicationProvider.getApplicationContext<Context>()
+        repository = GwowRepository(context)
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        repository.close()
+        runCatching {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        }
+    }
+
+    @Test
+    fun testCurrentUserProfileState() {
+        val user = repository.currentUser.value
+        assertNotNull(user)
+        assertEquals("usr_current_8921", user.id)
+        assertEquals("alex.gwow", user.username)
+        assertTrue(user.isVerified)
+        assertTrue(user.interests.contains("Teknoloji"))
+    }
+
+    @Test
+    fun testPostUsefulIdeaCreation() = runBlocking {
+        repository.postUsefulIdea(
+            title = "Test AI Strategy",
+            content = "This is a tested automated insight on AI monetization"
+        )
+        val statuses = repository.statusesFlow.value
+        val created = statuses.find { it.title == "Test AI Strategy" }
+        assertNotNull(created)
+        assertEquals("alex.gwow", created?.author?.username)
+    }
+
+    @Test
+    fun testCreateKnowledgePost() = runBlocking {
+        repository.createKnowledgePost(
+            title = "Kou AI Monetization",
+            content = "Gid konplè pou monetize aplikasyon ak AI",
+            priceUsd = 19.99,
+            resourceType = "Gid PDF & Videyo",
+            tags = listOf("AI", "Biznis")
+        )
+        val posts = repository.postsFlow.first()
+        val created = posts.find { it.title == "Kou AI Monetization" }
+        assertNotNull(created)
+        assertEquals(PostType.KNOWLEDGE, created?.type)
+        assertEquals(19.99, created?.priceUsd ?: 0.0, 0.01)
+    }
+
+    @Test
+    fun testToggleLikeAndSavePost() = runBlocking {
+        val postsInitial = repository.postsFlow.first { it.isNotEmpty() }
+        val targetPost = postsInitial.first()
+
+        // Test Like
+        repository.toggleLike(targetPost.id, currentLiked = false, currentCount = targetPost.likesCount)
+        val postsAfterLike = repository.postsFlow.first { list -> list.any { it.id == targetPost.id && it.isLiked } }
+        val likedPost = postsAfterLike.first { it.id == targetPost.id }
+        assertTrue(likedPost.isLiked)
+        assertEquals(targetPost.likesCount + 1, likedPost.likesCount)
+
+        // Test Save
+        repository.toggleSave(targetPost.id, currentSaved = false)
+        val postsAfterSave = repository.postsFlow.first { list -> list.any { it.id == targetPost.id && it.isSaved } }
+        val savedPost = postsAfterSave.first { it.id == targetPost.id }
+        assertTrue(savedPost.isSaved)
+    }
+
+    @Test
+    fun testColoredBackgroundTextPostStylePersistenceAndStatusSync() = runBlocking {
+        val encodedMediaUrl = com.plaspam.ui.components.encodeStudioTextPostMediaUrl(
+            presetId = "gold",
+            fontIndex = 3,
+            isItalic = true,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        val parsed = com.plaspam.ui.components.parseStudioTextPostStyle(encodedMediaUrl)
+        assertNotNull(parsed)
+        assertTrue(parsed!!.hasColoredBg)
+        assertEquals("gold", parsed.preset.id)
+        assertEquals(3, parsed.fontIndex)
+        assertTrue(parsed.isItalic)
+        assertEquals(androidx.compose.ui.text.style.TextAlign.Center, parsed.textAlign)
+
+        val postId = repository.createGeneralPost(
+            title = "",
+            content = "Bèl panse enstriktif avèk background Royal Gold!",
+            mediaUrl = encodedMediaUrl,
+            type = PostType.TEXT,
+            tags = listOf("Gwow", "TiPanseEnstriktif")
+        )
+        val posts = repository.postsFlow.first { list -> list.any { it.id == postId } }
+        val createdPost = posts.first { it.id == postId }
+        assertEquals(PostType.TEXT, createdPost.type)
+        assertEquals(encodedMediaUrl, createdPost.mediaUrl)
+    }
+
+    @Test
+    fun testSendMessageToConversation() = runBlocking {
+        val conversationId = "conv_test_123"
+        repository.sendMessage(
+            conversationId = conversationId,
+            text = "Bonjou soti nan tès otomatize a!"
+        )
+        val messages = repository.getMessages(conversationId).first()
+        assertFalse(messages.isEmpty())
+        val sentMessage = messages.find { it.text == "Bonjou soti nan tès otomatize a!" }
+        assertNotNull(sentMessage)
+        assertEquals("usr_current_8921", sentMessage?.senderId)
+        assertTrue(sentMessage?.isOutgoing == true)
+    }
+
+    @Test
+    fun testReceiveIncomingMessageInConversation() = runBlocking {
+        val conversationId = "conv_test_incoming"
+        repository.sendMessage(
+            conversationId = conversationId,
+            text = "Bonjou! Sa se yon repons otomatik antre.",
+            isOutgoing = false
+        )
+        val messages = repository.getMessages(conversationId).first()
+        val incomingMsg = messages.find { it.text == "Bonjou! Sa se yon repons otomatik antre." }
+        assertNotNull(incomingMsg)
+        assertFalse(incomingMsg!!.isOutgoing)
+        assertEquals("usr_partner_conv_test_incoming", incomingMsg.senderId)
+    }
+
+    @Test
+    fun testReadReceiptSystemMarksMessagesAsReadWhenSeen() = runBlocking {
+        val conversationId = "conv_read_receipt_test"
+        repository.sendMessage(
+            conversationId = conversationId,
+            text = "Mesaj pou teste double-check read receipt",
+            isOutgoing = true
+        )
+        // Mark conversation as read when seen by recipient
+        repository.markConversationAsRead(conversationId)
+        val messages = repository.getMessages(conversationId).first()
+        val msg = messages.find { it.text == "Mesaj pou teste double-check read receipt" }
+        assertNotNull(msg)
+        assertEquals(com.plaspam.data.model.MessageStatus.READ, msg?.status)
+    }
+
+    @Test
+    fun testPrivateChatChangeBackgroundPersistenceAndPresets() {
+        val conv1 = "conv_bg_test_1"
+        val conv2 = "conv_bg_test_2"
+
+        // 1. Default background is preset:default with doodles enabled
+        repository.resetChatBackground(conv1)
+        assertEquals("preset:default", repository.getChatBackground(conv1))
+        assertTrue(repository.getChatBackgroundDoodlesEnabled(conv1))
+
+        // 2. Select Royal Gold preset for conv1 and verify harmonized bubble palette
+        repository.saveChatBackground(conv1, "preset:royal_gold")
+        assertEquals("preset:royal_gold", repository.getChatBackground(conv1))
+        val resolvedPreset = com.plaspam.ui.components.resolveChatBackgroundPreset(repository.getChatBackground(conv1))
+        assertEquals("royal_gold", resolvedPreset.id)
+        assertEquals("Lò Wayal", resolvedPreset.label)
+        assertTrue(resolvedPreset.isDark)
+        assertTrue(resolvedPreset.outgoingBubbleColors.isNotEmpty())
+        assertTrue(resolvedPreset.incomingBubbleColors.isNotEmpty())
+
+        // Verify all presets have harmonized outgoing and incoming bubble palettes
+        com.plaspam.ui.components.ChatBackgroundPresets.forEach { preset ->
+            assertTrue(preset.outgoingBubbleColors.size >= 2)
+            assertTrue(preset.incomingBubbleColors.size >= 2)
+            assertTrue(preset.outgoingBorderColors.isNotEmpty())
+            assertTrue(preset.incomingBorderColors.isNotEmpty())
+        }
+
+        // 3. Toggle doodles off for conv1
+        repository.setChatBackgroundDoodlesEnabled(conv1, false)
+        assertFalse(repository.getChatBackgroundDoodlesEnabled(conv1))
+
+        // 4. Custom gallery image background spec resolves to harmonized dark-glass bubble palette
+        val customImgSpec = "image:file:///data/user/0/com.plaspam/files/chat_bg_custom.jpg"
+        repository.saveChatBackground(conv1, customImgSpec)
+        assertEquals(customImgSpec, repository.getChatBackground(conv1))
+        assertTrue(com.plaspam.ui.components.isCustomImageChatBackground(customImgSpec))
+        assertEquals(
+            "file:///data/user/0/com.plaspam/files/chat_bg_custom.jpg",
+            com.plaspam.ui.components.extractCustomImageUriFromChatBackground(customImgSpec)
+        )
+        val customResolvedPreset = com.plaspam.ui.components.resolveChatBackgroundPreset(customImgSpec)
+        assertTrue(customResolvedPreset.isDark)
+
+        // 5. Apply background to all chats
+        repository.saveChatBackground(conv1, "preset:midnight_blue", applyToAllChats = true)
+        assertEquals("preset:midnight_blue", repository.getChatBackground(conv1))
+        assertEquals("preset:midnight_blue", repository.getChatBackground(conv2))
+
+        // 6. Reset conv1 back to default
+        repository.saveChatBackground(conv1, "preset:default", applyToAllChats = true)
+        repository.resetChatBackground(conv1)
+        assertEquals("preset:default", repository.getChatBackground(conv1))
+    }
+
+    @Test
+    fun testPrivateChatMessageSearchExtractionAndHighlighting() {
+        val textMsg = com.plaspam.data.model.Message(
+            id = "msg_search_1",
+            conversationId = "conv_1",
+            senderId = "usr_1",
+            text = "[reply_media:IMAGE|https://example.com/pic.jpg]Wi Sarah! Watch Mode la vrèman pwòp [3d:love_ruby_red_heart_001]",
+            timestamp = 1000L,
+            isOutgoing = true
+        )
+        val extractedText = com.plaspam.ui.screens.extractSearchableMessageText(textMsg)
+        assertTrue(extractedText.contains("Watch Mode", ignoreCase = true))
+        assertFalse(extractedText.contains("reply_media"))
+        assertFalse(extractedText.contains("3d:"))
+
+        val docMsg = com.plaspam.data.model.Message(
+            id = "msg_search_2",
+            conversationId = "conv_1",
+            senderId = "usr_1",
+            text = "Achitekti_Gwow.pdf|2.4 MB|application/pdf",
+            mediaType = "DOCUMENT",
+            timestamp = 2000L,
+            isOutgoing = false
+        )
+        val extractedDoc = com.plaspam.ui.screens.extractSearchableMessageText(docMsg)
+        assertTrue(extractedDoc.contains("Achitekti_Gwow.pdf", ignoreCase = true))
+
+        val highlighted = com.plaspam.ui.screens.buildSearchHighlightedAnnotatedString(
+            text = "Wi Sarah! Watch Mode la vrèman pwòp.",
+            query = "watch mode"
+        )
+        assertEquals("Wi Sarah! Watch Mode la vrèman pwòp.", highlighted.text)
+        assertTrue(highlighted.spanStyles.isNotEmpty())
+        val firstSpan = highlighted.spanStyles.first()
+        assertEquals("Watch Mode", highlighted.text.substring(firstSpan.start, firstSpan.end))
+    }
+
+    @Test
+    fun testLongPressForwardShareReplyFavoriteLockAndDeletePersistence() = runBlocking {
+        val convId = "conv_long_press_actions"
+        val msgId = "msg_action_001"
+
+        // 1. Test Forwarded Message Prefix Encoding & Extraction (maintaining original text styling, media, and background spec)
+        val originalText = "Super! M ap tann kòd sous la avèk enpasyans [3d:love_ruby_red_heart_001]"
+        val encodedFwd = com.plaspam.ui.components.encodeForwardedMessagePrefix(
+            bgSpec = "preset:royal_gold",
+            originalSenderName = "Sarah Jean-Louis",
+            text = originalText
+        )
+        val (fwdMeta, extractedBody) = com.plaspam.ui.components.extractForwardedMessagePrefix(encodedFwd)
+        assertNotNull(fwdMeta)
+        assertEquals("preset:royal_gold", fwdMeta!!.bgSpec)
+        assertEquals("Sarah Jean-Louis", fwdMeta.originalSenderName)
+        assertEquals(originalText, extractedBody)
+
+        // Verify search text extraction strips the forward prefix cleanly
+        val forwardedMsg = com.plaspam.data.model.Message(
+            id = "msg_fwd_1",
+            conversationId = convId,
+            senderId = "usr_current_8921",
+            text = encodedFwd,
+            mediaUrl = "https://images.unsplash.com/photo-1522071820081-009f0129c71c",
+            mediaType = "IMAGE",
+            timestamp = 3000L,
+            isOutgoing = true
+        )
+        val searchableFwd = com.plaspam.ui.screens.extractSearchableMessageText(forwardedMsg)
+        assertTrue(searchableFwd.contains("kòd sous", ignoreCase = true))
+        assertFalse(searchableFwd.contains("fwd_meta"))
+
+        // 2. Test Quoted Reply Prefix Encoding & Extraction
+        val encodedQuote = com.plaspam.ui.components.encodeQuotedReplyPrefix(
+            messageId = msgId,
+            senderName = "Sarah Jean-Louis",
+            snippet = "Mèsi pou fidbak la sou videyo Watch Mode a!",
+            text = "Mèsi anpil Sarah!"
+        )
+        val (quoteMeta, quoteBody) = com.plaspam.ui.components.extractQuotedReplyPrefix(encodedQuote)
+        assertNotNull(quoteMeta)
+        assertEquals(msgId, quoteMeta!!.messageId)
+        assertEquals("Sarah Jean-Louis", quoteMeta.senderName)
+        assertEquals("Mèsi pou fidbak la sou videyo Watch Mode a!", quoteMeta.snippet)
+        assertEquals("Mèsi anpil Sarah!", quoteBody)
+
+        // 3. Test Favorite, Lock, and Delete Persistence in ChatDraftLocalStore
+        val isNowFav = com.plaspam.data.local.ChatDraftLocalStore.toggleFavoriteMessage(context, convId, msgId)
+        assertTrue(isNowFav)
+        assertTrue(msgId in com.plaspam.data.local.ChatDraftLocalStore.getFavoriteMessageIds(context, convId))
+
+        val isNowUnfav = com.plaspam.data.local.ChatDraftLocalStore.toggleFavoriteMessage(context, convId, msgId)
+        assertFalse(isNowUnfav)
+        assertFalse(msgId in com.plaspam.data.local.ChatDraftLocalStore.getFavoriteMessageIds(context, convId))
+
+        val isNowLocked = com.plaspam.data.local.ChatDraftLocalStore.toggleLockMessage(context, convId, msgId)
+        assertTrue(isNowLocked)
+        assertTrue(msgId in com.plaspam.data.local.ChatDraftLocalStore.getLockedMessageIds(context, convId))
+
+        com.plaspam.data.local.ChatDraftLocalStore.markMessageDeleted(context, convId, "msg_deleted_99")
+        assertTrue("msg_deleted_99" in com.plaspam.data.local.ChatDraftLocalStore.getDeletedMessageIds(context, convId))
+    }
+
+    @Test
+    fun testMessageReactionsMultiSelectionAndClearAllConversationMessages() = runBlocking {
+        val convId = "conv_reactions_multiselect_clear"
+        val msgIds = listOf("msg_r1", "msg_r2", "msg_r3")
+
+        // 1. Test 3D Emoji Library Message Reactions on single & multiple selected messages
+        val emojiRepo = com.plaspam.data.repository.EmojiRepository.getInstance(context)
+        val resolved3DHeart = com.plaspam.ui.components.resolve3DReactionEmojiItem("love_ruby_red_heart_001", emojiRepo)
+        assertTrue(resolved3DHeart.filePath.startsWith("emojis/"))
+
+        val setSingle = com.plaspam.data.local.ChatDraftLocalStore.toggleMessageReaction(
+            context = context,
+            conversationId = convId,
+            messageId = "msg_r1",
+            emoji = "love_ruby_red_heart_001"
+        )
+        assertEquals("love_ruby_red_heart_001", setSingle)
+        assertEquals("love_ruby_red_heart_001", com.plaspam.data.local.ChatDraftLocalStore.getMessageReactions(context, convId)["msg_r1"])
+
+        // Toggle same reaction removes it
+        val removedSingle = com.plaspam.data.local.ChatDraftLocalStore.toggleMessageReaction(
+            context = context,
+            conversationId = convId,
+            messageId = "msg_r1",
+            emoji = "love_ruby_red_heart_001"
+        )
+        assertEquals(null, removedSingle)
+        assertFalse("msg_r1" in com.plaspam.data.local.ChatDraftLocalStore.getMessageReactions(context, convId))
+
+        // Apply 3D reaction to multiple selected messages at once
+        val multiReactions = com.plaspam.data.local.ChatDraftLocalStore.applyReactionToMessages(
+            context = context,
+            conversationId = convId,
+            messageIds = listOf("msg_r1", "msg_r2"),
+            emoji = "entertainment_blazing_hype_fire_002"
+        )
+        assertEquals("entertainment_blazing_hype_fire_002", multiReactions["msg_r1"])
+        assertEquals("entertainment_blazing_hype_fire_002", multiReactions["msg_r2"])
+
+        // 2. Test Multi-Message Favorite & Lock
+        val multiFav = com.plaspam.data.local.ChatDraftLocalStore.toggleFavoriteMessages(
+            context = context,
+            conversationId = convId,
+            messageIds = listOf("msg_r1", "msg_r2")
+        )
+        assertTrue(multiFav)
+        val favSet = com.plaspam.data.local.ChatDraftLocalStore.getFavoriteMessageIds(context, convId)
+        assertTrue("msg_r1" in favSet && "msg_r2" in favSet)
+
+        // Lock msg_r3 so we can verify Clear All Messages with keepLockedMessages = true & false
+        val lockedR3 = com.plaspam.data.local.ChatDraftLocalStore.toggleLockMessages(
+            context = context,
+            conversationId = convId,
+            messageIds = listOf("msg_r3")
+        )
+        assertTrue(lockedR3)
+        assertTrue("msg_r3" in com.plaspam.data.local.ChatDraftLocalStore.getLockedMessageIds(context, convId))
+
+        // 3. Test Clear All Conversation Messages (preserving locked messages first)
+        val deletedPreservingLocked = com.plaspam.data.local.ChatDraftLocalStore.clearAllConversationMessages(
+            context = context,
+            conversationId = convId,
+            allMessageIds = msgIds,
+            keepLockedMessages = true
+        )
+        assertTrue("msg_r1" in deletedPreservingLocked)
+        assertTrue("msg_r2" in deletedPreservingLocked)
+        assertFalse("msg_r3" in deletedPreservingLocked)
+
+        // Clear All Conversation Messages completely (keepLockedMessages = false)
+        val deletedAll = com.plaspam.data.local.ChatDraftLocalStore.clearAllConversationMessages(
+            context = context,
+            conversationId = convId,
+            allMessageIds = msgIds,
+            keepLockedMessages = false
+        )
+        assertTrue(msgIds.all { it in deletedAll })
+        assertTrue(com.plaspam.data.local.ChatDraftLocalStore.getLockedMessageIds(context, convId).isEmpty())
+    }
+
+    @Test
+    fun testMuteNotificationsSynchronizedWithPhoneSettings() = runBlocking {
+        val convId = "conv_mute_phone_sync_test"
+        val partnerName = "Sarah Jean-Louis"
+
+        // 1. Initially unmuted
+        val initialConfig = com.plaspam.data.local.ChatDraftLocalStore.getConversationMuteConfig(context, convId)
+        assertFalse(initialConfig.isCurrentlyActive())
+
+        // 2. Mute for 8 hours with silent visual notification = false
+        val muted8h = com.plaspam.data.local.ChatDraftLocalStore.muteConversationForDuration(
+            context = context,
+            conversationId = convId,
+            conversationTitle = partnerName,
+            durationCode = "8H",
+            showSilentVisualNotification = false,
+            vibrateEnabled = false
+        )
+        assertTrue(muted8h.isCurrentlyActive())
+        assertEquals("8H", muted8h.durationCode)
+        assertFalse(muted8h.showSilentVisualNotification)
+
+        // Verify Android NotificationChannel was created & synchronized with silent sound
+        val notificationManager =
+            context.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val channelId = com.plaspam.data.local.ChatDraftLocalStore.getChannelIdForConversation(convId)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = notificationManager.getNotificationChannel(channelId)
+            assertNotNull(channel)
+            assertEquals(null, channel.sound)
+        }
+
+        // Verify incoming notification is suppressed when showSilentVisualNotification is false
+        val dispatchedWhileSilent = com.plaspam.data.local.ChatDraftLocalStore.dispatchIncomingChatNotificationIfAllowed(
+            context = context,
+            conversationId = convId,
+            senderName = partnerName,
+            messagePreview = "Mesaj pandan chat la an silans"
+        )
+        assertFalse(dispatchedWhileSilent)
+
+        // 3. Verify PhoneNotificationSyncState reflects muted state
+        val phoneSyncMuted = com.plaspam.data.local.ChatDraftLocalStore.getPhoneNotificationSyncState(
+            context = context,
+            conversationId = convId,
+            conversationTitle = partnerName
+        )
+        assertTrue(phoneSyncMuted.isConversationMuted)
+        assertTrue(phoneSyncMuted.effectiveMuted)
+
+        // 4. Unmute conversation and verify OS NotificationChannel restores IMPORTANCE_HIGH
+        val unmuted = com.plaspam.data.local.ChatDraftLocalStore.unmuteConversation(
+            context = context,
+            conversationId = convId,
+            conversationTitle = partnerName
+        )
+        assertFalse(unmuted.isCurrentlyActive())
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val activeChannelId = com.plaspam.data.local.ChatDraftLocalStore.getChannelIdForConversation(convId)
+            val activeChannel = notificationManager.getNotificationChannel(activeChannelId)
+            assertNotNull(activeChannel)
+            assertEquals(android.app.NotificationManager.IMPORTANCE_HIGH, activeChannel.importance)
+        }
+    }
+
+    @Test
+    fun testContactInfoAndDeleteConversationPersistence() = runBlocking {
+        val convId = "conv_contact_info_delete_test"
+        val defaultName = "Sarah Jean-Louis"
+
+        // 1. Default Contact Info
+        val initialInfo = com.plaspam.data.local.ChatDraftLocalStore.getContactCustomInfo(context, convId)
+        assertEquals("", initialInfo.customNickname)
+        assertEquals("", initialInfo.personalNote)
+        assertFalse(initialInfo.isBlocked)
+        assertEquals(defaultName, initialInfo.effectiveDisplayName(defaultName))
+
+        // 2. Save custom nickname and personal note
+        val updatedInfo = com.plaspam.data.local.ChatDraftLocalStore.saveContactNicknameAndNote(
+            context = context,
+            conversationId = convId,
+            customNickname = "Sarah Achitèk VIP",
+            personalNote = " Lidè ekip videyo Watch Mode Plaspam "
+        )
+        assertEquals("Sarah Achitèk VIP", updatedInfo.customNickname)
+        assertEquals("Lidè ekip videyo Watch Mode Plaspam", updatedInfo.personalNote)
+        assertEquals("Sarah Achitèk VIP", updatedInfo.effectiveDisplayName(defaultName))
+
+        // 3. Toggle Block / Unblock Contact
+        val blockedInfo = com.plaspam.data.local.ChatDraftLocalStore.toggleBlockContact(context, convId)
+        assertTrue(blockedInfo.isBlocked)
+        val unblockedInfo = com.plaspam.data.local.ChatDraftLocalStore.toggleBlockContact(context, convId)
+        assertFalse(unblockedInfo.isBlocked)
+
+        // 4. Populate conversation state (draft, favorite, reaction) then delete entire conversation
+        com.plaspam.data.local.ChatDraftLocalStore.saveDraft(context, convId, "Brouyon mesaj anvan efasman")
+        com.plaspam.data.local.ChatDraftLocalStore.toggleFavoriteMessage(context, convId, "m_1")
+        com.plaspam.data.local.ChatDraftLocalStore.toggleMessageReaction(context, convId, "m_1", "[3d:love_ruby_red_heart_001]")
+        assertFalse(com.plaspam.data.local.ChatDraftLocalStore.isConversationDeleted(context, convId))
+
+        val deletedConvs = com.plaspam.data.local.ChatDraftLocalStore.deleteEntireConversation(
+            context = context,
+            conversationId = convId,
+            allMessageIds = listOf("m_1", "m_2"),
+            resetCustomBackground = true
+        )
+        assertTrue(convId in deletedConvs)
+        assertTrue(com.plaspam.data.local.ChatDraftLocalStore.isConversationDeleted(context, convId))
+        assertEquals("", com.plaspam.data.local.ChatDraftLocalStore.getDraft(context, convId))
+        assertTrue(com.plaspam.data.local.ChatDraftLocalStore.getFavoriteMessageIds(context, convId).isEmpty())
+        assertTrue(com.plaspam.data.local.ChatDraftLocalStore.getMessageReactions(context, convId).isEmpty())
+        assertEquals(setOf("m_1", "m_2"), com.plaspam.data.local.ChatDraftLocalStore.getDeletedMessageIds(context, convId))
+
+        // 5. Restore deleted conversation when starting a new chat with that contact
+        com.plaspam.data.local.ChatDraftLocalStore.restoreDeletedConversation(context, convId)
+        assertFalse(com.plaspam.data.local.ChatDraftLocalStore.isConversationDeleted(context, convId))
+    }
+
+    @Test
+    fun testRealtimeReadReceiptsAndPresenceProgression() = runBlocking {
+        val convId = "conv_presence_test_101"
+
+        // 1. Initially set partner offline
+        repository.setPartnerOnlineStatus(convId, false)
+        assertFalse(repository.isPartnerOnline(convId))
+        assertFalse(com.plaspam.data.local.ChatDraftLocalStore.getConversationOnlineStatus(context, convId, true))
+
+        // 2. Send outgoing message to offline partner
+        repository.sendMessage(
+            conversationId = convId,
+            text = "Bonjou, èske w la?",
+            isOutgoing = true
+        )
+
+        // Allow initial transmission delay (~350ms) to transition SENDING -> SENT
+        kotlinx.coroutines.delay(450)
+        val msgsOffline = repository.getMessages(convId).first()
+        val sentMsg = msgsOffline.find { it.text == "Bonjou, èske w la?" }
+        assertNotNull(sentMsg)
+        // Since partner is offline, message must remain at SENT (1 check mark ✓)
+        assertEquals(com.plaspam.data.model.MessageStatus.SENT, sentMsg?.status)
+
+        // Wait another 600ms and verify it remains SENT because partner is still offline
+        kotlinx.coroutines.delay(600)
+        val msgsStillOffline = repository.getMessages(convId).first()
+        assertEquals(com.plaspam.data.model.MessageStatus.SENT, msgsStillOffline.find { it.text == "Bonjou, èske w la?" }?.status)
+
+        // 3. Partner connects / transitions to online -> Real-time DELIVERED (2 grey check marks ✓✓)
+        repository.setPartnerOnlineStatus(convId, true)
+        assertTrue(repository.isPartnerOnline(convId))
+        val msgsAfterOnline = repository.getMessages(convId).first()
+        val deliveredMsg = msgsAfterOnline.find { it.text == "Bonjou, èske w la?" }
+        assertEquals(com.plaspam.data.model.MessageStatus.DELIVERED, deliveredMsg?.status)
+
+        // 4. Partner opens conversation and reads message -> Real-time READ (2 blue/cyan check marks ✓✓)
+        repository.markConversationReadByRecipient(convId)
+        val msgsAfterRead = repository.getMessages(convId).first()
+        val readMsg = msgsAfterRead.find { it.text == "Bonjou, èske w la?" }
+        assertEquals(com.plaspam.data.model.MessageStatus.READ, readMsg?.status)
+        assertTrue(com.plaspam.data.local.ChatDraftLocalStore.getRecipientReadTimestamp(context, convId) > 0L)
+    }
+}
+
+
+
