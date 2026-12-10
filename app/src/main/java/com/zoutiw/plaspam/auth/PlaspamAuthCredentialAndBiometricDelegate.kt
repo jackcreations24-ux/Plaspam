@@ -1,18 +1,21 @@
 package com.zoutiw.plaspam.auth
 
-import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.util.Log
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.fragment.app.FragmentActivity
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -24,6 +27,8 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import com.zoutiw.plaspam.R
 import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.util.RuntimePermissionUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -41,33 +46,59 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
     private val uiState: MutableStateFlow<AuthUiState>,
     private val scope: CoroutineScope
 ) {
-    fun checkBiometricAvailability() {
-        val available = runCatching {
-            val biometricManager = BiometricManager.from(application)
-            val authenticators = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            } else {
-                BiometricManager.Authenticators.BIOMETRIC_WEAK
-            }
-            val canAuthenticate = runCatching {
-                biometricManager.canAuthenticate(authenticators)
+    private fun queryBiometricStatus(): Int = runCatching {
+        val biometricManager = BiometricManager.from(application)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            biometricManager.canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+        } else {
+            runCatching {
+                @Suppress("DEPRECATION")
+                biometricManager.canAuthenticate(
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
             }.getOrElse {
                 biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
             }
-            canAuthenticate == BiometricManager.BIOMETRIC_SUCCESS
-        }.getOrDefault(false)
+        }
+    }.getOrDefault(BiometricManager.BIOMETRIC_ERROR_UNSUPPORTED)
+
+    fun checkBiometricAvailability() {
+        val available = queryBiometricStatus() == BiometricManager.BIOMETRIC_SUCCESS
         uiState.value = uiState.value.copy(isBiometricAvailable = available)
     }
 
     fun unlockSessionBiometrically(activity: FragmentActivity, onResult: (Boolean) -> Unit) {
+        val biometricStatus = queryBiometricStatus()
+        if (biometricStatus == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ||
+            biometricStatus == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ||
+            biometricStatus == BiometricManager.BIOMETRIC_ERROR_UNSUPPORTED
+        ) {
+            uiState.value = uiState.value.copy(
+                isBiometricAvailable = false,
+                isSessionLockedLocally = false
+            )
+            onResult(true)
+            return
+        }
+
+        if (activity.isFinishing || activity.isDestroyed) {
+            onResult(false)
+            return
+        }
+
         try {
             val executor = ContextCompat.getMainExecutor(activity)
             val promptBuilder = BiometricPrompt.PromptInfo.Builder()
                 .setTitle("Debloke Plaspam")
                 .setSubtitle("Sèvi ak biyometrik ou pou jwenn aksè nan sesyon lokal la")
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 promptBuilder.setAllowedAuthenticators(
-                    BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
                 )
             } else {
                 @Suppress("DEPRECATION")
@@ -75,23 +106,27 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
             }
             val promptInfo = promptBuilder.build()
 
-            val biometricPrompt = BiometricPrompt(activity, executor, object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    super.onAuthenticationSucceeded(result)
-                    uiState.value = uiState.value.copy(isSessionLockedLocally = false)
-                    onResult(true)
-                }
+            val biometricPrompt = BiometricPrompt(
+                activity,
+                executor,
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        super.onAuthenticationSucceeded(result)
+                        uiState.value = uiState.value.copy(isSessionLockedLocally = false)
+                        onResult(true)
+                    }
 
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    super.onAuthenticationError(errorCode, errString)
-                    onResult(false)
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        super.onAuthenticationError(errorCode, errString)
+                        onResult(false)
+                    }
                 }
-            })
+            )
 
             biometricPrompt.authenticate(promptInfo)
-        } catch (_: Throwable) {
-            uiState.value = uiState.value.copy(isSessionLockedLocally = false)
-            onResult(true)
+        } catch (t: Throwable) {
+            Log.e("Auth", "BiometricPrompt failed to launch", t)
+            onResult(false)
         }
     }
 
@@ -106,18 +141,20 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
                 val uid = uiState.value.currentUserId
                 if (!uid.isNullOrBlank()) {
                     val uname = localPrefs.getString("user_${uid}_username", null)?.lowercase().orEmpty()
-                    localPrefs.edit()
-                        .remove("active_phone_uid")
-                        .remove("user_${uid}_phone")
-                        .remove("user_${uid}_username")
-                        .remove("user_${uid}_displayName")
-                        .remove("user_${uid}_bio")
-                        .remove("user_${uid}_photo")
-                        .remove("user_${uid}_onboarding")
-                        .remove("uname_owner_$uname")
-                        .commit()
+                    localPrefs.edit {
+                        remove("active_phone_uid")
+                        remove("user_${uid}_phone")
+                        remove("user_${uid}_username")
+                        remove("user_${uid}_displayName")
+                        remove("user_${uid}_bio")
+                        remove("user_${uid}_photo")
+                        remove("user_${uid}_onboarding")
+                        remove("uname_owner_$uname")
+                    }
                 }
                 logout(context)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 uiState.value = uiState.value.copy(
                     isLoading = false,
@@ -131,14 +168,19 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
         sessionDelegate.cancelIdentityObserver()
         phoneOtpDelegate.cancelCountdown()
         onboardingDelegate.cancelUsernameCheck()
-        localPrefs.edit().remove("active_phone_uid").commit()
+        localPrefs.edit {
+            remove("active_phone_uid")
+        }
         sessionPersistenceManager.clearActiveSessionOnExplicitLogout(uiState.value.currentUserId)
         auth?.signOut()
         if (context != null) {
+            val appCtx = context.applicationContext ?: context
             scope.launch {
                 try {
-                    val credentialManager = CredentialManager.create(context)
+                    val credentialManager = CredentialManager.create(appCtx)
                     credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Throwable) {
                     Log.e("Auth", "Failed to clear credential state", e)
                 }
@@ -202,9 +244,10 @@ fun attemptAutoSignIn(
         return
     }
 
+    val credentialContext = RuntimePermissionUtils.findActivity(context) ?: context
     scope.launch {
         try {
-            val result = credentialManager.getCredential(context, request)
+            val result = credentialManager.getCredential(credentialContext, request)
             val credential = result.credential
             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
@@ -214,6 +257,14 @@ fun attemptAutoSignIn(
             } else {
                 onUnauthenticated()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: NoCredentialException) {
+            onUnauthenticated()
+        } catch (_: GetCredentialCancellationException) {
+            onUnauthenticated()
+        } catch (_: GetCredentialException) {
+            onUnauthenticated()
         } catch (_: Throwable) {
             onUnauthenticated()
         }
@@ -253,9 +304,14 @@ fun onGoogleSignInClicked(
         return
     }
 
+    val activityContext = RuntimePermissionUtils.findActivity(context)
+    if (activityContext == null) {
+        onAuthError("Google Sign-In mande yon ekran aktif. Tanpri eseye ankò.")
+        return
+    }
+
     scope.launch {
         try {
-            val activityContext = (context as? Activity) ?: context
             val result = credentialManager.getCredential(activityContext, request)
             val credential = result.credential
             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
@@ -266,9 +322,17 @@ fun onGoogleSignInClicked(
             } else {
                 onAuthError("Unexpected credential type")
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
+        } catch (e: NoCredentialException) {
+            Log.w("Auth", "No Google credentials available on device", e)
+            onAuthError("Pa gen okenn kont Google ki disponib sou aparèy sa a. Ajoute yon kont Google oswa konekte ak nimewo telefòn.")
+        } catch (e: GetCredentialException) {
+            Log.e("Auth", "Credential Manager error during Google Sign-In", e)
+            onAuthError(e.errorMessage?.toString()?.takeIf { it.isNotBlank() } ?: "Koneksyon Google la echwe. Eseye ankò.")
         } catch (e: Throwable) {
             Log.e("Auth", "Google Sign-In failed", e)
             onAuthError(e.localizedMessage ?: "Sign in failed")

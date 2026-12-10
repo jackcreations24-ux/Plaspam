@@ -218,4 +218,38 @@ class PlatformStabilityTest {
             voiceSession.releaseAll()
         }
     }
+
+    @Test
+    fun credentialDelegateHelpersHandleMissingCredentialManagerAndNonActivityContextSafely() {
+        var unauthCalled = false
+        com.zoutiw.plaspam.auth.attemptAutoSignIn(
+            context = context,
+            credentialManager = null,
+            onAuthSuccess = {},
+            onUnauthenticated = { unauthCalled = true },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+        )
+        assertTrue("attemptAutoSignIn with null CredentialManager should report unauthenticated", unauthCalled)
+
+        var errMsg: String? = null
+        com.zoutiw.plaspam.auth.onGoogleSignInClicked(
+            context = context,
+            credentialManager = null,
+            onAuthSuccess = {},
+            onAuthError = { errMsg = it },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+        )
+        assertNotNull("onGoogleSignInClicked with null CredentialManager should report error", errMsg)
+
+        var nonActivityErr: String? = null
+        val credMgr = androidx.credentials.CredentialManager.create(context)
+        com.zoutiw.plaspam.auth.onGoogleSignInClicked(
+            context = context,
+            credentialManager = credMgr,
+            onAuthSuccess = {},
+            onAuthError = { nonActivityErr = it },
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+        )
+        assertNotNull("onGoogleSignInClicked with Application context must fail safely without crashing", nonActivityErr)
+    }
 }
