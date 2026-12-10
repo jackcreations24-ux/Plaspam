@@ -18,10 +18,10 @@
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
 
 # Keep Firestore and domain models for reflection / deserialization
--keep class com.plaspam.** { *; }
--keep class com.plaspam.data.remote.** { *; }
--keep class com.plaspam.data.model.** { *; }
--keep class com.plaspam.data.local.** { *; }
+-keep class com.zoutiw.plaspam.** { *; }
+-keep class com.zoutiw.plaspam.data.remote.** { *; }
+-keep class com.zoutiw.plaspam.data.model.** { *; }
+-keep class com.zoutiw.plaspam.data.local.** { *; }
 -keepclassmembers class * {
     @com.google.firebase.firestore.DocumentId <fields>;
     @com.google.firebase.firestore.ServerTimestamp <fields>;

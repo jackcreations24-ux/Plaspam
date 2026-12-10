@@ -11,7 +11,7 @@ plugins {
 }
 
 android {
-  namespace = "com.plaspam"
+  namespace = "com.zoutiw.plaspam"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
@@ -36,12 +36,13 @@ android {
       enableV4Signing = true
     }
     create("release") {
-      val customKeystore = System.getenv("KEYSTORE_PATH")?.let { file(it) }
+      val keystorePath = System.getenv("KEYSTORE_PATH")
+      val customKeystore = keystorePath?.let { file(it) }
       if (customKeystore != null && customKeystore.exists()) {
         storeFile = customKeystore
-        storePassword = System.getenv("STORE_PASSWORD")
-        keyAlias = "upload"
-        keyPassword = System.getenv("KEY_PASSWORD")
+        storePassword = System.getenv("STORE_PASSWORD") ?: ""
+        keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
+        keyPassword = System.getenv("KEY_PASSWORD") ?: ""
       } else {
         storeFile = file("${rootDir}/debug.keystore")
         storePassword = "android"
@@ -58,7 +59,8 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
     }
