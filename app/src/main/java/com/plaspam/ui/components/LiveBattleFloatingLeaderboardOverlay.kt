@@ -377,7 +377,7 @@ fun LiveBattleFloatingLeaderboardOverlay(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (entryB.isLeading) "í ½í±‘ #1" else "#2",
+                            text = if (entryB.isLeading) "ðŸ‘‘ #1" else "#2",
                             color = if (entryB.isLeading) LiveImperialGold else Color.White.copy(alpha = 0.75f),
                             fontWeight = FontWeight.Black,
                             fontSize = 9.sp,

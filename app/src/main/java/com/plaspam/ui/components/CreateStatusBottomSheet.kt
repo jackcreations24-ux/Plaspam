@@ -2354,28 +2354,32 @@ fun CreateStatusBottomSheet(
 
     val triggerPublishStatus = {
         val trimmedContent = content.trim()
+        val activeGift = selectedGiftItem
+        val activeSticker = selectedStickerOverlay
+        val activeMediaUrl = selectedMediaUrl
         val finalContent = if (selectedMode == "PHOTO" || selectedMode == "VIDEO") {
             trimmedContent
         } else {
             trimmedContent.ifBlank {
                 when {
-                    selectedGiftItem != null -> "🎁 Kado Estati: ${selectedGiftItem!!.label} (${selectedGiftItem!!.tierBadge}) #KreyatèVIP"
-                    selectedStickerOverlay != null -> "${selectedStickerOverlay!!.emoji} ${selectedStickerOverlay!!.name} #Plaspam"
+                    activeGift != null -> "🎁 Kado Estati: ${activeGift.label} (${activeGift.tierBadge}) #KreyatèVIP"
+                    activeSticker != null -> "${activeSticker.emoji} ${activeSticker.name} #Plaspam"
                     selectedMode == "VOICE" -> "🎙️ Koute nouvo mesaj vokal mwen pibliye sou Estati #Plaspam!"
                     else -> detectedSmartTagBadge
                 }
             }
         }
 
-        val isVideoMedia = selectedMediaUrl != null && (
+        val lowerMediaUrl = activeMediaUrl?.lowercase().orEmpty()
+        val isVideoMedia = activeMediaUrl != null && (
             selectedMediaType == "VIDEO" ||
-            selectedMediaUrl!!.lowercase().contains("video") ||
-            selectedMediaUrl!!.lowercase().endsWith(".mp4") ||
-            selectedMediaUrl!!.lowercase().endsWith(".mov") ||
-            selectedMediaUrl!!.lowercase().endsWith(".webm") ||
-            selectedMediaUrl!!.lowercase().endsWith(".mkv")
+            lowerMediaUrl.contains("video") ||
+            lowerMediaUrl.endsWith(".mp4") ||
+            lowerMediaUrl.endsWith(".mov") ||
+            lowerMediaUrl.endsWith(".webm") ||
+            lowerMediaUrl.endsWith(".mkv")
         )
-        val finalMediaType = if (selectedMediaUrl != null) {
+        val finalMediaType = if (activeMediaUrl != null) {
             if (isVideoMedia) "VIDEO" else "PHOTO"
         } else {
             selectedMode
@@ -2734,13 +2738,14 @@ fun CreateStatusBottomSheet(
             var dragAccumY by remember { mutableFloatStateOf(0f) }
 
             val isMediaModeActive = selectedMode == "PHOTO" || selectedMode == "VIDEO"
+            val currentMediaUrlLower = selectedMediaUrl?.lowercase().orEmpty()
             val isVideoAttachment = selectedMediaUrl != null && (
                 selectedMediaType == "VIDEO" ||
-                selectedMediaUrl!!.lowercase().contains("video") ||
-                selectedMediaUrl!!.lowercase().endsWith(".mp4") ||
-                selectedMediaUrl!!.lowercase().endsWith(".mov") ||
-                selectedMediaUrl!!.lowercase().endsWith(".webm") ||
-                selectedMediaUrl!!.lowercase().endsWith(".mkv")
+                currentMediaUrlLower.contains("video") ||
+                currentMediaUrlLower.endsWith(".mp4") ||
+                currentMediaUrlLower.endsWith(".mov") ||
+                currentMediaUrlLower.endsWith(".webm") ||
+                currentMediaUrlLower.endsWith(".mkv")
             )
 
             Box(
@@ -2861,10 +2866,11 @@ fun CreateStatusBottomSheet(
                             .background(Color(0xFF0B1120)),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (!selectedMediaUrl.isNullOrBlank()) {
+                        val previewMediaUrl = selectedMediaUrl
+                        if (!previewMediaUrl.isNullOrBlank()) {
                             if (isVideoAttachment) {
                                 SmartVideoThumbnailImage(
-                                    videoUrl = selectedMediaUrl!!,
+                                    videoUrl = previewMediaUrl,
                                     contentDescription = "Preview videyo estati",
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
@@ -2879,7 +2885,7 @@ fun CreateStatusBottomSheet(
                                         .background(Color.Black.copy(alpha = 0.52f))
                                         .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
                                         .clickable {
-                                            activeEditingVideoUri = Uri.parse(selectedMediaUrl!!)
+                                            activeEditingVideoUri = Uri.parse(previewMediaUrl)
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -2892,7 +2898,7 @@ fun CreateStatusBottomSheet(
                                 }
                             } else {
                                 AsyncImage(
-                                    model = selectedMediaUrl!!.substringBefore("#"),
+                                    model = previewMediaUrl.substringBefore("#"),
                                     contentDescription = "Preview imaj estati",
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier
@@ -3253,17 +3259,16 @@ fun CreateStatusBottomSheet(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (selectedGiftItem != null) {
+                                selectedGiftItem?.let { gift ->
                                     ResplendentStatusGiftShowcase(
-                                        gift = selectedGiftItem!!,
+                                        gift = gift,
                                         artworkSize = 68.dp,
                                         onRemove = { selectedGiftItem = null },
                                         modifier = Modifier.testTag("status_canvas_gift_badge")
                                     )
                                 }
 
-                                if (selectedStickerOverlay != null) {
-                                    val sticker = selectedStickerOverlay!!
+                                selectedStickerOverlay?.let { sticker ->
                                     Surface(
                                         shape = RoundedCornerShape(50),
                                         color = Color.Black.copy(alpha = 0.46f),
@@ -3383,16 +3388,15 @@ fun CreateStatusBottomSheet(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (selectedGiftItem != null) {
+                        selectedGiftItem?.let { gift ->
                             ResplendentStatusGiftShowcase(
-                                gift = selectedGiftItem!!,
+                                gift = gift,
                                 artworkSize = 56.dp,
                                 onRemove = { selectedGiftItem = null },
                                 modifier = Modifier.testTag("status_canvas_gift_badge")
                             )
                         }
-                        if (selectedStickerOverlay != null) {
-                            val sticker = selectedStickerOverlay!!
+                        selectedStickerOverlay?.let { sticker ->
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = Color.Black.copy(alpha = 0.46f),
@@ -3647,11 +3651,12 @@ fun CreateStatusBottomSheet(
                             }
                         }
 
-                        if (!selectedMediaUrl.isNullOrBlank()) {
+                        val editableMediaUrl = selectedMediaUrl
+                        if (!editableMediaUrl.isNullOrBlank()) {
                             if (isVideoAttachment) {
                                 // Video Trimmer Button ("Koupe Videyo")
-                                val isSegmentTrimmed = RecordedVideoBundleHelper.hasTrimSegment(selectedMediaUrl!!)
-                                val trimRangeText = RecordedVideoBundleHelper.formatTrimSegmentLabel(selectedMediaUrl!!)
+                                val isSegmentTrimmed = RecordedVideoBundleHelper.hasTrimSegment(editableMediaUrl)
+                                val trimRangeText = RecordedVideoBundleHelper.formatTrimSegmentLabel(editableMediaUrl)
                                 Surface(
                                     shape = RoundedCornerShape(50),
                                     color = Color(0xFFFF1E8A).copy(alpha = 0.14f),
@@ -3659,7 +3664,7 @@ fun CreateStatusBottomSheet(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
                                         .clickable {
-                                            activeEditingVideoUri = Uri.parse(selectedMediaUrl!!)
+                                            activeEditingVideoUri = Uri.parse(editableMediaUrl)
                                         }
                                         .testTag("status_open_video_trimmer_btn")
                                 ) {
@@ -3693,7 +3698,7 @@ fun CreateStatusBottomSheet(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
                                         .clickable {
-                                            activeEditingImageUri = Uri.parse(selectedMediaUrl!!)
+                                            activeEditingImageUri = Uri.parse(editableMediaUrl)
                                         }
                                         .testTag("status_open_image_lab_btn")
                                 ) {

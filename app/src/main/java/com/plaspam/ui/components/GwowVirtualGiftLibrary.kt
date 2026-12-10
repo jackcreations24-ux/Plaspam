@@ -305,16 +305,15 @@ fun GwowVirtualGiftBottomSheet(
         repository.searchGifts(searchQuery, selectedCategory)
     }
 
-    var selectedGift by remember(displayedGifts) {
-        mutableStateOf(displayedGifts.firstOrNull() ?: allGifts.first())
+    var selectedGift by remember(displayedGifts, allGifts) {
+        mutableStateOf(displayedGifts.firstOrNull() ?: allGifts.firstOrNull())
     }
 
     // Configurable coin value modal state
     var editingCoinGift by remember { mutableStateOf<VirtualGiftItem?>(null) }
     var customCoinInput by remember { mutableStateOf("") }
 
-    if (editingCoinGift != null) {
-        val targetGift = editingCoinGift!!
+    editingCoinGift?.let { targetGift ->
         AlertDialog(
             onDismissRequest = { editingCoinGift = null },
             containerColor = Color.White,
@@ -371,7 +370,7 @@ fun GwowVirtualGiftBottomSheet(
                         val parsed = customCoinInput.toIntOrNull()
                         if (parsed != null && parsed > 0) {
                             repository.configureGiftCoinValue(targetGift.id, parsed)
-                            if (selectedGift.id == targetGift.id) {
+                            if (selectedGift?.id == targetGift.id) {
                                 selectedGift = targetGift.copy(coinValue = parsed)
                             }
                         }
@@ -639,8 +638,8 @@ fun GwowVirtualGiftBottomSheet(
                     .height(250.dp)
                     .testTag("virtual_gift_lazy_grid")
             ) {
-                items(displayedGifts, key = { it.id }) { gift ->
-                    val isSelected = selectedGift.id == gift.id
+                items(displayedGifts.distinctBy { it.id }, key = { it.id }) { gift ->
+                    val isSelected = selectedGift?.id == gift.id
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) Color(0xFFF5F3FF) else Color(0xFFF8FAFC),
@@ -786,7 +785,8 @@ fun GwowVirtualGiftBottomSheet(
                     }
                 }
 
-                val totalCoins = selectedGift.coinValue * selectedCombo
+                val activeGift = selectedGift
+                val totalCoins = (activeGift?.coinValue ?: 0) * selectedCombo
                 Box(
                     modifier = Modifier
                         .height(38.dp)
@@ -795,22 +795,28 @@ fun GwowVirtualGiftBottomSheet(
                             elevation = 5.dp,
                             gradient = GwowGlassTokens.GlossyVioletPinkGradient
                         )
-                        .clickable {
-                            repository.recordGiftSent(
-                                gift = selectedGift,
-                                quantity = selectedCombo,
-                                recipientId = recipientId,
-                                recipientName = recipientName,
-                                surface = surface
-                            )
-                            onGiftSent(selectedGift, selectedCombo)
+                        .clickable(enabled = activeGift != null) {
+                            activeGift?.let { giftToSend ->
+                                repository.recordGiftSent(
+                                    gift = giftToSend,
+                                    quantity = selectedCombo,
+                                    recipientId = recipientId,
+                                    recipientName = recipientName,
+                                    surface = surface
+                                )
+                                onGiftSent(giftToSend, selectedCombo)
+                            }
                         }
                         .padding(horizontal = 16.dp)
                         .testTag("virtual_gift_send_confirm_btn"),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "${surface.actionLabel} • ${selectedGift.name} ($totalCoins 💎)",
+                        text = if (activeGift != null) {
+                            "${surface.actionLabel} • ${activeGift.name} ($totalCoins 💎)"
+                        } else {
+                            surface.actionLabel
+                        },
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp,

@@ -173,19 +173,31 @@ class SessionPersistenceManager(context: Context) {
     fun reconcileAndLoadSnapshot(): PersistedSessionSnapshot? {
         val (currentVersionCode, currentUpdateTime) = getCurrentVersionInfo()
 
-        val candidates = mutableListOf<PersistedSessionSnapshot>()
-        readFromSharedPrefs(primarySessionPrefs)?.let { candidates.add(it) }
-        deviceProtectedPrefs?.let { dp -> readFromSharedPrefs(dp)?.let { candidates.add(it) } }
-        readFromFile(snapshotFile)?.let { candidates.add(it) }
-        readFromFile(snapshotBackupFile)?.let { candidates.add(it) }
-        readFromLegacyIdentityPrefs()?.let { candidates.add(it) }
+        val primarySnapshot = readFromSharedPrefs(primarySessionPrefs)
+        val dpSnapshot = deviceProtectedPrefs?.let { readFromSharedPrefs(it) }
+        val fileSnapshot = readFromFile(snapshotFile)
+        val backupSnapshot = readFromFile(snapshotBackupFile)
+        val legacySnapshot = readFromLegacyIdentityPrefs()
+
+        val candidates = listOfNotNull(
+            primarySnapshot,
+            dpSnapshot,
+            fileSnapshot,
+            backupSnapshot,
+            legacySnapshot
+        )
 
         if (candidates.isEmpty()) return null
 
         // If the most recently updated snapshot is an explicit logout, respect it and do not resurrect old sessions
         val mostRecent = candidates.maxByOrNull { it.lastUpdatedEpochMs }
         if (mostRecent != null && mostRecent.explicitlyLoggedOut) {
-            persistToAllStores(mostRecent)
+            val needsSync = primarySnapshot?.explicitlyLoggedOut != true ||
+                (deviceProtectedPrefs != null && dpSnapshot?.explicitlyLoggedOut != true) ||
+                fileSnapshot?.explicitlyLoggedOut != true
+            if (needsSync) {
+                persistToAllStores(mostRecent)
+            }
             return mostRecent
         }
 
@@ -211,8 +223,13 @@ class SessionPersistenceManager(context: Context) {
             bestSnapshot
         }
 
-        // Synchronize healed snapshot across all storage layers immediately
-        persistToAllStores(reconciled)
+        val needsCrossStoreHealing = wasAppUpdated ||
+            primarySnapshot != reconciled ||
+            (deviceProtectedPrefs != null && dpSnapshot != reconciled) ||
+            fileSnapshot != reconciled
+        if (needsCrossStoreHealing) {
+            persistToAllStores(reconciled)
+        }
         return reconciled
     }
 
@@ -345,7 +362,7 @@ class SessionPersistenceManager(context: Context) {
             lastAppVersionCode = currentVersionCode,
             lastPackageUpdateTime = currentUpdateTime
         )
-        legacyIdentityPrefs.edit().remove("active_phone_uid").commit()
+        legacyIdentityPrefs.edit().remove("active_phone_uid").apply()
         persistToAllStores(loggedOutSnapshot)
     }
 
@@ -390,7 +407,7 @@ class SessionPersistenceManager(context: Context) {
             .putLong(KEY_LAST_UPDATED_MS, snapshot.lastUpdatedEpochMs)
             .putLong(KEY_LAST_VERSION_CODE, snapshot.lastAppVersionCode)
             .putLong(KEY_LAST_PKG_UPDATE_TIME, snapshot.lastPackageUpdateTime)
-            .commit()
+            .apply()
     }
 
     private fun readFromSharedPrefs(prefs: SharedPreferences): PersistedSessionSnapshot? = runCatching {
@@ -475,7 +492,7 @@ class SessionPersistenceManager(context: Context) {
         if (normalizedUsername.length >= 3) {
             editor.putString("uname_owner_$normalizedUsername", uid)
         }
-        editor.commit()
+        editor.apply()
     }
 
     private fun readFromLegacyIdentityPrefs(): PersistedSessionSnapshot? = runCatching {

@@ -165,7 +165,7 @@ fun NotificationsScreen(
                     }
                 }
             } else {
-                items(filteredList, key = { it.id }) { item ->
+                items(filteredList.distinctBy { it.id }, key = { it.id }) { item ->
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -91,8 +91,7 @@ fun ProfileStudioBoardScreen(
     var fullScreenEditingPost by remember { mutableStateOf<Post?>(null) }
 
     // Full Screen Edit Post Page
-    if (fullScreenEditingPost != null) {
-        val target = fullScreenEditingPost!!
+    fullScreenEditingPost?.let { target ->
         StudioEditPostScreen(
             post = target,
             currentUser = currentUser,
@@ -591,8 +590,7 @@ fun StudioContentControlSection(
         }
     }
 
-    if (postToDelete != null) {
-        val target = postToDelete!!
+    postToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { postToDelete = null },
             icon = {
@@ -638,8 +636,7 @@ fun StudioContentControlSection(
         )
     }
 
-    if (fallbackEditPost != null) {
-        val editing = fallbackEditPost!!
+    fallbackEditPost?.let { editing ->
         StudioEditPostScreen(
             post = editing,
             currentUser = editing.author,

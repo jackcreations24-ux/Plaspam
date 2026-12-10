@@ -1498,9 +1498,9 @@ fun StatusTikTokFeedScreen(
                                 .heightIn(min = 180.dp)
                                 .testTag("status_detail_banner")
                         ) {
-                            if (hasBannerMedia) {
+                            if (hasBannerMedia && !currentReadingStat.mediaUrl.isNullOrBlank()) {
                                 AsyncImage(
-                                    model = currentReadingStat.mediaUrl!!.substringBefore("#"),
+                                    model = currentReadingStat.mediaUrl.substringBefore("#"),
                                     contentDescription = null,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1606,8 +1606,7 @@ fun StatusTikTokFeedScreen(
         }
 
         // Unified Comments Bottom Sheet Dialog
-        if (showCommentsForStatusId != null) {
-            val currentStatusId = showCommentsForStatusId!!
+        showCommentsForStatusId?.let { currentStatusId ->
             val statusComments = commentsMap[currentStatusId] ?: emptyList()
 
             PostCommentsBottomSheet(

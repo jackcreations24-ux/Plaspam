@@ -158,7 +158,7 @@ fun KnowledgeScreen(
                         }
                     }
                 } else {
-                    items(displayList, key = { it.id }) { post ->
+                    items(displayList.distinctBy { it.id }, key = { it.id }) { post ->
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()

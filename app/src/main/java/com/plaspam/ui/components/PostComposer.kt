@@ -182,9 +182,10 @@ fun detectVideoOrientation(context: Context, videoUriString: String): Boolean {
     if (videoUriString.isBlank()) return false
     val strippedThumb = VideoThumbnailGenerator.stripCustomThumbnailFromMediaUrl(videoUriString)
     val cleanUriStr = strippedThumb.substringBefore("#")
+    var retriever: MediaMetadataRetriever? = null
     return try {
         val uri = Uri.parse(cleanUriStr)
-        val retriever = MediaMetadataRetriever()
+        retriever = MediaMetadataRetriever()
         when {
             cleanUriStr.startsWith("file://") -> {
                 val path = uri.path
@@ -224,7 +225,6 @@ fun detectVideoOrientation(context: Context, videoUriString: String): Boolean {
                 height = frame.height
             }
         }
-        retriever.release()
 
         val effectiveWidth = if ((rotation == 90 || rotation == 270) && width > 0 && height > 0) height else width
         val effectiveHeight = if ((rotation == 90 || rotation == 270) && width > 0 && height > 0) width else height
@@ -243,6 +243,8 @@ fun detectVideoOrientation(context: Context, videoUriString: String): Boolean {
             cleanUriStr.contains("vertical", ignoreCase = true) ||
             cleanUriStr.contains("reel", ignoreCase = true) ||
             cleanUriStr.contains("story", ignoreCase = true)
+    } finally {
+        runCatching { retriever?.release() }
     }
 }
 

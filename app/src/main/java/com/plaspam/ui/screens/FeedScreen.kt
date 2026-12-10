@@ -414,7 +414,7 @@ fun FeedScreen(
                                     contentPadding = PaddingValues(horizontal = 16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    items(knowledgePosts, key = { "carousel_${it.id}" }) { kPost ->
+                                    items(knowledgePosts.distinctBy { it.id }, key = { "carousel_${it.id}" }) { kPost ->
                                         FeaturedKnowledgeCard(
                                             post = kPost,
                                             onClick = {
@@ -452,7 +452,7 @@ fun FeedScreen(
                     }
                 } else {
                     // Posts Stream
-                    items(filteredPosts, key = { it.id }) { post ->
+                    items(filteredPosts.distinctBy { it.id }, key = { it.id }) { post ->
                         val isThisVideoActiveInline = post.type == PostType.VIDEO &&
                             isVideoPlayingInline &&
                             activeVideoPostId == post.id

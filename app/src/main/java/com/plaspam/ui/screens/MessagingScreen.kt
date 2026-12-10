@@ -323,6 +323,7 @@ fun MessagingScreen(
     onPostStatus: (title: String, content: String) -> Unit,
     onPostStatusRich: ((StatusSubmissionPayload) -> Unit)? = null,
     onMarkConversationRead: (String) -> Unit = {},
+    onEnsureConversation: ((User) -> Conversation)? = null,
     commentsMap: Map<String, List<Comment>> = emptyMap(),
     onAddComment: (String, String, String?) -> Unit = { _, _, _ -> },
     onLikeComment: (String, String) -> Unit = { _, _ -> },
@@ -355,23 +356,31 @@ fun MessagingScreen(
         allUnfilteredConversations.filter { it.id !in deletedConversationIds }
     }
 
+    val knownContactUsers = remember(currentUser, gwowContacts.size, allUnfilteredConversations) {
+        (listOf(currentUser) + gwowContacts + allUnfilteredConversations.map { it.participant } + MockChatData.sampleUsers)
+            .distinctBy { it.id }
+    }
+
     val openOrCreateChatForUser: (User) -> Unit = { user ->
         subScreen = MessagingSubScreen.Conversations
-        val matching = allUnfilteredConversations.find { !it.isGroup && it.participant.id == user.id }
+        previewAvatarUser = null
+        val matching = allUnfilteredConversations.find {
+            !it.isGroup && (
+                it.participant.id == user.id ||
+                it.id == "conv_${user.id}" ||
+                (user.name.isNotBlank() && it.participant.name.equals(user.name.trim(), ignoreCase = true))
+            )
+        }
         if (matching != null) {
             deletedConversationIds = com.plaspam.data.local.ChatDraftLocalStore.restoreDeletedConversation(
                 context = context,
                 conversationId = matching.id
             )
+            onEnsureConversation?.invoke(matching.participant)
             onSelectConversation(matching.id)
         } else {
-            val newConvId = "conv_${user.id}"
-            deletedConversationIds = com.plaspam.data.local.ChatDraftLocalStore.restoreDeletedConversation(
-                context = context,
-                conversationId = newConvId
-            )
-            val newConv = Conversation(
-                id = newConvId,
+            val ensuredConv = onEnsureConversation?.invoke(user) ?: Conversation(
+                id = if (user.id.startsWith("conv_")) user.id else "conv_${user.id}",
                 participant = user,
                 lastMessage = "Kòmanse yon konvèsasyon ak ${user.name}",
                 lastTimestamp = System.currentTimeMillis(),
@@ -380,42 +389,34 @@ fun MessagingScreen(
                 isVerified = user.isVerified,
                 formattedTime = "kounye a"
             )
-            createdConversations.add(0, newConv)
-            onSelectConversation(newConvId)
+            deletedConversationIds = com.plaspam.data.local.ChatDraftLocalStore.restoreDeletedConversation(
+                context = context,
+                conversationId = ensuredConv.id
+            )
+            if (createdConversations.none { it.id == ensuredConv.id }) {
+                createdConversations.add(0, ensuredConv)
+            }
+            onSelectConversation(ensuredConv.id)
         }
     }
 
-    val openOrCreateChatForContact: (name: String, phone: String) -> Unit = { name, phone ->
-        subScreen = MessagingSubScreen.Conversations
-        val cleanName = name.replace("👤", "").trim()
-        val cleanDigits = phone.filter { it.isDigit() }
-        val foundUser = gwowContacts.find {
-            it.name.equals(cleanName, ignoreCase = true) ||
-            it.username.equals(cleanName, ignoreCase = true)
-        } ?: allUnfilteredConversations.find {
-            !it.isGroup && (
-                it.participant.name.equals(cleanName, ignoreCase = true) ||
-                it.participant.username.equals(cleanName, ignoreCase = true)
-            )
-        }?.participant ?: run {
-            val phoneContact = MockChatData.samplePhoneContacts.find {
-                it.name.equals(cleanName, ignoreCase = true) ||
-                (cleanDigits.isNotEmpty() && it.phoneNumber.filter { c -> c.isDigit() } == cleanDigits)
+    val openOrCreateChatForContact: (name: String, phone: String, avatarUrl: String?) -> Unit = { name, phone, avatarUrl ->
+        val (resolvedUser, isNewUser) = resolveOrCreateSharedContactUser(
+            name = name,
+            phone = phone,
+            payloadAvatarUrl = avatarUrl,
+            knownUsers = knownContactUsers,
+            phoneContacts = MockChatData.samplePhoneContacts
+        )
+        if (isNewUser && gwowContacts.none { it.id == resolvedUser.id }) {
+            gwowContacts.add(0, resolvedUser)
+        } else {
+            val existingIdx = gwowContacts.indexOfFirst { it.id == resolvedUser.id }
+            if (existingIdx >= 0 && gwowContacts[existingIdx].avatarUrl != resolvedUser.avatarUrl && resolvedUser.avatarUrl.isNotBlank()) {
+                gwowContacts[existingIdx] = resolvedUser
             }
-            val newUserId = "user_${System.currentTimeMillis()}"
-            val defaultAvatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
-            val newUser = User(
-                id = newUserId,
-                name = cleanName,
-                username = cleanName.lowercase().replace(" ", "_").replace("-", "_"),
-                avatarUrl = defaultAvatar,
-                bio = "Manm Plaspam · ${phoneContact?.phoneNumber ?: phone}",
-                isVerified = false
-            )
-            gwowContacts.add(0, newUser)
-            newUser
         }
-        openOrCreateChatForUser(foundUser)
+        openOrCreateChatForUser(resolvedUser)
     }
 
     val forwardMessageToUsers: (List<User>, Message, String, Boolean) -> Unit = { targetUsers, sourceMsg, sourceBgSpec, openSingleTarget ->
@@ -469,8 +470,9 @@ fun MessagingScreen(
                 true
             )
         }
-        if (openSingleTarget && targetUsers.size == 1 && lastTargetConvId != null) {
-            onSelectConversation(lastTargetConvId!!)
+        val targetConvToOpen = lastTargetConvId
+        if (openSingleTarget && targetUsers.size == 1 && targetConvToOpen != null) {
+            onSelectConversation(targetConvToOpen)
         }
     }
 
@@ -484,7 +486,7 @@ fun MessagingScreen(
             conversation = activeConv,
             messages = messages,
             currentUserAvatarUrl = currentUser.avatarUrl,
-            gwowContacts = gwowContacts,
+            gwowContacts = knownContactUsers,
             allConversations = allConversations,
             onForwardMessageToUsers = forwardMessageToUsers,
             onBack = onBackToList,
@@ -894,7 +896,7 @@ fun ConversationListView(
                             )
                         }
 
-                        items(pinnedItems, key = { "pin_${it.id}" }) { conv ->
+                        items(pinnedItems.distinctBy { it.id }, key = { "pin_${it.id}" }) { conv ->
                             ConversationRowItem(
                                 conversation = conv,
                                 onClick = {
@@ -922,7 +924,7 @@ fun ConversationListView(
                             }
                         }
 
-                        items(standardItems, key = { it.id }) { conv ->
+                        items(standardItems.distinctBy { it.id }, key = { it.id }) { conv ->
                             ConversationRowItem(
                                 conversation = conv,
                                 onClick = {
@@ -1542,15 +1544,36 @@ private fun ConversationRowItem(
                     .then(if (onAvatarClick != null) Modifier.clickable(onClick = onAvatarClick) else Modifier)
                     .testTag("conv_avatar_${conversation.id}")
             ) {
-                AsyncImage(
-                    model = conversation.participant.avatarUrl,
-                    contentDescription = "Avatar ${conversation.participant.name}",
-                    contentScale = ContentScale.Crop,
+                Box(
                     modifier = Modifier
                         .size(52.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                )
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val initials = conversation.participant.name
+                        .trim()
+                        .split(" ")
+                        .filter { it.isNotBlank() }
+                        .take(2)
+                        .joinToString("") { it.first().uppercase() }
+                        .ifBlank { "?" }
+                    Text(
+                        text = initials,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (conversation.participant.avatarUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = conversation.participant.avatarUrl,
+                            contentDescription = "Avatar ${conversation.participant.name}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -2326,15 +2349,36 @@ private fun GwowContactRowItem(
                     .then(if (onAvatarClick != null) Modifier.clickable(onClick = onAvatarClick) else Modifier)
                     .testTag("contact_avatar_${user.id}")
             ) {
-                AsyncImage(
-                    model = user.avatarUrl,
-                    contentDescription = user.name,
-                    contentScale = ContentScale.Crop,
+                Box(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                )
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val initials = user.name
+                        .trim()
+                        .split(" ")
+                        .filter { it.isNotBlank() }
+                        .take(2)
+                        .joinToString("") { it.first().uppercase() }
+                        .ifBlank { "?" }
+                    Text(
+                        text = initials,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (user.avatarUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = user.avatarUrl,
+                            contentDescription = user.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(11.dp)
@@ -2751,7 +2795,7 @@ fun ChatDetailView(
     gwowContacts: List<User> = emptyList(),
     allConversations: List<Conversation> = emptyList(),
     onForwardMessageToUsers: ((users: List<User>, message: Message, sourceBgSpec: String, openChatAfterSend: Boolean) -> Unit)? = null,
-    onOpenContactChat: ((name: String, phone: String) -> Unit)? = null,
+    onOpenContactChat: ((name: String, phone: String, avatarUrl: String?) -> Unit)? = null,
     initialLabImageUri: Uri? = null,
     initialPendingAttachment: PendingChatAttachment? = null,
     onTogglePartnerOnline: ((Boolean) -> Unit)? = null,
@@ -3487,19 +3531,42 @@ fun ChatDetailView(
                                 .testTag("chat_header_avatar"),
                             contentAlignment = Alignment.Center
                         ) {
-                            AsyncImage(
-                                model = conversation.participant.avatarUrl,
-                                contentDescription = conversation.participant.name,
-                                contentScale = ContentScale.Crop,
+                            Box(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(CircleShape)
+                                    .background(GwowGlassTokens.BrandVioletGradient)
                                     .border(
                                         width = 2.dp,
                                         brush = GwowGlassTokens.GlossyVioletPinkGradient,
                                         shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val headerInitials = partnerDisplayName
+                                    .trim()
+                                    .split(" ")
+                                    .filter { it.isNotBlank() }
+                                    .take(2)
+                                    .joinToString("") { it.first().uppercase() }
+                                    .ifBlank { "?" }
+                                Text(
+                                    text = headerInitials,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                                if (conversation.participant.avatarUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = conversation.participant.avatarUrl,
+                                        contentDescription = conversation.participant.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
                                     )
-                            )
+                                }
+                            }
                             Box(
                                 modifier = Modifier
                                     .size(11.dp)
@@ -4393,7 +4460,7 @@ fun ChatDetailView(
                         contentPadding = PaddingValues(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(visibleMessages, key = { it.id }) { msg ->
+                        items(visibleMessages.distinctBy { it.id }, key = { it.id }) { msg ->
                             val senderAvatar = if (msg.isOutgoing) {
                                 currentUserAvatarUrl
                             } else {
@@ -4418,6 +4485,7 @@ fun ChatDetailView(
                                     }
                                 },
                                 onOpenContactChat = onOpenContactChat,
+                                knownUsers = (gwowContacts + allConversations.map { it.participant }).distinctBy { it.id },
                                 senderAvatarUrl = senderAvatar,
                                 partnerName = conversation?.participant?.name ?: "Patnè",
                                 bgPreset = activeBgPreset,
@@ -4922,7 +4990,11 @@ fun ChatDetailView(
                                                                 }
                                                                 is PendingChatAttachment.Contact -> {
                                                                     onSendMessage(
-                                                                        "${staged.name}|${staged.phone}",
+                                                                        encodeContactAttachmentPayload(
+                                                                            name = staged.name,
+                                                                            phone = staged.phone,
+                                                                            avatarUrl = staged.avatarUrl
+                                                                        ),
                                                                         "tel:${staged.phone}",
                                                                         "CONTACT",
                                                                         true
@@ -5168,28 +5240,32 @@ fun ChatDetailView(
         }
 
         // Fullscreen Media Gallery Viewer Overlay with unified photo/video support, system message composer dock, and 48.dp reply preview
-        if (viewingMediaUrl != null) {
-            val conversationMediaItems = remember(visibleMessages, viewingMediaUrl, viewingMediaType) {
+        viewingMediaUrl?.let { activeViewingMediaUrl ->
+            val conversationMediaItems = remember(visibleMessages, activeViewingMediaUrl, viewingMediaType) {
                 val itemsFromMessages = visibleMessages
-                    .filter { (it.mediaType == "IMAGE" || it.mediaType == "VIDEO") && !it.mediaUrl.isNullOrBlank() }
-                    .map { msg ->
-                        ConversationMediaGalleryItem(
-                            url = msg.mediaUrl!!,
-                            type = msg.mediaType ?: "IMAGE",
-                            messageId = msg.id
-                        )
+                    .mapNotNull { msg ->
+                        val url = msg.mediaUrl?.takeIf { it.isNotBlank() }
+                        val type = msg.mediaType
+                        if ((type == "IMAGE" || type == "VIDEO") && url != null) {
+                            ConversationMediaGalleryItem(
+                                url = url,
+                                type = type,
+                                messageId = msg.id
+                            )
+                        } else {
+                            null
+                        }
                     }
                     .distinctBy { it.url }
-                val activeUrl = viewingMediaUrl
                 val activeType = viewingMediaType ?: "IMAGE"
-                if (activeUrl != null && itemsFromMessages.none { it.url == activeUrl }) {
-                    itemsFromMessages + ConversationMediaGalleryItem(url = activeUrl, type = activeType)
+                if (itemsFromMessages.none { it.url == activeViewingMediaUrl }) {
+                    itemsFromMessages + ConversationMediaGalleryItem(url = activeViewingMediaUrl, type = activeType)
                 } else {
                     itemsFromMessages
                 }
             }
             FullScreenMediaDialog(
-                mediaUrl = viewingMediaUrl!!,
+                mediaUrl = activeViewingMediaUrl,
                 mediaType = viewingMediaType ?: "IMAGE",
                 conversationImageUrls = conversationMediaItems.map { it.url },
                 conversationMediaItems = conversationMediaItems,
@@ -5234,6 +5310,10 @@ fun ChatDetailView(
                 onOpenCameraFromViewer = {
                     viewingMediaUrl = null
                     triggerCameraCapture()
+                },
+                onOpenContactPicker = {
+                    viewingMediaUrl = null
+                    triggerContactPick()
                 }
             )
         }
@@ -6356,7 +6436,8 @@ fun FullScreenMediaDialog(
     onSendReplyPayload: ((textWithReplyMeta: String, attachmentUrl: String?, attachmentType: String?) -> Unit)? = null,
     onEditMedia: (url: String, type: String) -> Unit = { _, _ -> },
     onDeleteMedia: (url: String, messageId: String) -> Unit = { _, _ -> },
-    onOpenCameraFromViewer: () -> Unit = {}
+    onOpenCameraFromViewer: () -> Unit = {},
+    onOpenContactPicker: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -7109,7 +7190,11 @@ fun FullScreenMediaDialog(
                                                     }
                                                     is PendingChatAttachment.Contact -> {
                                                         dispatchReplyWithMediaPreview(
-                                                            "${staged.name}|${staged.phone}",
+                                                            encodeContactAttachmentPayload(
+                                                                name = staged.name,
+                                                                phone = staged.phone,
+                                                                avatarUrl = staged.avatarUrl
+                                                            ),
                                                             "tel:${staged.phone}",
                                                             "CONTACT"
                                                         )
@@ -7270,10 +7355,14 @@ fun FullScreenMediaDialog(
                     },
                     onShareContact = {
                         attachmentPanelOpen = false
-                        pendingAttachment = PendingChatAttachment.Contact(
-                            name = "Kontak Plaspam",
-                            phone = "+509 3700-0000"
-                        )
+                        if (onOpenContactPicker != null) {
+                            onOpenContactPicker()
+                        } else {
+                            pendingAttachment = PendingChatAttachment.Contact(
+                                name = "Kontak Plaspam",
+                                phone = "+509 3700-0000"
+                            )
+                        }
                     },
                     onPickVideo = {
                         attachmentPanelOpen = false
@@ -7517,9 +7606,144 @@ fun extractSearchableMessageText(message: Message): String {
     }
     val rawClean = cleanBuilder.toString()
     return when (message.mediaType) {
-        "DOCUMENT", "LOCATION", "CONTACT" -> rawClean.replace("|", " ")
+        "CONTACT" -> {
+            val parsedContact = parseContactAttachmentPayload(rawClean, message.mediaUrl)
+            "${parsedContact.name} ${parsedContact.phone}".trim()
+        }
+        "DOCUMENT", "LOCATION" -> rawClean.replace("|", " ")
         else -> rawClean
     }.trim()
+}
+
+data class SharedContactPayload(
+    val name: String,
+    val phone: String,
+    val avatarUrl: String? = null
+)
+
+fun encodeContactAttachmentPayload(
+    name: String,
+    phone: String,
+    avatarUrl: String? = null
+): String {
+    val cleanName = name.replace("|", " ").replace("👤", "").trim().ifBlank { "Kontak" }
+    val cleanPhone = phone.replace("|", " ").replace("📞", "").trim()
+    val cleanAvatar = avatarUrl?.trim()?.takeIf { it.isNotBlank() }
+    return if (cleanAvatar != null) {
+        "$cleanName|$cleanPhone|$cleanAvatar"
+    } else {
+        "$cleanName|$cleanPhone"
+    }
+}
+
+fun parseContactAttachmentPayload(
+    rawText: String,
+    mediaUrl: String? = null
+): SharedContactPayload {
+    val parts = rawText.split("|")
+    val contactName = parts.getOrNull(0)
+        ?.replace("👤", "")
+        ?.trim()
+        ?.ifBlank { "Kontak" }
+        ?: "Kontak"
+    val contactPhone = parts.getOrNull(1)
+        ?.replace("📞", "")
+        ?.trim()
+        ?.ifBlank { mediaUrl?.removePrefix("tel:")?.trim().orEmpty() }
+        ?: (mediaUrl?.removePrefix("tel:")?.trim().orEmpty())
+    val avatarUrl = parts.getOrNull(2)
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+    return SharedContactPayload(
+        name = contactName,
+        phone = contactPhone,
+        avatarUrl = avatarUrl
+    )
+}
+
+fun resolveSharedContactUser(
+    name: String,
+    phone: String,
+    knownUsers: List<User>
+): User? {
+    val cleanName = name.replace("👤", "").trim()
+    val normalizedNameKey = cleanName.lowercase().replace(" ", "").replace(".", "").replace("_", "")
+    val cleanDigits = phone.filter { it.isDigit() }
+
+    return knownUsers.find { user ->
+        user.name.equals(cleanName, ignoreCase = true) ||
+            user.username.equals(cleanName.removePrefix("@"), ignoreCase = true) ||
+            (normalizedNameKey.isNotEmpty() &&
+                user.username.lowercase().replace(".", "").replace("_", "") == normalizedNameKey) ||
+            (cleanDigits.length >= 7 && (
+                user.bio.filter { it.isDigit() }.endsWith(cleanDigits) ||
+                    ("509" + (30000000 + (kotlin.math.abs(user.id.hashCode()) % 10000000))) == cleanDigits
+                ))
+    }
+}
+
+fun resolveSharedContactAvatarUrl(
+    name: String,
+    phone: String,
+    payloadAvatarUrl: String?,
+    knownUsers: List<User>
+): String? {
+    val matchedProfile = resolveSharedContactUser(name = name, phone = phone, knownUsers = knownUsers)
+    return matchedProfile?.avatarUrl?.trim()?.takeIf { it.isNotBlank() }
+        ?: payloadAvatarUrl?.trim()?.takeIf { it.isNotBlank() }
+}
+
+fun resolveOrCreateSharedContactUser(
+    name: String,
+    phone: String,
+    payloadAvatarUrl: String? = null,
+    knownUsers: List<User> = emptyList(),
+    phoneContacts: List<MockChatData.PhoneContact> = MockChatData.samplePhoneContacts
+): Pair<User, Boolean> {
+    val cleanName = name.replace("👤", "").trim().ifBlank { "Kontak" }
+    val cleanPhone = phone.replace("📞", "").trim()
+    val cleanDigits = cleanPhone.filter { it.isDigit() }
+    val resolvedAvatar = resolveSharedContactAvatarUrl(
+        name = cleanName,
+        phone = cleanPhone,
+        payloadAvatarUrl = payloadAvatarUrl,
+        knownUsers = knownUsers
+    )
+
+    val existing = resolveSharedContactUser(
+        name = cleanName,
+        phone = cleanPhone,
+        knownUsers = knownUsers
+    )
+    if (existing != null) {
+        val enriched = if (existing.avatarUrl.isBlank() && !resolvedAvatar.isNullOrBlank()) {
+            existing.copy(avatarUrl = resolvedAvatar)
+        } else {
+            existing
+        }
+        return enriched to false
+    }
+
+    val phoneContact = phoneContacts.find {
+        it.name.equals(cleanName, ignoreCase = true) ||
+            (cleanDigits.isNotEmpty() && it.phoneNumber.filter { c -> c.isDigit() } == cleanDigits)
+    }
+    val slug = cleanName.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+    val deterministicId = if (cleanDigits.isNotEmpty()) {
+        "contact_$cleanDigits"
+    } else {
+        "contact_${slug.ifBlank { kotlin.math.abs(cleanName.hashCode()).toString() }}"
+    }
+    val effectivePhone = phoneContact?.phoneNumber ?: cleanPhone
+    val newUser = User(
+        id = deterministicId,
+        name = cleanName,
+        username = slug.ifBlank { deterministicId },
+        avatarUrl = resolvedAvatar.orEmpty(),
+        bio = if (effectivePhone.isNotBlank()) "Manm Plaspam · $effectivePhone" else "Manm Plaspam",
+        isVerified = false
+    )
+    return newUser to true
 }
 
 fun buildSearchHighlightedAnnotatedString(
@@ -8442,7 +8666,8 @@ fun MessageBubble(
     message: Message,
     onRetry: () -> Unit,
     onOpenMedia: (String, String) -> Unit,
-    onOpenContactChat: ((name: String, phone: String) -> Unit)? = null,
+    onOpenContactChat: ((name: String, phone: String, avatarUrl: String?) -> Unit)? = null,
+    knownUsers: List<User> = emptyList(),
     senderAvatarUrl: String = "",
     partnerName: String = "Patnè",
     bgPreset: ChatBackgroundPreset = ChatBackgroundPresets.first(),
@@ -8800,7 +9025,13 @@ fun MessageBubble(
                                 .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
                                 .background(Color(0xFF070B14))
                                 .combinedClickable(
-                                    onClick = { onOpenMedia(message.mediaUrl!!, message.mediaType!!) },
+                                    onClick = {
+                                        val safeUrl = message.mediaUrl
+                                        val safeType = message.mediaType
+                                        if (!safeUrl.isNullOrBlank() && !safeType.isNullOrBlank()) {
+                                            onOpenMedia(safeUrl, safeType)
+                                        }
+                                    },
                                     onLongClick = { onLongPressMessage?.invoke() }
                                 )
                                 .testTag("chat_media_bubble_${message.id}"),
@@ -8839,7 +9070,13 @@ fun MessageBubble(
                                 .heightIn(min = 120.dp, max = 350.dp)
                                 .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
                                 .combinedClickable(
-                                    onClick = { onOpenMedia(message.mediaUrl!!, message.mediaType!!) },
+                                    onClick = {
+                                        val safeUrl = message.mediaUrl
+                                        val safeType = message.mediaType ?: "IMAGE"
+                                        if (!safeUrl.isNullOrBlank()) {
+                                            onOpenMedia(safeUrl, safeType)
+                                        }
+                                    },
                                     onLongClick = { onLongPressMessage?.invoke() }
                                 )
                                 .testTag("chat_media_bubble_${message.id}")
@@ -8946,7 +9183,13 @@ fun MessageBubble(
                         )
                         .border(1.2.dp, bubbleBorderBrush, bubbleShape)
                         .combinedClickable(
-                            onClick = { onOpenMedia(message.mediaUrl!!, message.mediaType!!) },
+                            onClick = {
+                                val safeUrl = message.mediaUrl
+                                val safeType = message.mediaType ?: "IMAGE"
+                                if (!safeUrl.isNullOrBlank()) {
+                                    onOpenMedia(safeUrl, safeType)
+                                }
+                            },
                             onLongClick = { onLongPressMessage?.invoke() }
                         )
                         .testTag("chat_media_bubble_${message.id}"),
@@ -9670,44 +9913,85 @@ fun MessageBubble(
                         }
                     }
                 } else if (message.mediaType == "CONTACT") {
-                    val parts = remember(message.text) { message.text.split("|") }
-                    val contactName = parts.getOrNull(0)?.ifBlank { "Kontak" } ?: "Kontak"
-                    val contactPhone = parts.getOrNull(1) ?: (message.mediaUrl?.removePrefix("tel:") ?: "")
+                    val contactPayload = remember(message.text, message.mediaUrl) {
+                        parseContactAttachmentPayload(message.text, message.mediaUrl)
+                    }
+                    val contactName = contactPayload.name
+                    val contactPhone = contactPayload.phone
+                    val resolvedAvatarUrl = remember(contactPayload, knownUsers) {
+                        resolveSharedContactAvatarUrl(
+                            name = contactName,
+                            phone = contactPhone,
+                            payloadAvatarUrl = contactPayload.avatarUrl,
+                            knownUsers = knownUsers
+                        )
+                    }
+
+                    val openContactConversation: () -> Unit = {
+                        if (isSelectionMode) {
+                            onClickMessage?.invoke()
+                        } else if (onOpenContactChat != null) {
+                            onOpenContactChat(contactName, contactPhone, resolvedAvatarUrl)
+                        } else {
+                            try {
+                                val smsIntent = android.content.Intent(
+                                    android.content.Intent.ACTION_SENDTO,
+                                    Uri.parse("smsto:$contactPhone")
+                                )
+                                context.startActivity(smsIntent)
+                            } catch (_: Exception) {
+                                Toast.makeText(context, "Voye mesaj bay $contactName", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
 
                     Column(
                         modifier = Modifier
                             .wrapContentSize()
-                            .widthIn(min = 210.dp, max = 280.dp)
+                            .widthIn(min = 230.dp, max = 285.dp)
                             .padding(8.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    onOpenContactChat?.invoke(contactName, contactPhone)
-                                }
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable(onClick = openContactConversation)
+                                .testTag("contact_card_header_${message.id}")
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(42.dp)
+                                    .clip(CircleShape)
                                     .background(
                                         if (isOut) Color.White.copy(alpha = 0.24f) else bgPreset.accentColor.copy(alpha = 0.16f),
                                         CircleShape
                                     )
                                     .border(
-                                        width = 0.8.dp,
-                                        color = if (isOut) Color.White.copy(alpha = 0.45f) else bgPreset.accentColor.copy(alpha = 0.30f),
+                                        width = 1.dp,
+                                        color = if (isOut) Color.White.copy(alpha = 0.50f) else bgPreset.accentColor.copy(alpha = 0.35f),
                                         shape = CircleShape
-                                    ),
+                                    )
+                                    .testTag("contact_avatar_container_${message.id}"),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Person,
-                                    contentDescription = "Kontak",
+                                    contentDescription = "Kontak $contactName",
                                     tint = if (isOut) Color.White else bgPreset.accentColor,
                                     modifier = Modifier.size(22.dp)
                                 )
+                                if (!resolvedAvatarUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = resolvedAvatarUrl,
+                                        contentDescription = "Avatar $contactName",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .testTag("contact_avatar_image_${message.id}")
+                                    )
+                                }
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -9727,7 +10011,9 @@ fun MessageBubble(
                                         searchQuery
                                     ),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                    color = timeColor
+                                    color = timeColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -9751,31 +10037,43 @@ fun MessageBubble(
                                         0.8.dp,
                                         if (isOut) Color.White.copy(alpha = 0.35f) else bgPreset.accentColor.copy(alpha = 0.26f)
                                     ),
-                                    modifier = Modifier.clickable {
-                                        try {
-                                            val dialIntent = android.content.Intent(android.content.Intent.ACTION_DIAL, Uri.parse("tel:$contactPhone"))
-                                            context.startActivity(dialIntent)
-                                        } catch (_: Exception) {
-                                            Toast.makeText(context, "Rele $contactPhone", Toast.LENGTH_SHORT).show()
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            if (isSelectionMode) {
+                                                onClickMessage?.invoke()
+                                            } else {
+                                                try {
+                                                    val dialIntent = android.content.Intent(
+                                                        android.content.Intent.ACTION_DIAL,
+                                                        Uri.parse("tel:$contactPhone")
+                                                    )
+                                                    context.startActivity(dialIntent)
+                                                } catch (_: Exception) {
+                                                    Toast.makeText(context, "Rele $contactPhone", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
                                         }
-                                    }
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Call,
                                             contentDescription = "Rele",
                                             tint = if (isOut) Color.White else bgPreset.accentColor,
-                                            modifier = Modifier.size(13.dp)
+                                            modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = "Rele",
+                                            maxLines = 1,
+                                            softWrap = false,
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp
+                                                fontSize = 11.5.sp
                                             ),
                                             color = if (isOut) Color.White else bgPreset.accentColor
                                         )
@@ -9784,42 +10082,35 @@ fun MessageBubble(
 
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (isOut) Color.White.copy(alpha = 0.26f) else bgPreset.accentColor.copy(alpha = 0.18f),
+                                    color = if (isOut) Color.White.copy(alpha = 0.28f) else bgPreset.accentColor.copy(alpha = 0.20f),
                                     border = BorderStroke(
                                         0.8.dp,
-                                        if (isOut) Color.White.copy(alpha = 0.40f) else bgPreset.accentColor.copy(alpha = 0.30f)
+                                        if (isOut) Color.White.copy(alpha = 0.45f) else bgPreset.accentColor.copy(alpha = 0.34f)
                                     ),
                                     modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .clip(RoundedCornerShape(12.dp))
                                         .testTag("contact_message_button_${message.id}")
-                                        .clickable {
-                                            if (onOpenContactChat != null) {
-                                                onOpenContactChat(contactName, contactPhone)
-                                            } else {
-                                                try {
-                                                    val smsIntent = android.content.Intent(android.content.Intent.ACTION_SENDTO, Uri.parse("smsto:$contactPhone"))
-                                                    context.startActivity(smsIntent)
-                                                } catch (_: Exception) {
-                                                    Toast.makeText(context, "Voye mesaj bay $contactName", Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                        }
+                                        .clickable(onClick = openContactConversation)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.Chat,
                                             contentDescription = "Mesaj",
                                             tint = if (isOut) Color.White else bgPreset.accentColor,
-                                            modifier = Modifier.size(13.dp)
+                                            modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = "Mesaj",
+                                            maxLines = 1,
+                                            softWrap = false,
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp
+                                                fontSize = 11.5.sp
                                             ),
                                             color = if (isOut) Color.White else bgPreset.accentColor
                                         )

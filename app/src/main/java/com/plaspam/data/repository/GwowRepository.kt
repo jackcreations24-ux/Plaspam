@@ -62,6 +62,10 @@ class GwowRepository(private val context: Context) {
 
     private val dao: GwowDao = db.gwowDao()
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val idSequence = java.util.concurrent.atomic.AtomicLong(0L)
+
+    private fun uniqueId(prefix: String): String =
+        "${prefix}_${System.currentTimeMillis()}_${idSequence.incrementAndGet()}"
 
     fun close() {
         runCatching {
@@ -211,7 +215,7 @@ class GwowRepository(private val context: Context) {
         stickerId: String? = null,
         voiceDurationSeconds: Int = 0
     ) {
-        val statId = "stat_${System.currentTimeMillis()}"
+        val statId = uniqueId("stat")
         var persistedMediaUrl = mediaUrl
         if (!mediaUrl.isNullOrBlank() && !mediaUrl.startsWith("BG_PRESET_")) {
             val cleanMediaUrl = com.plaspam.ui.components.VideoThumbnailGenerator.stripCustomThumbnailFromMediaUrl(mediaUrl)
@@ -1433,7 +1437,7 @@ class GwowRepository(private val context: Context) {
             // Trigger notification
             dao.insertNotification(
                 NotificationEntity(
-                    id = "notif_like_${System.currentTimeMillis()}",
+                    id = uniqueId("notif_like"),
                     title = "Nouvo Like",
                     message = "Ou renmen kontni sa a sou Gwow.",
                     type = NotificationType.LIKE.name,
@@ -1512,7 +1516,7 @@ class GwowRepository(private val context: Context) {
         // Add real notification
         dao.insertNotification(
             NotificationEntity(
-                id = "notif_pur_${System.currentTimeMillis()}",
+                id = uniqueId("notif_pur"),
                 title = "Kontni Konesans Debloke!",
                 message = "Ou debloke avèk siksè '${post.title}'. Watermark ou se: $watermark.",
                 type = NotificationType.PURCHASE.name,
@@ -1528,7 +1532,7 @@ class GwowRepository(private val context: Context) {
         if (text.isBlank()) return
         val currentList = _commentsFlow.value[postId] ?: emptyList()
         val newComment = Comment(
-            id = "c_${System.currentTimeMillis()}",
+            id = uniqueId("c"),
             postId = postId,
             author = currentUser.value,
             text = text.trim(),
@@ -1560,7 +1564,7 @@ class GwowRepository(private val context: Context) {
             )
             dao.insertNotification(
                 NotificationEntity(
-                    id = "notif_comment_${System.currentTimeMillis()}",
+                    id = uniqueId("notif_comment"),
                     title = "Nouvo Kòmantè sou Kontni",
                     message = "Nouvo kòmantè sou piblikasyon w lan: \"${text.take(30)}\"",
                     type = NotificationType.COMMENT.name,
@@ -1665,7 +1669,7 @@ class GwowRepository(private val context: Context) {
         tags: List<String>,
         mediaUrl: String = ""
     ) {
-        val id = "p_know_${System.currentTimeMillis()}"
+        val id = uniqueId("p_know")
         val knowledge = KnowledgeContent(
             id = id,
             title = title,
@@ -1729,9 +1733,10 @@ class GwowRepository(private val context: Context) {
 
         var metadataDurationMs = 0L
         if (cleanUriStr.isNotBlank()) {
+            var retriever: android.media.MediaMetadataRetriever? = null
             try {
                 val uri = android.net.Uri.parse(cleanUriStr)
-                val retriever = android.media.MediaMetadataRetriever()
+                retriever = android.media.MediaMetadataRetriever()
                 when {
                     cleanUriStr.startsWith("file://") -> {
                         val path = uri.path
@@ -1752,8 +1757,9 @@ class GwowRepository(private val context: Context) {
                     }
                 }
                 metadataDurationMs = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-                retriever.release()
             } catch (_: Exception) {
+            } finally {
+                runCatching { retriever?.release() }
             }
         }
 
@@ -1782,7 +1788,7 @@ class GwowRepository(private val context: Context) {
         priceUsd: Double = 0.0,
         customThumbnailUrl: String = ""
     ): String {
-        val id = "p_gen_${System.currentTimeMillis()}"
+        val id = uniqueId("p_gen")
         val embeddedCustomThumb = customThumbnailUrl.ifBlank {
             com.plaspam.ui.components.VideoThumbnailGenerator.parseCustomThumbnailFromMediaUrl(mediaUrl)
         }
@@ -1911,7 +1917,7 @@ class GwowRepository(private val context: Context) {
         mediaType: String? = null,
         isOutgoing: Boolean = true
     ) {
-        val msgId = "msg_${System.currentTimeMillis()}"
+        val msgId = uniqueId("msg")
         val initialMsg = MessageEntity(
             id = msgId,
             conversationId = conversationId,
@@ -2054,6 +2060,50 @@ class GwowRepository(private val context: Context) {
         }
     }
 
+    fun ensureDirectConversation(user: User, initialLastMessage: String = ""): Conversation {
+        val currentList = com.plaspam.data.mock.MockChatData.getEffectiveConversations(_conversationsFlow.value)
+        val cleanName = user.name.trim()
+        val existing = currentList.find { conv ->
+            !conv.isGroup && (
+                conv.participant.id == user.id ||
+                conv.id == "conv_${user.id}" ||
+                (cleanName.isNotBlank() && conv.participant.name.equals(cleanName, ignoreCase = true))
+            )
+        }
+        if (existing != null) {
+            val updatedParticipant = if (user.avatarUrl.isNotBlank() && existing.participant.avatarUrl.isBlank()) {
+                existing.participant.copy(avatarUrl = user.avatarUrl)
+            } else {
+                existing.participant
+            }
+            val resolved = if (updatedParticipant != existing.participant) {
+                existing.copy(participant = updatedParticipant)
+            } else {
+                existing
+            }
+            if (resolved != existing || _conversationsFlow.value.none { it.id == resolved.id }) {
+                val baseList = _conversationsFlow.value.ifEmpty { currentList }
+                _conversationsFlow.value = listOf(resolved) + baseList.filterNot { it.id == resolved.id }
+            }
+            return resolved
+        }
+
+        val newConvId = if (user.id.startsWith("conv_")) user.id else "conv_${user.id}"
+        val newConv = Conversation(
+            id = newConvId,
+            participant = user,
+            lastMessage = initialLastMessage.ifBlank { "Kòmanse yon konvèsasyon ak ${user.name}" },
+            lastTimestamp = System.currentTimeMillis(),
+            unreadCount = 0,
+            isOnline = true,
+            isVerified = user.isVerified,
+            formattedTime = "kounye a"
+        )
+        val baseList = _conversationsFlow.value.ifEmpty { currentList }
+        _conversationsFlow.value = listOf(newConv) + baseList.filterNot { it.id == newConv.id }
+        return newConv
+    }
+
     private fun updateConversationLastMessage(
         conversationId: String,
         lastMessage: String,
@@ -2123,7 +2173,7 @@ class GwowRepository(private val context: Context) {
     suspend fun notifyPayoutProcessed(methodDetails: String) {
         dao.insertNotification(
             NotificationEntity(
-                id = "notif_payout_${System.currentTimeMillis()}",
+                id = uniqueId("notif_payout"),
                 title = "Vèsman Pwosese Ak Siksè",
                 message = "Demann vèsman lajan w lan nan $methodDetails trete ak siksè. Lajan an nan wout!",
                 type = NotificationType.PURCHASE.name,
@@ -2839,7 +2889,7 @@ class GwowRepository(private val context: Context) {
             appendLiveChatMessage(
                 roomId = roomId,
                 message = LiveChatMessage(
-                    id = "lmsg_join_${System.currentTimeMillis()}",
+                    id = uniqueId("lmsg_join"),
                     roomId = roomId,
                     sender = user,
                     text = "antre nan sal an dirèk la 👋",
@@ -2894,7 +2944,7 @@ class GwowRepository(private val context: Context) {
         val userSupporter = supporters.find { it.user.id == user.id }
 
         val message = LiveChatMessage(
-            id = "lmsg_${System.currentTimeMillis()}",
+            id = uniqueId("lmsg"),
             roomId = roomId,
             sender = user,
             text = trimmed,
@@ -3101,7 +3151,7 @@ class GwowRepository(private val context: Context) {
             appendLiveChatMessage(
                 roomId = roomId,
                 message = LiveChatMessage(
-                    id = "lmsg_gift_${System.currentTimeMillis()}",
+                    id = uniqueId("lmsg_gift"),
                     roomId = roomId,
                     sender = sender,
                     text = "voye ${gift.name} x$safeCombo",
@@ -3116,7 +3166,7 @@ class GwowRepository(private val context: Context) {
             )
 
             return LiveCoinTransactionResult.Success(
-                transactionId = "tx_${System.currentTimeMillis()}",
+                transactionId = uniqueId("tx"),
                 newCoinBalance = newBalance,
                 gift = gift,
                 comboCount = safeCombo
@@ -3148,7 +3198,7 @@ class GwowRepository(private val context: Context) {
             currentInvites.add(
                 0,
                 LiveGuestInvitation(
-                    id = "inv_${targetUser.id}_${System.currentTimeMillis()}",
+                    id = uniqueId("inv_${targetUser.id}"),
                     roomId = roomId,
                     targetUser = targetUser,
                     invitedByHost = true,
@@ -3168,7 +3218,7 @@ class GwowRepository(private val context: Context) {
             currentInvites.add(
                 0,
                 LiveGuestInvitation(
-                    id = "inv_req_${me.id}_${System.currentTimeMillis()}",
+                    id = uniqueId("inv_req_${me.id}"),
                     roomId = roomId,
                     targetUser = me,
                     invitedByHost = false,
@@ -3181,7 +3231,7 @@ class GwowRepository(private val context: Context) {
             appendLiveChatMessage(
                 roomId = roomId,
                 message = LiveChatMessage(
-                    id = "lmsg_req_${System.currentTimeMillis()}",
+                    id = uniqueId("lmsg_req"),
                     roomId = roomId,
                     sender = me,
                     text = "mande pou monte an dirèk kòm ko-animateur 🎙️",
@@ -3226,7 +3276,7 @@ class GwowRepository(private val context: Context) {
                 appendLiveChatMessage(
                     roomId = roomId,
                     message = LiveChatMessage(
-                        id = "lmsg_guest_join_${System.currentTimeMillis()}",
+                        id = uniqueId("lmsg_guest_join"),
                         roomId = roomId,
                         sender = invite.targetUser,
                         text = "konekte sou sèn Multi-Guest Live la 🎥",
@@ -3348,7 +3398,7 @@ class GwowRepository(private val context: Context) {
         appendLiveChatMessage(
             roomId = roomId,
             message = LiveChatMessage(
-                id = "lmsg_pk_${System.currentTimeMillis()}",
+                id = uniqueId("lmsg_pk"),
                 roomId = roomId,
                 sender = opponent,
                 text = "PK BATTLE kòmanse kont @${opponent.username}! Voye kado pou sipòte kreyatè ou a ⚡🔥",
@@ -3451,7 +3501,7 @@ class GwowRepository(private val context: Context) {
         appendLiveChatMessage(
             roomId = roomId,
             message = LiveChatMessage(
-                id = "lmsg_cohost_pk_${System.currentTimeMillis()}",
+                id = uniqueId("lmsg_cohost_pk"),
                 roomId = roomId,
                 sender = organizer,
                 text = "⚡ BATTLE CO-HOST: @${contenderA.username} VS @${contenderB.username} | Òganizatè: @${organizer.username} | Jij (${judgeList.size}/3): $judgesNames 🔥",
@@ -3500,7 +3550,7 @@ class GwowRepository(private val context: Context) {
             appendLiveChatMessage(
                 roomId = roomId,
                 message = LiveChatMessage(
-                    id = "lmsg_judge_vote_${System.currentTimeMillis()}",
+                    id = uniqueId("lmsg_judge_vote"),
                     roomId = roomId,
                     sender = judgeUser,
                     text = "⚖️ Jij @${judgeUser.username} bay nòt: @${current.contenderA?.username ?: "A"} ($clampedA/10) vs @${current.contenderB?.username ?: "B"} ($clampedB/10)!",
@@ -3577,7 +3627,7 @@ class GwowRepository(private val context: Context) {
     suspend fun reportLiveRoomOrUser(roomId: String, targetUserId: String?, reason: String) {
         dao.insertNotification(
             NotificationEntity(
-                id = "notif_rep_${System.currentTimeMillis()}",
+                id = uniqueId("notif_rep"),
                 title = "Rapò Moderasyon Anrejistre",
                 message = "Ekip sekirite Gwow Live resevwa rapò ou a ($reason).",
                 type = NotificationType.MESSAGE.name,

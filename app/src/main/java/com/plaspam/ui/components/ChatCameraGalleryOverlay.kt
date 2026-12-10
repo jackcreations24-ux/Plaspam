@@ -1921,9 +1921,9 @@ internal fun finalizeRecordedChatVideoUriSync(
 
     // 1. If CameraX hardware recorder wrote a valid MP4 file with a playable video track, move/copy it to finalFile
     val hasValidHwMp4 = hasPlayableVideoTrack(cameraXFile)
-    if (hasValidHwMp4) {
+    if (hasValidHwMp4 && cameraXFile != null) {
         try {
-            cameraXFile!!.copyTo(finalFile, overwrite = true)
+            cameraXFile.copyTo(finalFile, overwrite = true)
         } catch (_: Exception) {}
     }
     try {
@@ -1933,16 +1933,19 @@ internal fun finalizeRecordedChatVideoUriSync(
     // 2. Save the high-resolution captured frames (`_frame_0.jpg` .. `_frame_N.jpg`) and primary poster (`_frame.jpg`)
     val validFrames = recordedFrames.filter { !it.isRecycled && it.width > 16 && it.height > 16 }.toMutableList()
     if (hasValidHwMp4 && finalFile.exists() && finalFile.length() > 2048L) {
+        var retriever: MediaMetadataRetriever? = null
         try {
-            val retriever = MediaMetadataRetriever()
+            retriever = MediaMetadataRetriever()
             retriever.setDataSource(finalFile.absolutePath)
             val extracted = retriever.getFrameAtTime(100_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 ?: retriever.frameAtTime
-            retriever.release()
             if (extracted != null && extracted.width > 32 && extracted.height > 32) {
                 validFrames.add(0, extracted)
             }
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        } finally {
+            runCatching { retriever?.release() }
+        }
     }
     if (validFrames.isEmpty() && viewfinderBitmap != null && !viewfinderBitmap.isRecycled && viewfinderBitmap.width > 16) {
         validFrames.add(viewfinderBitmap)

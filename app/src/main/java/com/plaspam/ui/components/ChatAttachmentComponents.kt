@@ -44,6 +44,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
@@ -98,6 +99,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -108,6 +110,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import coil.compose.AsyncImage
 import com.plaspam.data.mock.MockChatData
 import com.plaspam.ui.theme.GwowGlassTokens
 import com.plaspam.ui.theme.gwow3DFrostedWhitePill
@@ -162,8 +165,9 @@ fun getDocumentMetadata(context: Context, uri: Uri): DocumentInfo {
         }
     } catch (_: Exception) {}
 
-    if (name == "Dokiman" && uri.lastPathSegment != null) {
-        name = uri.lastPathSegment!!.substringAfterLast('/')
+    val lastSegment = uri.lastPathSegment
+    if (name == "Dokiman" && !lastSegment.isNullOrBlank()) {
+        name = lastSegment.substringAfterLast('/').ifBlank { "Dokiman" }
     }
     return DocumentInfo(name, size, mime)
 }
@@ -242,7 +246,8 @@ fun fetchDeviceLocation(
                 if (locationManager.isProviderEnabled(provider)) {
                     val loc = locationManager.getLastKnownLocation(provider)
                     if (loc != null) {
-                        if (bestLocation == null || loc.accuracy < bestLocation!!.accuracy) {
+                        val currentBest = bestLocation
+                        if (currentBest == null || loc.accuracy < currentBest.accuracy) {
                             bestLocation = loc
                         }
                     }
@@ -1296,36 +1301,57 @@ fun WhatsAppContactBubbleCard(
     contactText: String,
     isOut: Boolean,
     isDark: Boolean,
-    onDialPhone: (String) -> Unit
+    onDialPhone: (String) -> Unit,
+    onMessageContact: ((name: String, phone: String, avatarUrl: String?) -> Unit)? = null
 ) {
-    // Format: "Name|Phone"
+    // Format: "Name|Phone" or "Name|Phone|avatarUrl"
     val parts = contactText.split("|")
     val contactName = if (parts.isNotEmpty() && parts[0].isNotBlank()) parts[0].replace("👤", "").trim() else "Kontak"
     val contactPhone = if (parts.size > 1 && parts[1].isNotBlank()) parts[1].replace("📞", "").trim() else "+509 37 00 0000"
+    val avatarUrl = parts.getOrNull(2)?.trim()?.takeIf { it.isNotBlank() }
 
     Column(
         modifier = Modifier
-            .widthIn(min = 200.dp, max = 280.dp)
+            .widthIn(min = 210.dp, max = 280.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(if (isOut) Color.White.copy(alpha = 0.12f) else if (isDark) Color(0xFF1E293B) else Color(0xFFF1F5F9))
             .padding(10.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onMessageContact != null) {
+                        Modifier.clickable { onMessageContact(contactName, contactPhone, avatarUrl) }
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Box(
                 modifier = Modifier
                     .size(42.dp)
+                    .clip(CircleShape)
                     .background(Color(0xFF0288D1), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Person,
-                    contentDescription = null,
+                    contentDescription = contactName,
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
                 )
+                if (!avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = avatarUrl,
+                        contentDescription = "Avatar $contactName",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1348,7 +1374,7 @@ fun WhatsAppContactBubbleCard(
         HorizontalDivider(color = if (isOut) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.08f))
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Actions: Rele / Voye Mesaj
+        // Actions: Rele / Mesaj
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -1359,7 +1385,7 @@ fun WhatsAppContactBubbleCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Call,
-                    contentDescription = null,
+                    contentDescription = "Rele",
                     tint = Color(0xFF0288D1),
                     modifier = Modifier.size(15.dp)
                 )
@@ -1371,6 +1397,27 @@ fun WhatsAppContactBubbleCard(
                         fontWeight = FontWeight.Bold
                     )
                 )
+            }
+            if (onMessageContact != null) {
+                TextButton(
+                    onClick = { onMessageContact(contactName, contactPhone, avatarUrl) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                        contentDescription = "Mesaj",
+                        tint = Color(0xFF0288D1),
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Mesaj",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = Color(0xFF0288D1),
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
             }
         }
     }

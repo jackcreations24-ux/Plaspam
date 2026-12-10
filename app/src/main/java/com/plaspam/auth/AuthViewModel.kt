@@ -140,12 +140,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private var countdownJob: Job? = null
     private var usernameCheckJob: Job? = null
     private var identityObserverJob: Job? = null
+    private var evaluateSessionJob: Job? = null
+    private var evaluatingUid: String? = null
+    private var cachedInitialSnapshot: PersistedSessionSnapshot? = null
 
     private val _uiState: MutableStateFlow<AuthUiState> = MutableStateFlow(buildInitialAuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
     private fun buildInitialAuthUiState(): AuthUiState {
         val persisted = sessionPersistenceManager.reconcileAndLoadSnapshot()
+            .also { cachedInitialSnapshot = it }
         val firebaseUser = auth?.currentUser
 
         if (persisted != null && !persisted.explicitlyLoggedOut) {
@@ -230,7 +234,9 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         checkBiometricAvailability()
-        val restoredBeforeAuthListener = restoreDirectPhoneSessionIfPresent()
+        val restoredBeforeAuthListener = restoreDirectPhoneSessionIfPresent(
+            preloadedSnapshot = cachedInitialSnapshot
+        )
         auth?.addAuthStateListener(authStateListener)
         val initialUser = auth?.currentUser
         if (initialUser != null) {
@@ -238,10 +244,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         } else if (!restoredBeforeAuthListener && _uiState.value.step == AuthStep.LOADING) {
             _uiState.value = _uiState.value.copy(step = AuthStep.WELCOME, isLoading = false)
         }
+        cachedInitialSnapshot = null
     }
 
-    private fun restoreDirectPhoneSessionIfPresent(): Boolean {
-        val snapshot = sessionPersistenceManager.reconcileAndLoadSnapshot()
+    private fun restoreDirectPhoneSessionIfPresent(
+        preloadedSnapshot: PersistedSessionSnapshot? = null
+    ): Boolean {
+        val snapshot = preloadedSnapshot ?: sessionPersistenceManager.reconcileAndLoadSnapshot()
         if (snapshot != null && !snapshot.explicitlyLoggedOut && snapshot.hasResumableOnboardingOrAuthProgress) {
             val nextStep = snapshot.resolveEffectiveAuthStep()
             _uiState.value = _uiState.value.copy(
@@ -366,8 +375,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun evaluateAuthenticatedUserSession(user: FirebaseUser) {
-        viewModelScope.launch {
-            val persisted = sessionPersistenceManager.reconcileAndLoadSnapshot()
+        if (evaluatingUid == user.uid && evaluateSessionJob?.isActive == true) {
+            return
+        }
+        evaluateSessionJob?.cancel()
+        evaluatingUid = user.uid
+        evaluateSessionJob = viewModelScope.launch {
+            val persisted = cachedInitialSnapshot ?: sessionPersistenceManager.reconcileAndLoadSnapshot()
             val savedPhoneForUid = localPrefs.getString("user_${user.uid}_phone", null).orEmpty()
                 .ifBlank { if (persisted?.uid == user.uid) persisted.phoneNumberE164 else "" }
             val savedUsernameForUid = localPrefs.getString("user_${user.uid}_username", null).orEmpty()
@@ -428,8 +442,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
-            val profileResult = repo.getUserIdentity(user.uid)
-            val existingProfile = profileResult.getOrNull()
+            // Guard remote identity lookup with a bounded timeout so offline/stalled networks
+            // never leave cold launch trapped indefinitely on AuthStep.LOADING.
+            val profileResult = kotlinx.coroutines.withTimeoutOrNull(4_500L) {
+                repo.getUserIdentity(user.uid)
+            }
+            val existingProfile = profileResult?.getOrNull()
 
             if (existingProfile != null) {
                 applyCloudProfileToState(user, existingProfile)
@@ -744,8 +762,9 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             .setActivity(activity)
             .setCallbacks(callbacks)
 
-        if (isResend && forceResendToken != null) {
-            optionsBuilder.setForceResendingToken(forceResendToken!!)
+        val resendToken = forceResendToken
+        if (isResend && resendToken != null) {
+            optionsBuilder.setForceResendingToken(resendToken)
         }
 
         PhoneAuthProvider.verifyPhoneNumber(optionsBuilder.build())

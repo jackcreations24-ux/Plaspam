@@ -196,12 +196,14 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     init {
         exoPlayer?.addListener(playerListener)
-        // Position updater loop
+        // Position updater loop (backs off when idle to avoid waking CPU unnecessarily)
         viewModelScope.launch {
             while (true) {
+                var isActivelyPlaying = false
                 try {
                     val player = exoPlayer
                     if (player != null && player.isPlaying) {
+                        isActivelyPlaying = true
                         val pos = player.currentPosition.coerceAtLeast(0L)
                         val dur = player.duration
                         _uiState.value = _uiState.value.copy(
@@ -209,6 +211,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                             durationMs = if (dur > 0L) dur else _uiState.value.durationMs
                         )
                     } else if (isActivePostRecordedBundle && _uiState.value.isPlaying) {
+                        isActivelyPlaying = true
                         val dur = _uiState.value.durationMs.coerceAtLeast(1000L)
                         val nextPos = _uiState.value.currentPositionMs + 200L
                         if (nextPos >= dur) {
@@ -233,7 +236,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     }
                 } catch (_: Throwable) {
                 }
-                delay(200)
+                delay(if (isActivelyPlaying) 200L else 750L)
             }
         }
     }

@@ -967,7 +967,7 @@ fun WatchModeScreen(
                     )
                 }
 
-                items(allRecommendedPosts.filter { it.id != post.id }, key = { "rec_${it.id}" }) { recPost ->
+                items(allRecommendedPosts.filter { it.id != post.id }.distinctBy { it.id }, key = { "rec_${it.id}" }) { recPost ->
                     PostCard(
                         post = recPost,
                         showDescription = true,

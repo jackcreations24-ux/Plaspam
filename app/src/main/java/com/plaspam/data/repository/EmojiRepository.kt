@@ -5,18 +5,25 @@ import android.content.SharedPreferences
 import com.plaspam.data.model.EmojiCategory
 import com.plaspam.data.model.EmojiItem
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.InputStreamReader
+import java.util.concurrent.atomic.AtomicBoolean
 
 class EmojiRepository(
     context: Context? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     private var appContext: Context? = context?.applicationContext ?: context
+    private val ioScope = CoroutineScope(ioDispatcher + SupervisorJob())
+    private val isManifestLoaded = AtomicBoolean(false)
+    private val isLoadingManifest = AtomicBoolean(false)
 
     private val _emojis = MutableStateFlow<List<EmojiItem>>(createFallbackSeedEmojis())
     val emojis: StateFlow<List<EmojiItem>> = _emojis.asStateFlow()
@@ -28,17 +35,25 @@ class EmojiRepository(
         get() = appContext?.getSharedPreferences("gwow_emoji_prefs", Context.MODE_PRIVATE)
 
     init {
-        loadRecentsFromPrefs()
-        loadManifestFromAssets()
+        if (appContext != null) {
+            ioScope.launch {
+                loadRecentsFromPrefs()
+                loadManifestFromAssets()
+            }
+        }
     }
 
     fun attachContextIfNeeded(context: Context) {
         if (appContext == null) {
             appContext = context.applicationContext ?: context
-            loadRecentsFromPrefs()
-        }
-        if (_emojis.value.size <= 30) {
-            loadManifestFromAssets()
+            ioScope.launch {
+                loadRecentsFromPrefs()
+                loadManifestFromAssets()
+            }
+        } else if (!isManifestLoaded.get()) {
+            ioScope.launch {
+                loadManifestFromAssets()
+            }
         }
     }
 
@@ -70,6 +85,9 @@ class EmojiRepository(
             if (_emojis.value.isEmpty()) {
                 _emojis.value = createFallbackSeedEmojis()
             }
+            return
+        }
+        if (isManifestLoaded.get() || !isLoadingManifest.compareAndSet(false, true)) {
             return
         }
 
@@ -115,6 +133,7 @@ class EmojiRepository(
                 val existingIds = list.map { it.id }.toSet()
                 list.addAll(virtualGiftEmojis.filter { it.id !in existingIds })
                 _emojis.value = list
+                isManifestLoaded.set(true)
             } else if (_emojis.value.isEmpty()) {
                 _emojis.value = createFallbackSeedEmojis()
             }
@@ -122,6 +141,8 @@ class EmojiRepository(
             if (_emojis.value.isEmpty()) {
                 _emojis.value = createFallbackSeedEmojis()
             }
+        } finally {
+            isLoadingManifest.set(false)
         }
     }
 

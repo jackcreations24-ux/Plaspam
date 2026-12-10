@@ -7,32 +7,27 @@ import com.plaspam.data.model.VirtualGiftCategory
 import com.plaspam.data.model.VirtualGiftItem
 import com.plaspam.data.model.VirtualGiftSurface
 import com.plaspam.data.model.VirtualGiftTransaction
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.InputStreamReader
+import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Reusable Virtual Gifts Asset Library Repository for Plaspam.
- * Provides unified access to all 28 isolated 3D RGBA PNG virtual gifts across 6 categories:
- * - Richès & Lajan
- * - Diamonds & Bijou
- * - Luxury & Lifestyle
- * - Gifts & Surprises
- * - VIP & Premium
- * - Achievements & Rewards
- *
- * Accessible across:
- * 1. Private Chat
- * 2. Live Rooms
- * 3. User Profiles
- * 4. Comments and Reactions
- * 5. Creator Support
- */
-class VirtualGiftRepository(context: Context? = null) {
+class VirtualGiftRepository(
+    context: Context? = null,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) {
 
     private var appContext: Context? = context?.applicationContext ?: context
+    private val ioScope = CoroutineScope(ioDispatcher + SupervisorJob())
+    private val isManifestLoaded = AtomicBoolean(false)
+    private val isLoadingManifest = AtomicBoolean(false)
 
     private val _coinOverrides = MutableStateFlow<Map<String, Int>>(emptyMap())
     val coinOverrides: StateFlow<Map<String, Int>> = _coinOverrides.asStateFlow()
@@ -50,15 +45,27 @@ class VirtualGiftRepository(context: Context? = null) {
         get() = appContext?.getSharedPreferences("gwow_virtual_gifts_prefs", Context.MODE_PRIVATE)
 
     init {
-        loadSavedStateFromPrefs()
-        loadManifestFromAssets()
+        if (appContext == null) {
+            loadManifestFromAssets()
+        } else {
+            ioScope.launch {
+                loadSavedStateFromPrefs()
+                loadManifestFromAssets()
+            }
+        }
     }
 
     fun attachContextIfNeeded(context: Context) {
         if (appContext == null) {
             appContext = context.applicationContext ?: context
-            loadSavedStateFromPrefs()
-            loadManifestFromAssets()
+            ioScope.launch {
+                loadSavedStateFromPrefs()
+                loadManifestFromAssets()
+            }
+        } else if (!isManifestLoaded.get()) {
+            ioScope.launch {
+                loadManifestFromAssets()
+            }
         }
     }
 
@@ -86,7 +93,10 @@ class VirtualGiftRepository(context: Context? = null) {
         }
     }
 
-    fun loadManifestFromAssets() {
+    fun loadManifestFromAssets(forceReload: Boolean = false) {
+        if (!forceReload && (isManifestLoaded.get() || !isLoadingManifest.compareAndSet(false, true))) {
+            return
+        }
         val ctx = appContext
         try {
             val jsonText = if (ctx != null) {
@@ -144,11 +154,14 @@ class VirtualGiftRepository(context: Context? = null) {
                     )
                 }
                 _gifts.value = parsed
+                isManifestLoaded.set(true)
             }
         } catch (_: Exception) {
             if (_gifts.value.isEmpty()) {
                 _gifts.value = createMaster28GiftCatalog()
             }
+        } finally {
+            isLoadingManifest.set(false)
         }
     }
 
@@ -184,7 +197,7 @@ class VirtualGiftRepository(context: Context? = null) {
     fun resetAllCoinValuesToDefault() {
         _coinOverrides.value = emptyMap()
         _gifts.value = createMaster28GiftCatalog()
-        loadManifestFromAssets()
+        loadManifestFromAssets(forceReload = true)
         prefs?.edit()?.remove("gift_coin_overrides_json")?.apply()
     }
 

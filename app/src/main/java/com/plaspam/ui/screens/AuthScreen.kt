@@ -448,7 +448,11 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxSize()
                 ) { currentStep ->
                     when (currentStep) {
-                        AuthStep.LOADING -> AuthLoadingStepView()
+                        AuthStep.LOADING -> AuthLoadingStepView(
+                            onFallbackAction = {
+                                authViewModel?.navigateBackInAuthFlow() ?: onAuthError("Tanpri rekonekte pou w kontinye.")
+                            }
+                        )
                         AuthStep.WELCOME, AuthStep.UNAUTHENTICATED -> WelcomeStepView(
                             isLoading = state.isLoading,
                             onStartPhoneAuth = { authViewModel?.startPhoneRegistrationFlow() },
@@ -616,14 +620,25 @@ private fun BiometricLockedView(onUnlockBiometric: () -> Unit) {
 }
 
 @Composable
-private fun AuthLoadingStepView() {
+private fun AuthLoadingStepView(
+    onFallbackAction: (() -> Unit)? = null
+) {
+    var showRecovery by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(6_000L)
+        showRecovery = true
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .testTag("auth_loading_screen"),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        ) {
             CircularProgressIndicator(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(44.dp)
@@ -635,6 +650,12 @@ private fun AuthLoadingStepView() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
+            if (showRecovery && onFallbackAction != null) {
+                Spacer(modifier = Modifier.height(18.dp))
+                OutlinedButton(onClick = onFallbackAction) {
+                    Text("Kontinye oswa Retounen", fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
     }
 }

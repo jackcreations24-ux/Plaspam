@@ -187,36 +187,44 @@ fun GwowMainApp(
     val currentUser by repository.currentUser.collectAsState()
     val liveSessions by repository.liveSessionsFlow.collectAsState()
 
-    var isInitialLoading by remember { mutableStateOf(true) }
+    var isInitialLoading by remember(authState.currentUserId) { mutableStateOf(posts.isEmpty()) }
+    LaunchedEffect(authState.step, authState.currentUserId) {
+        if (authState.step == AuthStep.AUTHENTICATED) {
+            if (posts.isEmpty()) {
+                isInitialLoading = true
+                delay(250)
+            }
+            isInitialLoading = false
+        }
+    }
     LaunchedEffect(
         authState.step,
         authState.currentUserId,
         authState.usernameInput,
         authState.displayName,
         authState.photoUrl,
-        authState.bioInput
+        authState.bioInput,
+        authState.isVerifiedBadge
     ) {
         if (authState.step == AuthStep.AUTHENTICATED) {
-            isInitialLoading = true
             val uid = authState.currentUserId
             if (!uid.isNullOrBlank()) {
-                val resolvedName = authState.displayName.ifBlank { currentUser.name }
+                val baseUser = repository.currentUser.value
+                val resolvedName = authState.displayName.ifBlank { baseUser.name }
                 val resolvedUsername = authState.usernameInput
                     .ifBlank { authState.email.substringBefore("@") }
-                    .ifBlank { currentUser.username }
-                val resolvedAvatar = authState.photoUrl.ifBlank { currentUser.avatarUrl }
-                val resolvedBio = authState.bioInput.ifBlank { currentUser.bio }
-                repository.currentUser.value = currentUser.copy(
+                    .ifBlank { baseUser.username }
+                val resolvedAvatar = authState.photoUrl.ifBlank { baseUser.avatarUrl }
+                val resolvedBio = authState.bioInput.ifBlank { baseUser.bio }
+                repository.currentUser.value = baseUser.copy(
                     id = uid,
                     name = resolvedName,
                     username = resolvedUsername,
                     avatarUrl = resolvedAvatar,
                     bio = resolvedBio,
-                    isVerified = authState.isVerifiedBadge || currentUser.isVerified
+                    isVerified = authState.isVerifiedBadge || baseUser.isVerified
                 )
             }
-            delay(450)
-            isInitialLoading = false
         }
     }
 
@@ -337,7 +345,8 @@ fun GwowMainApp(
     }
 
     var activeSharePost by remember { mutableStateOf<Post?>(null) }
-    val activeMessages by (if (activeConversationId != null) repository.getMessages(activeConversationId!!) else kotlinx.coroutines.flow.flowOf(emptyList()))
+    val currentConvId = activeConversationId
+    val activeMessages by (if (currentConvId != null) repository.getMessages(currentConvId) else kotlinx.coroutines.flow.flowOf(emptyList()))
         .collectAsState(initial = emptyList())
 
     val unreadNotifsCount = remember(notifications) { notifications.count { !it.isRead } }
@@ -413,9 +422,9 @@ fun GwowMainApp(
     }
 
     // Dedicated Full-Screen Live Studio Room (Host Broadcast & Viewer Experience)
-    if (activeLiveRoomId != null) {
+    activeLiveRoomId?.let { currentRoomId ->
         LiveStudioRoomScreen(
-            roomId = activeLiveRoomId!!,
+            roomId = currentRoomId,
             repository = repository,
             onCloseRoom = {
                 activeLiveRoomId = null
@@ -473,8 +482,9 @@ fun GwowMainApp(
     }
 
     // Dedicated Watch Mode (when active)
-    if (playbackState.isInWatchMode && playbackState.activePost != null) {
-        val activePost = posts.find { it.id == playbackState.activePost?.id } ?: playbackState.activePost!!
+    val watchTargetPost = playbackState.activePost
+    if (playbackState.isInWatchMode && watchTargetPost != null) {
+        val activePost = posts.find { it.id == watchTargetPost.id } ?: watchTargetPost
         val postComments = commentsMap[activePost.id] ?: emptyList()
 
         WatchModeScreen(
@@ -899,6 +909,9 @@ fun GwowMainApp(
                         onSelectConversation = { convId ->
                             activeConversationId = convId
                             coroutineScope.launch { repository.markConversationAsRead(convId) }
+                        },
+                        onEnsureConversation = { user ->
+                            repository.ensureDirectConversation(user)
                         },
                         onBackToList = { activeConversationId = null },
                         onSendMessage = { convId, text, mediaUrl, mediaType, isOutgoing ->

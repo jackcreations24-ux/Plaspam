@@ -199,6 +199,71 @@ class ChatAttachmentUnitTest {
         assertEquals(null, noPreview)
         assertEquals("Bonjou zanmi!", plainText)
     }
+
+    @Test
+    fun testContactPayloadEncodeAndParse_withAndWithoutAvatarUrl() {
+        val withAvatar = com.plaspam.ui.screens.encodeContactAttachmentPayload(
+            name = "Marie Love",
+            phone = "+509 34 56 7890",
+            avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200"
+        )
+        val parsedWithAvatar = com.plaspam.ui.screens.parseContactAttachmentPayload(withAvatar, "tel:+509 34 56 7890")
+        assertEquals("Marie Love", parsedWithAvatar.name)
+        assertEquals("+509 34 56 7890", parsedWithAvatar.phone)
+        assertEquals("https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200", parsedWithAvatar.avatarUrl)
+
+        val withoutAvatar = com.plaspam.ui.screens.encodeContactAttachmentPayload(
+            name = "Jean-Marc Desrosiers",
+            phone = "+509 37 12 3456",
+            avatarUrl = null
+        )
+        assertEquals("Jean-Marc Desrosiers|+509 37 12 3456", withoutAvatar)
+        val parsedWithoutAvatar = com.plaspam.ui.screens.parseContactAttachmentPayload(withoutAvatar, "tel:+509 37 12 3456")
+        assertEquals("Jean-Marc Desrosiers", parsedWithoutAvatar.name)
+        assertEquals("+509 37 12 3456", parsedWithoutAvatar.phone)
+        assertEquals(null, parsedWithoutAvatar.avatarUrl)
+    }
+
+    @Test
+    fun testResolveSharedContactAvatarAndUser_prefersConfiguredProfileAvatar() {
+        val marieProfile = com.plaspam.data.model.User(
+            id = "mock_marie_love",
+            username = "marielove",
+            name = "Marie Love",
+            avatarUrl = "https://cdn.plaspam.app/avatars/marie_profile.jpg",
+            bio = "Designer"
+        )
+        // Even if payload lacked avatar, profile avatar should be resolved
+        val resolvedFromProfile = com.plaspam.ui.screens.resolveSharedContactAvatarUrl(
+            name = "Marie Love",
+            phone = "+509 34 11 2233",
+            payloadAvatarUrl = null,
+            knownUsers = listOf(marieProfile)
+        )
+        assertEquals("https://cdn.plaspam.app/avatars/marie_profile.jpg", resolvedFromProfile)
+
+        // Unknown contact with explicit payload avatar keeps payload avatar and creates deterministic user
+        val (newUser, isNew) = com.plaspam.ui.screens.resolveOrCreateSharedContactUser(
+            name = "Claudy Jean",
+            phone = "+509 44 10 2030",
+            payloadAvatarUrl = "https://cdn.plaspam.app/avatars/claudy.jpg",
+            knownUsers = listOf(marieProfile)
+        )
+        assertTrue(isNew)
+        assertEquals("contact_50944102030", newUser.id)
+        assertEquals("https://cdn.plaspam.app/avatars/claudy.jpg", newUser.avatarUrl)
+
+        // Unknown contact without any avatar leaves avatarUrl blank for clean fallback
+        val (noAvatarUser, isNoAvatarNew) = com.plaspam.ui.screens.resolveOrCreateSharedContactUser(
+            name = "Nadège Etienne",
+            phone = "+509 38 44 2233",
+            payloadAvatarUrl = null,
+            knownUsers = listOf(marieProfile)
+        )
+        assertTrue(isNoAvatarNew)
+        assertEquals("", noAvatarUser.avatarUrl)
+    }
 }
+
 
 
