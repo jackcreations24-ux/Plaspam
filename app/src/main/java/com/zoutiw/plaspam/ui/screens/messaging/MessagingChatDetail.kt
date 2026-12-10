@@ -79,6 +79,7 @@ import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
 import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
 import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
 import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -165,6 +166,10 @@ fun ChatDetailView(
             )
         )
     }
+    var headerNotice by remember { mutableStateOf<String?>(null) }
+    var headerNoticeRequiresSettings by remember { mutableStateOf(false) }
+    var hasPromptedAudioPerm by remember { mutableStateOf(false) }
+    var hasPromptedLocationPerm by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, activeConvId, partnerDisplayName) {
         val observer = LifecycleEventObserver { _, event ->
@@ -177,6 +182,18 @@ fun ChatDetailView(
                 )
                 muteConfig = syncedCfg
                 phoneNotifSyncState = syncedPhone
+                if (RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO) &&
+                    headerNotice?.contains("mikwo", ignoreCase = true) == true
+                ) {
+                    headerNotice = null
+                    headerNoticeRequiresSettings = false
+                }
+                if (RuntimePermissionUtils.hasPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) &&
+                    headerNotice?.contains("lokalizasyon", ignoreCase = true) == true
+                ) {
+                    headerNotice = null
+                    headerNoticeRequiresSettings = false
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -184,7 +201,6 @@ fun ChatDetailView(
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
-    var headerNotice by remember { mutableStateOf<String?>(null) }
     val postNotificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -196,6 +212,7 @@ fun ChatDetailView(
         )
         muteConfig = syncedCfg
         phoneNotifSyncState = syncedPhone
+        headerNoticeRequiresSettings = false
         headerNotice = if (granted) {
             "🔔 Notifikasyon ak son re-aktive • Senkronize ak paramèt telefòn ou"
         } else {
@@ -291,6 +308,7 @@ fun ChatDetailView(
     ) { granted ->
         if (granted) {
             headerNotice = null
+            headerNoticeRequiresSettings = false
             if (voiceSession.isActive) {
                 voiceSession.startHardwareMicCaptureIfPermitted()
             } else {
@@ -300,7 +318,18 @@ fun ChatDetailView(
             if (voiceSession.isActive) {
                 voiceSession.cancelRecording()
             }
-            headerNotice = "Otorizasyon mikwo refize. Ou dwe aksepte l pou anrejistre nòt vwa."
+            val permanentlyDenied = RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                context = context,
+                permission = Manifest.permission.RECORD_AUDIO,
+                hasPromptedBefore = hasPromptedAudioPerm
+            )
+            hasPromptedAudioPerm = true
+            headerNoticeRequiresSettings = permanentlyDenied
+            headerNotice = if (permanentlyDenied) {
+                "Otorizasyon mikwo bloke. Ouvè Paramèt pou aktive nòt vwa."
+            } else {
+                "Otorizasyon mikwo refize. Ou dwe aksepte l pou anrejistre nòt vwa."
+            }
         }
     }
 
@@ -415,24 +444,44 @@ fun ChatDetailView(
     ) { granted ->
         if (granted) {
             headerNotice = null
+            headerNoticeRequiresSettings = false
             showLocationDialog = true
         } else {
-            headerNotice = "Otorizasyon lokalizasyon refize. Ou dwe aksepte l pou pataje pozisyon ou."
+            val permanentlyDenied = RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                context = context,
+                permission = Manifest.permission.ACCESS_COARSE_LOCATION,
+                hasPromptedBefore = hasPromptedLocationPerm
+            )
+            hasPromptedLocationPerm = true
+            headerNoticeRequiresSettings = permanentlyDenied
+            headerNotice = if (permanentlyDenied) {
+                "Otorizasyon lokalizasyon bloke. Ouvè Paramèt pou pataje kote w ye."
+            } else {
+                "Otorizasyon lokalizasyon refize. Ou dwe aksepte l pou pataje pozisyon ou."
+            }
         }
     }
 
     val triggerLocationShare: () -> Unit = {
-        val hasCoarse = ContextCompat.checkSelfPermission(
+        val hasCoarse = RuntimePermissionUtils.hasPermission(
             context,
             Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+        )
 
         if (hasCoarse) {
+            headerNoticeRequiresSettings = false
             showLocationDialog = true
+        } else if (RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                context, Manifest.permission.ACCESS_COARSE_LOCATION, hasPromptedLocationPerm
+            )
+        ) {
+            RuntimePermissionUtils.openAppPermissionSettings(context)
         } else {
+            hasPromptedLocationPerm = true
             try {
                 locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
             } catch (_: Exception) {
+                headerNoticeRequiresSettings = false
                 headerNotice = "Otorizasyon lokalizasyon nesesè pou pataje pozisyon ou."
             }
         }
@@ -709,6 +758,27 @@ fun ChatDetailView(
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
+                            if (headerNoticeRequiresSettings) {
+                                Box(
+                                    modifier = Modifier
+                                        .gwow3DGlossyPill(
+                                            cornerRadius = 12.dp,
+                                            elevation = 3.dp,
+                                            gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                        )
+                                        .clickable { RuntimePermissionUtils.openAppPermissionSettings(context) }
+                                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Paramèt",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
                             Box(
                                 modifier = Modifier
                                     .gwow3DGlossyPill(
@@ -716,7 +786,10 @@ fun ChatDetailView(
                                         elevation = 3.dp,
                                         gradient = GwowGlassTokens.BrandVioletGradient
                                     )
-                                    .clickable { headerNotice = null }
+                                    .clickable {
+                                        headerNotice = null
+                                        headerNoticeRequiresSettings = false
+                                    }
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {

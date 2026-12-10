@@ -198,4 +198,24 @@ class PlatformStabilityTest {
         )
         assertTrue("Firebase google_app_id resource must be generated for com.zoutiw.plaspam", googleAppIdRes != 0)
     }
+
+    @Test
+    fun runtimePermissionUtilsAndVoiceRecorderFailSafelyWithoutRecordAudioPermission() {
+        val hasAudio = com.zoutiw.plaspam.util.RuntimePermissionUtils.hasPermission(
+            context,
+            android.Manifest.permission.RECORD_AUDIO
+        )
+        assertTrue("RECORD_AUDIO should be denied by default under Robolectric", !hasAudio)
+
+        val voiceSession = com.zoutiw.plaspam.ui.components.ChatVoiceRecorderSession(context)
+        try {
+            voiceSession.startHardwareMicCaptureIfPermitted()
+            assertTrue(
+                "Hardware microphone capture must never activate without RECORD_AUDIO permission",
+                !voiceSession.hasCapturedRealMicSamples
+            )
+        } finally {
+            voiceSession.releaseAll()
+        }
+    }
 }

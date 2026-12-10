@@ -1,5 +1,6 @@
 package com.zoutiw.plaspam.ui.components
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioAttributes
@@ -13,6 +14,7 @@ import android.media.audiofx.NoiseSuppressor
 import android.net.Uri
 import android.os.Process
 import com.zoutiw.plaspam.data.local.VoiceDraftData
+import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -506,6 +508,9 @@ class ChatVoiceRecorderSession(private val context: Context) {
      */
     @SuppressLint("MissingPermission")
     fun startHardwareMicCaptureIfPermitted() {
+        if (!RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO)) {
+            return
+        }
         if (audioRecord != null && isCaptureThreadActive) return
         try {
             val minBuf = AudioRecord.getMinBufferSize(
@@ -603,6 +608,8 @@ class ChatVoiceRecorderSession(private val context: Context) {
                 isDaemon = true
                 start()
             }
+        } catch (_: SecurityException) {
+            cleanupRecorderOnly()
         } catch (_: Exception) {
             cleanupRecorderOnly()
         }

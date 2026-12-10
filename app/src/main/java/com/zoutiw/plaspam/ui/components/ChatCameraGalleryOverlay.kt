@@ -115,6 +115,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -127,6 +129,7 @@ import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
 import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -292,16 +295,16 @@ fun ChatCameraGalleryOverlay(
 
     var hasCameraPermission by remember {
         mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
+            RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)
         )
     }
     var hasAudioPermission by remember {
         mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
+            RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO)
         )
     }
+    var hasPromptedCamera by remember { mutableStateOf(false) }
+    var hasPromptedAudio by remember { mutableStateOf(false) }
 
     var hasMediaReadPermission by remember {
         mutableStateOf(hasDeviceMediaPermission(context))
@@ -383,21 +386,28 @@ fun ChatCameraGalleryOverlay(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { grantResults ->
         val camGranted = grantResults[Manifest.permission.CAMERA]
-            ?: (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED)
+            ?: RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)
         hasCameraPermission = camGranted
         if (camGranted) {
             cameraFallbackMode = false
         }
 
         val micGranted = grantResults[Manifest.permission.RECORD_AUDIO]
-            ?: (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED)
+            ?: RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO)
         hasAudioPermission = micGranted
 
+        val camPermDeniedPermanently = grantResults.containsKey(Manifest.permission.CAMERA) && !camGranted &&
+            RuntimePermissionUtils.isPermissionPermanentlyDenied(context, Manifest.permission.CAMERA, hasPromptedCamera)
+        val micPermDeniedPermanently = grantResults.containsKey(Manifest.permission.RECORD_AUDIO) && !micGranted &&
+            RuntimePermissionUtils.isPermissionPermanentlyDenied(context, Manifest.permission.RECORD_AUDIO, hasPromptedAudio)
+
         cameraNoticeMessage = when {
+            camPermDeniedPermanently ->
+                "Otorizasyon kamera bloke. Peze Aktive Kamera pou ouvè Paramèt."
             grantResults.containsKey(Manifest.permission.CAMERA) && !camGranted ->
                 "Otorizasyon kamera refize. Peze Aktive Kamera oswa chwazi nan galri a."
+            micPermDeniedPermanently ->
+                "Otorizasyon mikwo bloke nan Paramèt. Videyo ap anrejistre san son."
             grantResults.containsKey(Manifest.permission.RECORD_AUDIO) && !micGranted ->
                 "Otorizasyon mikwo refize. Videyo ap anrejistre san son."
             else -> null
@@ -408,6 +418,55 @@ fun ChatCameraGalleryOverlay(
         }
         hasMediaReadPermission = hasDeviceMediaPermission(context)
         refreshDeviceGallery()
+    }
+
+    val requestChatCameraPermissionsSafely: (List<String>) -> Unit = { perms ->
+        val missing = perms.filterNot { RuntimePermissionUtils.hasPermission(context, it) }
+        if (missing.isNotEmpty()) {
+            val allPermanentlyDenied = missing.all { perm ->
+                val prompted = when (perm) {
+                    Manifest.permission.CAMERA -> hasPromptedCamera
+                    Manifest.permission.RECORD_AUDIO -> hasPromptedAudio
+                    else -> false
+                }
+                RuntimePermissionUtils.isPermissionPermanentlyDenied(context, perm, prompted)
+            }
+            if (allPermanentlyDenied) {
+                RuntimePermissionUtils.openAppPermissionSettings(context)
+                cameraNoticeMessage = "Otorize kamera/mikwo nan Paramèt telefòn nan."
+            } else {
+                if (Manifest.permission.CAMERA in missing) hasPromptedCamera = true
+                if (Manifest.permission.RECORD_AUDIO in missing) hasPromptedAudio = true
+                try {
+                    permissionsLauncher.launch(missing.toTypedArray())
+                } catch (_: Exception) {
+                    cameraNoticeMessage = "Otorizasyon kamera nesesè pou pran foto oswa videyo."
+                }
+            }
+        }
+    }
+
+    // Re-sync permissions on ON_RESUME in case user granted/revoked them in Android App Settings
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val camNow = RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)
+                val audioNow = RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO)
+                val gainedCamera = !hasCameraPermission && camNow
+                hasCameraPermission = camNow
+                hasAudioPermission = audioNow
+                if (gainedCamera) {
+                    cameraFallbackMode = false
+                    cameraNoticeMessage = null
+                } else if (camNow && audioNow) {
+                    cameraNoticeMessage = null
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     // Load only real device gallery items on entry without auto-launching permission prompts
@@ -604,11 +663,7 @@ fun ChatCameraGalleryOverlay(
                 if (!hasAudioPermission) {
                     missingPerms.add(Manifest.permission.RECORD_AUDIO)
                 }
-                try {
-                    permissionsLauncher.launch(missingPerms.toTypedArray())
-                } catch (_: Exception) {
-                    cameraNoticeMessage = "Otorizasyon kamera nesesè pou anrejistre videyo."
-                }
+                requestChatCameraPermissionsSafely(missingPerms)
             } else {
                 val videoCaptureInstance = videoCaptureRef.value
                 if (videoCaptureInstance == null || !cameraReady || cameraFallbackMode) {
@@ -787,11 +842,7 @@ fun ChatCameraGalleryOverlay(
     val triggerPhotoCapture: () -> Unit = {
         if (!isCapturing && !isRecordingVideo) {
             if (!hasCameraPermission) {
-                try {
-                    permissionsLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-                } catch (_: Exception) {
-                    cameraNoticeMessage = "Otorizasyon kamera nesesè pou pran foto."
-                }
+                requestChatCameraPermissionsSafely(listOf(Manifest.permission.CAMERA))
             } else {
                 val captureInstance = imageCaptureRef.value
                 if (captureInstance != null && cameraReady && !cameraFallbackMode) {
@@ -893,9 +944,7 @@ fun ChatCameraGalleryOverlay(
                             color = GwowGlassTokens.PrimaryIndigo,
                             modifier = Modifier
                                 .clickable {
-                                    try {
-                                        permissionsLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-                                    } catch (_: Exception) {}
+                                    requestChatCameraPermissionsSafely(listOf(Manifest.permission.CAMERA))
                                 }
                                 .testTag("camera_enable_permission_btn")
                         ) {
@@ -1323,9 +1372,7 @@ fun ChatCameraGalleryOverlay(
                                 missingVideoPerms.add(Manifest.permission.RECORD_AUDIO)
                             }
                             if (missingVideoPerms.isNotEmpty()) {
-                                try {
-                                    permissionsLauncher.launch(missingVideoPerms.toTypedArray())
-                                } catch (_: Exception) {}
+                                requestChatCameraPermissionsSafely(missingVideoPerms)
                             }
                         }
                         .testTag("camera_mode_video_btn"),

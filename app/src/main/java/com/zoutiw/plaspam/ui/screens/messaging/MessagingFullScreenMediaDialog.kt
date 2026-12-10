@@ -93,6 +93,7 @@ import com.zoutiw.plaspam.ui.components.VoiceSwipeUpLockPill
 import com.zoutiw.plaspam.ui.components.WhatsAppAttachmentPanel
 import com.zoutiw.plaspam.ui.components.WhatsAppLocationShareDialog
 import com.zoutiw.plaspam.ui.components.deleteLastGraphemeOr3DEmoji
+import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import com.zoutiw.plaspam.ui.components.formatFileSize
 import com.zoutiw.plaspam.ui.components.getDocumentMetadata
 import com.zoutiw.plaspam.ui.components.insertInline3DEmojiInText
@@ -220,6 +221,8 @@ fun FullScreenMediaDialog(
     }
 
     var pendingVoiceLockMode by remember { mutableStateOf<Boolean?>(null) }
+    var hasPromptedAudio by remember { mutableStateOf(false) }
+    var hasPromptedLocation by remember { mutableStateOf(false) }
 
     val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -230,15 +233,25 @@ fun FullScreenMediaDialog(
             if (voiceSession.isActive) {
                 voiceSession.startHardwareMicCaptureIfPermitted()
             } else if (lockMode != null) {
-                voiceSession.startRecording(initialLocked = lockMode)
+                voiceSession.startRecording(initialLocked = true)
             }
         } else {
             if (voiceSession.isActive) {
                 voiceSession.cancelRecording()
             }
+            val permanentlyDenied = RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                context = context,
+                permission = Manifest.permission.RECORD_AUDIO,
+                hasPromptedBefore = hasPromptedAudio
+            )
+            hasPromptedAudio = true
             Toast.makeText(
                 context,
-                "Otorizasyon mikwo refize. Ou dwe aksepte l pou anrejistre nòt vwa.",
+                if (permanentlyDenied) {
+                    "Otorizasyon mikwo bloke. Ouvè Paramèt telefòn nan pou aktive l."
+                } else {
+                    "Otorizasyon mikwo refize. Ou dwe aksepte l pou anrejistre nòt vwa."
+                },
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -250,9 +263,19 @@ fun FullScreenMediaDialog(
         if (granted) {
             showLocationDialog = true
         } else {
+            val permanentlyDenied = RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                context = context,
+                permission = Manifest.permission.ACCESS_COARSE_LOCATION,
+                hasPromptedBefore = hasPromptedLocation
+            )
+            hasPromptedLocation = true
             Toast.makeText(
                 context,
-                "Otorizasyon lokalizasyon refize. Ou dwe aksepte l pou pataje pozisyon ou.",
+                if (permanentlyDenied) {
+                    "Otorizasyon lokalizasyon bloke. Ouvè Paramèt telefòn nan pou aktive l."
+                } else {
+                    "Otorizasyon lokalizasyon refize. Ou dwe aksepte l pou pataje pozisyon ou."
+                },
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -837,14 +860,20 @@ fun FullScreenMediaDialog(
                             attachmentPanelOpen = false
                             emojiSheetOpen = false
                             keyboardController?.hide()
-                            val hasAudioPerm = ContextCompat.checkSelfPermission(
+                            val hasAudioPerm = RuntimePermissionUtils.hasPermission(
                                 context,
                                 Manifest.permission.RECORD_AUDIO
-                            ) == PackageManager.PERMISSION_GRANTED
+                            )
                             if (hasAudioPerm) {
                                 voiceSession.startRecording(initialLocked = initialLocked)
+                            } else if (RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                                    context, Manifest.permission.RECORD_AUDIO, hasPromptedAudio
+                                )
+                            ) {
+                                RuntimePermissionUtils.openAppPermissionSettings(context)
                             } else {
                                 pendingVoiceLockMode = initialLocked
+                                hasPromptedAudio = true
                                 try {
                                     recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                 } catch (_: Exception) {
@@ -1059,13 +1088,19 @@ fun FullScreenMediaDialog(
                     },
                     onShareLocation = {
                         attachmentPanelOpen = false
-                        val hasCoarse = ContextCompat.checkSelfPermission(
+                        val hasCoarse = RuntimePermissionUtils.hasPermission(
                             context,
                             Manifest.permission.ACCESS_COARSE_LOCATION
-                        ) == PackageManager.PERMISSION_GRANTED
+                        )
                         if (hasCoarse) {
                             showLocationDialog = true
+                        } else if (RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                                context, Manifest.permission.ACCESS_COARSE_LOCATION, hasPromptedLocation
+                            )
+                        ) {
+                            RuntimePermissionUtils.openAppPermissionSettings(context)
                         } else {
+                            hasPromptedLocation = true
                             try {
                                 locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                             } catch (_: Exception) {

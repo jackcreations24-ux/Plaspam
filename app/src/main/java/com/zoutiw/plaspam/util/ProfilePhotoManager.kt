@@ -1,5 +1,6 @@
 package com.zoutiw.plaspam.util
 
+import android.Manifest
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -34,6 +35,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +51,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
 import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
@@ -146,6 +155,25 @@ fun ProfilePhotoSetupSheet(
     onOpenImageLaboratory: ((Uri) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var cameraPermissionNotice by remember { mutableStateOf<String?>(null) }
+    var hasPromptedCamera by remember { mutableStateOf(false) }
+    var isCameraPermanentlyDenied by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME &&
+                RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)
+            ) {
+                cameraPermissionNotice = null
+                isCameraPermanentlyDenied = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -183,6 +211,38 @@ fun ProfilePhotoSetupSheet(
             } else {
                 onPhotoSelected(persisted)
                 onDismiss()
+            }
+        }
+    }
+
+    val launchCameraCaptureSafely: () -> Unit = {
+        try {
+            cameraPermissionNotice = null
+            cameraLauncher.launch(null)
+        } catch (_: SecurityException) {
+            cameraPermissionNotice = "Otorizasyon kamera nesesè pou pran foto pwofil."
+        } catch (_: Exception) {
+            cameraPermissionNotice = "Kamera pa disponib sou aparèy sa a."
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            isCameraPermanentlyDenied = false
+            launchCameraCaptureSafely()
+        } else {
+            val permanentlyDenied = RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                context = context,
+                permission = Manifest.permission.CAMERA,
+                hasPromptedBefore = hasPromptedCamera
+            )
+            isCameraPermanentlyDenied = permanentlyDenied
+            cameraPermissionNotice = if (permanentlyDenied) {
+                "Otorizasyon kamera bloke. Ouvè Paramèt pou aktive l."
+            } else {
+                "Otorizasyon kamera refize. Ou dwe aksepte l pou pran yon foto pwofil."
             }
         }
     }
@@ -371,7 +431,18 @@ fun ProfilePhotoSetupSheet(
                             .height(48.dp)
                             .gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 3.dp)
                             .clickable {
-                                cameraLauncher.launch(null)
+                                if (RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)) {
+                                    launchCameraCaptureSafely()
+                                } else if (isCameraPermanentlyDenied) {
+                                    RuntimePermissionUtils.openAppPermissionSettings(context)
+                                } else {
+                                    hasPromptedCamera = true
+                                    try {
+                                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    } catch (_: Exception) {
+                                        cameraPermissionNotice = "Otorizasyon kamera nesesè pou pran foto pwofil."
+                                    }
+                                }
                             }
                             .testTag("photo_sheet_camera_btn"),
                         contentAlignment = Alignment.Center
@@ -392,6 +463,45 @@ fun ProfilePhotoSetupSheet(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.5.sp
                             )
+                        }
+                    }
+                }
+
+                val camNotice = cameraPermissionNotice
+                if (!camNotice.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .testTag("profile_photo_camera_permission_notice")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = camNotice,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (isCameraPermanentlyDenied) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Paramèt",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .clickable { RuntimePermissionUtils.openAppPermissionSettings(context) }
+                                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                 }

@@ -98,8 +98,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -189,6 +191,7 @@ import com.zoutiw.plaspam.ui.components.LivePKBattleScoreBar
 import com.zoutiw.plaspam.ui.components.LiveSupporterRankingBottomSheet
 import com.zoutiw.plaspam.ui.components.formatCompactNumber
 import com.zoutiw.plaspam.ui.components.formatElapsedDuration
+import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -247,16 +250,50 @@ fun LiveStudioRoomScreen(
     // Camera & Microphone Permissions and Hardware State
     var hasCameraPermission by remember {
         mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)
         )
     }
     var hasAudioPermission by remember {
         mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+            RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO)
         )
     }
 
     var permissionDeniedNotice by remember { mutableStateOf<String?>(null) }
+    var hasPromptedLivePermissions by rememberSaveable { mutableStateOf(false) }
+
+    var isFrontCamera by rememberSaveable { mutableStateOf(true) }
+    var isHostCameraEnabled by rememberSaveable { mutableStateOf(true) }
+    var isHostMicEnabled by rememberSaveable {
+        mutableStateOf(
+            isInspectionOrTest || RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO)
+        )
+    }
+    var connectionState by remember { mutableStateOf(LiveStreamConnectionState.LIVE_OPTIMAL) }
+    var cameraHardwareAvailable by remember { mutableStateOf(true) }
+
+    // Keep runtime permission state synced when user returns from Android App Settings
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val camNow = RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)
+                val audioNow = RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO)
+                val gainedAudio = !hasAudioPermission && audioNow
+                hasCameraPermission = camNow
+                hasAudioPermission = audioNow
+                if (gainedAudio) {
+                    isHostMicEnabled = true
+                }
+                if (camNow && audioNow) {
+                    permissionDeniedNotice = null
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -265,30 +302,76 @@ fun LiveStudioRoomScreen(
         val audioGranted = result[Manifest.permission.RECORD_AUDIO] ?: hasAudioPermission
         hasCameraPermission = camGranted
         hasAudioPermission = audioGranted
+        if (result.containsKey(Manifest.permission.RECORD_AUDIO)) {
+            isHostMicEnabled = audioGranted
+        }
 
         val deniedAny = (result.containsKey(Manifest.permission.CAMERA) && !camGranted) ||
             (result.containsKey(Manifest.permission.RECORD_AUDIO) && !audioGranted)
         if (deniedAny) {
-            val msg = "Otorizasyon kamera oswa mikwo refize. Peze bouton ki anba a lè w pare pou difize."
+            val permanentlyDenied =
+                (!camGranted && RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                    context, Manifest.permission.CAMERA, hasPromptedLivePermissions
+                )) ||
+                    (!audioGranted && RuntimePermissionUtils.isPermissionPermanentlyDenied(
+                        context, Manifest.permission.RECORD_AUDIO, hasPromptedLivePermissions
+                    ))
+            val msg = if (permanentlyDenied) {
+                "Otorizasyon kamera/mikwo bloke. Ouvè Paramèt pou aktive yo."
+            } else {
+                "Otorizasyon kamera oswa mikwo refize. Peze bouton ki anba a lè w pare pou difize."
+            }
             permissionDeniedNotice = msg
             coroutineScope.launch {
-                snackbarHostState.showSnackbar(msg)
+                val snackRes = snackbarHostState.showSnackbar(
+                    message = msg,
+                    actionLabel = if (permanentlyDenied) "Paramèt" else null,
+                    duration = SnackbarDuration.Long
+                )
+                if (snackRes == SnackbarResult.ActionPerformed) {
+                    RuntimePermissionUtils.openAppPermissionSettings(context)
+                }
             }
         } else {
             permissionDeniedNotice = null
         }
     }
 
-    // Join the live room cleanly without forcing automatic camera/mic permission prompts on entry
-    LaunchedEffect(isHost) {
-        repository.joinLiveRoom(session.id)
+    val requestLivePermissionsSafely: (List<String>) -> Unit = { perms ->
+        val missing = perms.filterNot { RuntimePermissionUtils.hasPermission(context, it) }
+        if (missing.isNotEmpty()) {
+            val allPermanentlyDenied = missing.all {
+                RuntimePermissionUtils.isPermissionPermanentlyDenied(context, it, hasPromptedLivePermissions)
+            }
+            if (allPermanentlyDenied) {
+                RuntimePermissionUtils.openAppPermissionSettings(context)
+            } else {
+                hasPromptedLivePermissions = true
+                try {
+                    permissionLauncher.launch(missing.toTypedArray())
+                } catch (_: Exception) {
+                    permissionDeniedNotice = "Otorizasyon kamera ak mikwo nesesè pou difize an dirèk."
+                }
+            }
+        }
     }
 
-    var isFrontCamera by rememberSaveable { mutableStateOf(true) }
-    var isHostCameraEnabled by rememberSaveable { mutableStateOf(true) }
-    var isHostMicEnabled by rememberSaveable { mutableStateOf(true) }
-    var connectionState by remember { mutableStateOf(LiveStreamConnectionState.LIVE_OPTIMAL) }
-    var cameraHardwareAvailable by remember { mutableStateOf(true) }
+    // Join the live room; request Camera & Mic just-in-time ONLY when entering as Host
+    LaunchedEffect(isHost) {
+        repository.joinLiveRoom(session.id)
+        if (isHost && !isInspectionOrTest && !hasPromptedLivePermissions) {
+            val missing = buildList {
+                if (!hasCameraPermission) add(Manifest.permission.CAMERA)
+                if (!hasAudioPermission) add(Manifest.permission.RECORD_AUDIO)
+            }
+            if (missing.isNotEmpty()) {
+                hasPromptedLivePermissions = true
+                try {
+                    permissionLauncher.launch(missing.toTypedArray())
+                } catch (_: Exception) {}
+            }
+        }
+    }
 
     // Active panels & dialogs state
     var showChatComposerBar by rememberSaveable { mutableStateOf(false) }
@@ -459,13 +542,9 @@ fun LiveStudioRoomScreen(
                 onCameraHardwareStatus = { cameraHardwareAvailable = it },
                 permissionDeniedNotice = permissionDeniedNotice,
                 onRequestPermissions = {
-                    try {
-                        permissionLauncher.launch(
-                            arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-                        )
-                    } catch (_: Exception) {
-                        permissionDeniedNotice = "Otorizasyon kamera ak mikwo nesesè pou difize an dirèk."
-                    }
+                    requestLivePermissionsSafely(
+                        listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+                    )
                 },
                 onRetryConnection = {
                     connectionState = LiveStreamConnectionState.CONNECTING
@@ -910,18 +989,14 @@ fun LiveStudioRoomScreen(
             isFrontCamera = isFrontCamera,
             onToggleHostMic = {
                 if (!isHostMicEnabled && !hasAudioPermission) {
-                    try {
-                        permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
-                    } catch (_: Exception) {}
+                    requestLivePermissionsSafely(listOf(Manifest.permission.RECORD_AUDIO))
                 } else {
                     isHostMicEnabled = !isHostMicEnabled
                 }
             },
             onToggleHostCamera = {
                 if (!isHostCameraEnabled && !hasCameraPermission) {
-                    try {
-                        permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
-                    } catch (_: Exception) {}
+                    requestLivePermissionsSafely(listOf(Manifest.permission.CAMERA))
                 } else {
                     isHostCameraEnabled = !isHostCameraEnabled
                 }

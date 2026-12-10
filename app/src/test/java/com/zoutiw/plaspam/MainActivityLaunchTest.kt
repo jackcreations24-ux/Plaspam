@@ -82,11 +82,17 @@ class MainActivityLaunchTest {
                     Shadows.shadowOf(Looper.getMainLooper()).idle()
                     composeTestRule.mainClock.advanceTimeByFrame()
                 }
+                var launchedActivity: MainActivity? = null
+                scenario.onActivity { act -> launchedActivity = act }
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
 
                 composeTestRule.onNodeWithTag("auth_form_card").assertIsDisplayed()
                 composeTestRule.onNodeWithTag("welcome_step_view").assertIsDisplayed()
                 composeTestRule.onNodeWithTag("welcome_animated_illustration").assertIsDisplayed()
+                assertNull(
+                    "App must never request runtime permissions upfront on first launch",
+                    launchedActivity?.let { Shadows.shadowOf(it).lastRequestedPermission }
+                )
             }
         }
 
@@ -129,6 +135,12 @@ class MainActivityLaunchTest {
                     assertTrue(
                         "Expected FeedScreen (feed_lazy_column) to render after authenticated launch",
                         feedNodes.isNotEmpty()
+                    )
+                    var launchedActivity: MainActivity? = null
+                    scenario.onActivity { act -> launchedActivity = act }
+                    assertNull(
+                        "Authenticated Feed launch must not prompt for camera/mic/location/contacts upfront",
+                        launchedActivity?.let { Shadows.shadowOf(it).lastRequestedPermission }
                     )
                 }
             } finally {
