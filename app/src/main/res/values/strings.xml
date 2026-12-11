@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">Plaspam</string>
+    <string name="nav_feed">Fil Aktyalite</string>
+    <string name="nav_knowledge">Konesans</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_messaging">Mesaj</string>
+    <string name="nav_profile">Pwofil</string>
+    <string name="settings_title">Paramèt</string>
+    <string name="privacy_settings">Konfidansyalite</string>
+    <string name="logout">Dekonekte</string>
+    <string name="status_duration_prompt">Chwazi Delè Estati</string>
+    <string name="status_12h">12 Èdtan</string>
+    <string name="status_24h">24 Èdtan</string>
+    <string name="status_48h">48 Èdtan</string>
+    <string name="status_7days">7 Jou</string>
+    <string name="status_permanent">Pèmanan</string>
+    <string name="dark_mode">Mòd Nwa</string>
+    <string name="language">Lang</string>
 </resources>

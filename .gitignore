@@ -17,3 +17,7 @@ local.properties
 .env
 debug.keystore
 *-debug.log
+/app/release/
+*.apk
+*.aab
+

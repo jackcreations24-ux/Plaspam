@@ -4,6 +4,8 @@ package com.zoutiw.plaspam.auth
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import com.zoutiw.plaspam.data.model.AccountStatus
 import com.zoutiw.plaspam.data.model.ActivityStatusAudience
 import com.zoutiw.plaspam.data.model.CountryDialCode
@@ -13,6 +15,11 @@ import com.zoutiw.plaspam.data.model.UserPrivacySettings
 import com.zoutiw.plaspam.data.model.UserRole
 import org.json.JSONObject
 import java.io.File
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 data class PersistedSessionSnapshot(
     val uid: String = "",
@@ -552,6 +559,59 @@ class SessionPersistenceManager(context: Context) {
         )
     }.getOrNull()
 
+    private object KeystoreCryptoHelper {
+        private const val KEY_ALIAS = "PlaspamSessionMasterKeyV1"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+
+        private fun getOrCreateSecretKey(): SecretKey? {
+            return runCatching {
+                val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                if (keyStore.containsAlias(KEY_ALIAS)) {
+                    (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
+                } else {
+                    val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+                    keyGenerator.init(
+                        KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                            .setKeySize(256)
+                            .build()
+                    )
+                    keyGenerator.generateKey()
+                }
+            }.getOrNull()
+        }
+
+        fun encrypt(plainText: String): String {
+            return runCatching {
+                val secretKey = getOrCreateSecretKey() ?: return plainText
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.ENCRYPT_MODE, secretKey)
+                val iv = cipher.iv
+                val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
+                val combined = ByteArray(iv.size + encrypted.size)
+                System.arraycopy(iv, 0, combined, 0, iv.size)
+                System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
+                android.util.Base64.encodeToString(combined, android.util.Base64.NO_WRAP)
+            }.getOrDefault(plainText)
+        }
+
+        fun decrypt(encryptedBase64: String): String {
+            return runCatching {
+                val secretKey = getOrCreateSecretKey() ?: return encryptedBase64
+                val combined = android.util.Base64.decode(encryptedBase64, android.util.Base64.NO_WRAP)
+                if (combined.size < 12) return encryptedBase64
+                val iv = combined.copyOfRange(0, 12)
+                val cipherBytes = combined.copyOfRange(12, combined.size)
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                val spec = GCMParameterSpec(128, iv)
+                cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
+                String(cipher.doFinal(cipherBytes), Charsets.UTF_8)
+            }.getOrDefault(encryptedBase64)
+        }
+    }
+
     private fun writeToFile(snapshot: PersistedSessionSnapshot) {
         runCatching {
             val json = JSONObject().apply {
@@ -588,8 +648,9 @@ class SessionPersistenceManager(context: Context) {
                 put(KEY_LAST_PKG_UPDATE_TIME, snapshot.lastPackageUpdateTime)
             }.toString()
 
+            val encryptedPayload = KeystoreCryptoHelper.encrypt(json)
             val tempFile = File(appContext.filesDir, "$SNAPSHOT_FILE_NAME.tmp")
-            tempFile.writeText(json, Charsets.UTF_8)
+            tempFile.writeText(encryptedPayload, Charsets.UTF_8)
             if (snapshotFile.exists()) {
                 snapshotFile.copyTo(snapshotBackupFile, overwrite = true)
             }
@@ -603,7 +664,9 @@ class SessionPersistenceManager(context: Context) {
     private fun readFromFile(file: File): PersistedSessionSnapshot? {
         if (!file.exists() || file.length() == 0L) return null
         return runCatching {
-            val json = JSONObject(file.readText(Charsets.UTF_8))
+            val rawText = file.readText(Charsets.UTF_8)
+            val decryptedText = KeystoreCryptoHelper.decrypt(rawText)
+            val json = JSONObject(decryptedText)
             val stepName = json.optString(KEY_LAST_AUTH_STEP, AuthStep.WELCOME.name)
             val parsedStep = runCatching { AuthStep.valueOf(stepName) }.getOrDefault(AuthStep.WELCOME)
             val showPhone = json.optBoolean(KEY_SHOW_PHONE, false)

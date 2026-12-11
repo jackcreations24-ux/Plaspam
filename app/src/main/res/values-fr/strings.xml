@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Plaspam</string>
+    <string name="nav_feed">Actualités</string>
+    <string name="nav_knowledge">Connaissance</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_messaging">Messages</string>
+    <string name="nav_profile">Profil</string>
+    <string name="settings_title">Paramètres</string>
+    <string name="privacy_settings">Confidentialité</string>
+    <string name="logout">Déconnexion</string>
+    <string name="status_duration_prompt">Choisir la durée du statut</string>
+    <string name="status_12h">12 Heures</string>
+    <string name="status_24h">24 Heures</string>
+    <string name="status_48h">48 Heures</string>
+    <string name="status_7days">7 Jours</string>
+    <string name="status_permanent">Permanent</string>
+    <string name="dark_mode">Mode Sombre</string>
+    <string name="language">Langue</string>
+</resources>
