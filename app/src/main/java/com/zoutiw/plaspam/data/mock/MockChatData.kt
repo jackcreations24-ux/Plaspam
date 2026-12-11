@@ -338,7 +338,6 @@ object MockChatData {
         val merged = if (provided.isEmpty()) {
             sampleConversations
         } else {
-            // If repo has few items (like the 2 default ones), enrich with mock data so full UI is previewable
             val providedIds = provided.map { it.id }.toSet()
             val complementary = sampleConversations.filter { it.id !in providedIds }
             provided + complementary
@@ -354,12 +353,9 @@ object MockChatData {
     }
 
     /**
-     * Resolves statuses list: Merges repo provided statuses with sampleStatuses so all rich status types are testable.
+     * Resolves statuses list: returns provided statuses directly.
      */
     fun getEffectiveStatuses(provided: List<StatusItem>): List<StatusItem> {
-        if (provided.isEmpty()) return sampleStatuses
-        val providedIds = provided.map { it.id }.toSet()
-        val complementary = sampleStatuses.filter { it.id !in providedIds }
-        return provided + complementary
+        return provided
     }
 }

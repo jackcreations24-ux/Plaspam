@@ -83,6 +83,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zoutiw.plaspam.data.localization.AppStrings
 import com.zoutiw.plaspam.data.model.AppLanguage
 import com.zoutiw.plaspam.data.model.AppSettings
 import com.zoutiw.plaspam.data.model.TextScale
@@ -133,6 +134,41 @@ fun SettingsScreen(
     var showLogoutConfirmDialog by remember { mutableStateOf(false) }
     var policyTypeToView by remember { mutableStateOf("privacy") }
 
+    val lang = settings.language
+    val s: (String) -> String = { key -> AppStrings.get(key, lang) }
+    fun themeTitle(m: ThemeMode): String = when (m) {
+        ThemeMode.SYSTEM -> s("theme_system_title")
+        ThemeMode.LIGHT -> s("theme_light_title")
+        ThemeMode.DARK -> s("theme_dark_title")
+    }
+    fun themeDesc(m: ThemeMode): String = when (m) {
+        ThemeMode.SYSTEM -> s("theme_system_desc")
+        ThemeMode.LIGHT -> s("theme_light_desc")
+        ThemeMode.DARK -> s("theme_dark_desc")
+    }
+    fun scaleLabel(ts: TextScale): String = when (ts) {
+        TextScale.SMALL -> s("text_scale_small_label")
+        TextScale.NORMAL -> s("text_scale_normal_label")
+        TextScale.LARGE -> s("text_scale_large_label")
+        TextScale.EXTRA_LARGE -> s("text_scale_xl_label")
+    }
+    fun scaleDesc(ts: TextScale): String = when (ts) {
+        TextScale.SMALL -> s("text_scale_small_desc")
+        TextScale.NORMAL -> s("text_scale_normal_desc")
+        TextScale.LARGE -> s("text_scale_large_desc")
+        TextScale.EXTRA_LARGE -> s("text_scale_xl_desc")
+    }
+    fun qualityLabel(vq: VideoQuality): String = when (vq) {
+        VideoQuality.AUTO -> s("video_auto_label")
+        else -> vq.label
+    }
+    fun qualityDetail(vq: VideoQuality): String = when (vq) {
+        VideoQuality.AUTO -> s("video_auto_detail")
+        VideoQuality.P1080 -> s("video_1080_detail")
+        VideoQuality.P720 -> s("video_720_detail")
+        VideoQuality.P480 -> s("video_480_detail")
+    }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -141,7 +177,7 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Paramèt & Preferans",
+                        text = s("settings_title"),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -152,7 +188,7 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Tounen",
+                            contentDescription = s("settings_back"),
                             tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
@@ -174,19 +210,19 @@ fun SettingsScreen(
 
             // 1. APARANS & AKSEYIBILITE
             item {
-                SettingsSectionHeader(title = "Aparans & Aksesibilite")
+                SettingsSectionHeader(title = s("section_appearance"))
                 SettingsCardGroup {
                     SettingsNavigationItem(
                         icon = Icons.Default.DarkMode,
-                        title = "Tèm Aplikasyon an",
-                        subtitle = "${settings.themeMode.title} • ${settings.themeMode.description}",
+                        title = s("theme_title"),
+                        subtitle = "${themeTitle(settings.themeMode)} • ${themeDesc(settings.themeMode)}",
                         onClick = { showThemeDialog = true },
                         testTag = "setting_theme_item"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsNavigationItem(
                         icon = Icons.Default.Language,
-                        title = "Chanje Lang",
+                        title = s("language_title"),
                         subtitle = "${settings.language.displayName} (${settings.language.localName})",
                         onClick = { showLanguageDialog = true },
                         testTag = "setting_language_item"
@@ -194,8 +230,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsNavigationItem(
                         icon = Icons.Default.FormatSize,
-                        title = "Tay Tèks",
-                        subtitle = "${settings.textScale.label} (${(settings.textScale.scale * 100).toInt()}%) • ${settings.textScale.description}",
+                        title = s("text_scale_title"),
+                        subtitle = "${scaleLabel(settings.textScale)} (${(settings.textScale.scale * 100).toInt()}%) • ${scaleDesc(settings.textScale)}",
                         onClick = { showTextScaleDialog = true },
                         testTag = "setting_text_scale_item"
                     )
@@ -204,23 +240,23 @@ fun SettingsScreen(
 
             // 2. KONT & KONFIDANSYALITE
             item {
-                SettingsSectionHeader(title = "Kont & Konfidansyalite")
+                SettingsSectionHeader(title = s("section_account"))
                 SettingsCardGroup {
                     SettingsNavigationItem(
                         icon = Icons.Default.Policy,
-                        title = "Konfidansyalite & Vizibilite Pwofil",
-                        subtitle = "Jere vizibilite imèl, nimewo telefòn, ak kiyès ki ka wè estati aktivite w",
+                        title = s("privacy_visibility_title"),
+                        subtitle = s("privacy_visibility_subtitle"),
                         onClick = onOpenPrivacySettings,
                         testTag = "setting_open_privacy_screen_item"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchItem(
                         icon = Icons.Default.Visibility,
-                        title = "Mòd Pwofil Prive",
+                        title = s("private_profile_title"),
                         subtitle = if (settings.isPrivateProfile)
-                            "Pwofil ou prive: sèlman abòne ou apwouve ka wè videyo ak konesans ou"
+                            s("private_profile_on")
                         else
-                            "Pwofil ou piblik: tout itilizatè ka dekouvri videyo ak konesans ou",
+                            s("private_profile_off"),
                         checked = settings.isPrivateProfile,
                         onCheckedChange = { onPrivateProfileToggle(it) },
                         testTag = "setting_private_profile_switch"
@@ -228,8 +264,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchItem(
                         icon = Icons.Default.Visibility,
-                        title = "Dekouvèt pa Nimewo Telefòn",
-                        subtitle = "Pèmèt zanmi ki gen nimewo w jwenn ou sou Plaspam",
+                        title = s("discover_phone_title"),
+                        subtitle = s("discover_phone_desc"),
                         checked = discoverableByPhone,
                         onCheckedChange = { onUpdatePhonePrivacy(it, showPhoneNumber) },
                         testTag = "setting_discoverable_by_phone_switch"
@@ -237,8 +273,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchItem(
                         icon = Icons.Default.Lock,
-                        title = "Montre Nimewo sou Pwofil Piblik",
-                        subtitle = "Pa defo, nimewo telefòn ou rete kache pou tout lòt itilizatè",
+                        title = s("show_phone_title"),
+                        subtitle = s("show_phone_desc"),
                         checked = showPhoneNumber,
                         onCheckedChange = { onUpdatePhonePrivacy(discoverableByPhone, it) },
                         testTag = "setting_show_phone_switch"
@@ -246,19 +282,19 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsNavigationItem(
                         icon = Icons.Default.Lock,
-                        title = "Chanje Nimewo Telefòn Verifye",
+                        title = s("change_phone_title"),
                         subtitle = if (verifiedPhoneNumber.isNotBlank())
-                            "Nimewo aktyèl: $verifiedPhoneNumber • Klike pou re-verifye"
+                            s("change_phone_current").replace("%s", verifiedPhoneNumber)
                         else
-                            "Verifye oswa mete ajou nimewo telefòn kont ou",
+                            s("change_phone_empty"),
                         onClick = onChangePhoneNumber,
                         testTag = "setting_change_phone_item"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchItem(
                         icon = Icons.Default.Fingerprint,
-                        title = "Debloke lokal pa Biyometrik",
-                        subtitle = "Pèmèt debloke sesyon lokal la rapidman sou aparèy sa a",
+                        title = s("biometric_title"),
+                        subtitle = s("biometric_desc"),
                         checked = isBiometricEnabled,
                         onCheckedChange = { onToggleBiometric(it) },
                         testTag = "setting_biometric_switch"
@@ -268,12 +304,12 @@ fun SettingsScreen(
 
             // 3. EKONOMI DONE & REZO
             item {
-                SettingsSectionHeader(title = "Ekonomi Done & Rezo")
+                SettingsSectionHeader(title = s("section_data"))
                 SettingsCardGroup {
                     SettingsSwitchItem(
                         icon = Icons.Default.DataUsage,
-                        title = "Mòd Ekonomi Done (Data Saver)",
-                        subtitle = "Redwi rezolisyon videyo ak imaj pou ekonomize megabyte sou done mobil",
+                        title = s("data_saver_title"),
+                        subtitle = s("data_saver_desc"),
                         checked = settings.isDataSaverEnabled,
                         onCheckedChange = { onDataSaverToggle(it) },
                         testTag = "setting_data_saver_switch"
@@ -283,20 +319,20 @@ fun SettingsScreen(
 
             // 4. PREFERANS VIDEYO
             item {
-                SettingsSectionHeader(title = "Preferans Videyo")
+                SettingsSectionHeader(title = s("section_video"))
                 SettingsCardGroup {
                     SettingsNavigationItem(
                         icon = Icons.Default.VideoSettings,
-                        title = "Kalisite Videyo pa Defo",
-                        subtitle = "${settings.videoQuality.label} • ${settings.videoQuality.detail}",
+                        title = s("video_quality_title"),
+                        subtitle = "${qualityLabel(settings.videoQuality)} • ${qualityDetail(settings.videoQuality)}",
                         onClick = { showVideoQualityDialog = true },
                         testTag = "setting_video_quality_item"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchItem(
                         icon = Icons.Default.VideoSettings,
-                        title = "Lekti Otomatik sou Wi-Fi Sèlman",
-                        subtitle = "Videyo yo p'ap jwe otomatikman sou rezo done mobil ou",
+                        title = s("autoplay_wifi_title"),
+                        subtitle = s("autoplay_wifi_desc"),
                         checked = settings.autoplayWifiOnly,
                         onCheckedChange = { onAutoplayWifiToggle(it) },
                         testTag = "setting_autoplay_wifi_switch"
@@ -304,8 +340,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchItem(
                         icon = Icons.Default.Audiotrack,
-                        title = "Kòmanse Videyo San Son (Bèbè)",
-                        subtitle = "Videyo yo ap kòmanse san son jiskaske ou klike sou yo",
+                        title = s("mute_default_title"),
+                        subtitle = s("mute_default_desc"),
                         checked = settings.muteByDefault,
                         onCheckedChange = { onMuteByDefaultToggle(it) },
                         testTag = "setting_mute_default_switch"
@@ -315,12 +351,12 @@ fun SettingsScreen(
 
             // 5. PREFERANS ODYO
             item {
-                SettingsSectionHeader(title = "Preferans Odyo")
+                SettingsSectionHeader(title = s("section_audio"))
                 SettingsCardGroup {
                     SettingsSwitchItem(
                         icon = Icons.Default.Audiotrack,
-                        title = "Koute nan Background",
-                        subtitle = "Kontinye jwe odyo a menm lè ekran an etenn oswa ou louvri yon lòt app",
+                        title = s("bg_audio_title"),
+                        subtitle = s("bg_audio_desc"),
                         checked = settings.backgroundAudioEnabled,
                         onCheckedChange = { onBackgroundAudioToggle(it) },
                         testTag = "setting_bg_audio_switch"
@@ -328,8 +364,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchItem(
                         icon = Icons.Default.Audiotrack,
-                        title = "Efè Sonò nan Aplikasyon an",
-                        subtitle = "Jwe ti son lè ou like, kòmante, oswa voye yon mesaj",
+                        title = s("sound_effects_title"),
+                        subtitle = s("sound_effects_desc"),
                         checked = settings.soundEffectsEnabled,
                         onCheckedChange = { onSoundEffectsToggle(it) },
                         testTag = "setting_sound_effects_switch"
@@ -337,8 +373,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsSwitchItem(
                         icon = Icons.Default.Audiotrack,
-                        title = "Normalizasyon Son",
-                        subtitle = "Kenbe menm nivo volim ant diferan videyo pou evite son fò toudenkou",
+                        title = s("audio_norm_title"),
+                        subtitle = s("audio_norm_desc"),
                         checked = settings.audioNormalization,
                         onCheckedChange = { onAudioNormalizationToggle(it) },
                         testTag = "setting_audio_norm_switch"
@@ -348,28 +384,28 @@ fun SettingsScreen(
 
             // 6. ÈD, SIPÒ & RÈGLEMAN
             item {
-                SettingsSectionHeader(title = "Èd, Sipò & Règleman")
+                SettingsSectionHeader(title = s("section_support"))
                 SettingsCardGroup {
                     SettingsNavigationItem(
                         icon = Icons.AutoMirrored.Filled.HelpOutline,
-                        title = "FAQ - Kesyon yo Poze Souvan",
-                        subtitle = "Jwenn repons rapid sou piblikasyon, konesans, ak lajan",
+                        title = s("faq_title"),
+                        subtitle = s("faq_subtitle"),
                         onClick = { showFaqSheet = true },
                         testTag = "setting_faq_item"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsNavigationItem(
                         icon = Icons.Default.Feedback,
-                        title = "Voye Kòmantè oswa Sijesyon (Feedback)",
-                        subtitle = "Ede ekip Plaspam la amelyore eksperyans ou",
+                        title = s("feedback_title"),
+                        subtitle = s("feedback_subtitle"),
                         onClick = { showFeedbackDialog = true },
                         testTag = "setting_feedback_item"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsNavigationItem(
                         icon = Icons.Default.Policy,
-                        title = "Règleman sou Konfidansyalite (Privacy Policy)",
-                        subtitle = "Kijan nou pwoteje ak jere done ou yo",
+                        title = s("privacy_policy_title"),
+                        subtitle = s("privacy_policy_subtitle"),
                         onClick = {
                             policyTypeToView = "privacy"
                             showPolicySheet = true
@@ -379,8 +415,8 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     SettingsNavigationItem(
                         icon = Icons.Default.Policy,
-                        title = "Kondisyon Itilizasyon & Gid Kominotè",
-                        subtitle = "Règ ak angajman pou yon kominote an sante",
+                        title = s("terms_title"),
+                        subtitle = s("terms_subtitle"),
                         onClick = {
                             policyTypeToView = "terms"
                             showPolicySheet = true
@@ -392,12 +428,12 @@ fun SettingsScreen(
 
             // 7. KONSÈNAN PLASPAM (ABOUT) & VÈSYON
             item {
-                SettingsSectionHeader(title = "Konsènan Plaspam")
+                SettingsSectionHeader(title = s("section_about"))
                 SettingsCardGroup {
                     SettingsNavigationItem(
                         icon = Icons.Default.Info,
-                        title = "Konsènan Platfòm Plaspam (About)",
-                        subtitle = "Misyon, ekip la, ak vizyon nou pou kreyatè yo",
+                        title = s("about_plaspam_title"),
+                        subtitle = s("about_plaspam_subtitle"),
                         onClick = { showAboutSheet = true },
                         testTag = "setting_about_item"
                     )
@@ -410,12 +446,12 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Nimewo Vèsyon",
+                                text = s("version_number"),
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${settings.appVersion} • Aplikasyon an ajou",
+                                text = "${settings.appVersion} • ${s("version_up_to_date")}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -425,7 +461,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                         ) {
                             Text(
-                                text = "Ofisyèl",
+                                text = s("version_official"),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -455,7 +491,7 @@ fun SettingsScreen(
                         ) {
                             Icon(imageVector = Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Fèmen Sesyon Lokal (Verouye)", fontWeight = FontWeight.SemiBold)
+                            Text(s("lock_session_btn"), fontWeight = FontWeight.SemiBold)
                         }
 
                         // Logout Button
@@ -473,7 +509,7 @@ fun SettingsScreen(
                         ) {
                             Icon(imageVector = Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Dekonekte nan Kont la", fontWeight = FontWeight.Bold)
+                            Text(s("logout_btn"), fontWeight = FontWeight.Bold)
                         }
 
                         // Delete Account Button
@@ -484,7 +520,7 @@ fun SettingsScreen(
                                 .testTag("settings_delete_account_btn")
                         ) {
                             Text(
-                                text = "Efase Kont Plaspam Mwen Pèmanan",
+                                text = s("delete_account_btn"),
                                 color = MaterialTheme.colorScheme.error,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -509,13 +545,13 @@ fun SettingsScreen(
             },
             title = {
                 Text(
-                    text = "Dekonekte nan Plaspam?",
+                    text = s("logout_confirm_title"),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "Èske ou sèten ou vle dekonekte nan kont ou a? Tout done ou yo ak preferans ou yo an sekirite, epi ou ka rekonekte nenpòt lè avèk nimewo telefòn ou oswa kont Google ou.",
+                    text = s("logout_confirm_desc"),
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -531,7 +567,7 @@ fun SettingsScreen(
                     ),
                     modifier = Modifier.testTag("confirm_logout_btn")
                 ) {
-                    Text("Dekonekte", fontWeight = FontWeight.Bold)
+                    Text(s("logout_confirm_btn"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -539,7 +575,7 @@ fun SettingsScreen(
                     onClick = { showLogoutConfirmDialog = false },
                     modifier = Modifier.testTag("cancel_logout_btn")
                 ) {
-                    Text("Anile")
+                    Text(s("cancel"))
                 }
             }
         )
@@ -548,10 +584,10 @@ fun SettingsScreen(
     if (showDeleteAccountDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteAccountDialog = false },
-            title = { Text("Efase Kont Plaspam Ou?", fontWeight = FontWeight.Bold) },
+            title = { Text(s("delete_account_title"), fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    text = "Aksyon sa a pèmanan. Li pral efase pwofil ou, libere @username ou an, retire nimewo telefòn ou nan dekouvèt kontak, epi fèmen sesyon w.",
+                    text = s("delete_account_desc"),
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -567,12 +603,12 @@ fun SettingsScreen(
                     ),
                     modifier = Modifier.testTag("confirm_delete_account_btn")
                 ) {
-                    Text("Efase Pèmanan", fontWeight = FontWeight.Bold)
+                    Text(s("delete_account_confirm"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAccountDialog = false }) {
-                    Text("Anile")
+                    Text(s("cancel"))
                 }
             }
         )
@@ -582,7 +618,7 @@ fun SettingsScreen(
     if (showThemeDialog) {
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
-            title = { Text("Chwazi Tèm Aplikasyon an", fontWeight = FontWeight.Bold) },
+            title = { Text(s("choose_theme"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ThemeMode.entries.forEach { mode ->
@@ -606,12 +642,12 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = mode.title,
+                                    text = themeTitle(mode),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = mode.description,
+                                    text = themeDesc(mode),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -622,13 +658,13 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showThemeDialog = false }) {
-                    Text("Fèmen")
+                    Text(s("close"))
                 }
             }
         )
     }
 
-    // SHEET: CHANJE LANG (Reitilize menm LanguagePickerBottomSheet ki nan ekran byenvini an)
+    // SHEET: CHANJE LANG
     if (showLanguageDialog) {
         LanguagePickerBottomSheet(
             languages = WELCOME_LANGUAGES,
@@ -638,7 +674,11 @@ fun SettingsScreen(
                     ?: AppLanguage.KREYOL
                 onLanguageChange(matched)
                 showLanguageDialog = false
-                Toast.makeText(context, "Lang chanje: ${selectedOption.label}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    "${AppStrings.get("language_changed_toast", matched)}: ${selectedOption.label}",
+                    Toast.LENGTH_SHORT
+                ).show()
             },
             onDismiss = { showLanguageDialog = false }
         )
@@ -648,11 +688,11 @@ fun SettingsScreen(
     if (showTextScaleDialog) {
         AlertDialog(
             onDismissRequest = { showTextScaleDialog = false },
-            title = { Text("Tay Tèks Aplikasyon an", fontWeight = FontWeight.Bold) },
+            title = { Text(s("choose_text_scale"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Chwazi gwosè tèks ki pi konfòtab pou lekti ou:",
+                        text = s("text_scale_hint"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -687,13 +727,13 @@ fun SettingsScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text(
-                                        text = "${scale.label} (${(scale.scale * 100).toInt()}%)",
+                                        text = "${scaleLabel(scale)} (${(scale.scale * 100).toInt()}%)",
                                         fontSize = (14 * scale.scale).sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = scale.description,
+                                        text = scaleDesc(scale),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -705,7 +745,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showTextScaleDialog = false }) {
-                    Text("Fèmen")
+                    Text(s("close"))
                 }
             }
         )
@@ -715,7 +755,7 @@ fun SettingsScreen(
     if (showVideoQualityDialog) {
         AlertDialog(
             onDismissRequest = { showVideoQualityDialog = false },
-            title = { Text("Kalisite Videyo pa Defo", fontWeight = FontWeight.Bold) },
+            title = { Text(s("video_quality_title"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     VideoQuality.entries.forEach { q ->
@@ -739,12 +779,12 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = q.label,
+                                    text = qualityLabel(q),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = q.detail,
+                                    text = qualityDetail(q),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -755,7 +795,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showVideoQualityDialog = false }) {
-                    Text("Fèmen")
+                    Text(s("close"))
                 }
             }
         )
@@ -852,7 +892,7 @@ fun SettingsScreen(
                 if (isPrivacy) {
                     Text(
                         text = "1. Koleksyon Done:\nNou kolekte enfòmasyon debaz ou bay pandan kreyasyon kont la (non, nimewo telefòn/imèl, biyografi). Done sa yo sèvi sèlman pou idantifikasyon ou sou platfòm lan.\n\n" +
-                                "2. Pwoteksyon Done:\nTout modpas ak tranzaksyon finansye yo chiffres avèk estanda sekirite wo nivo. Nou pa janm vann done ou bay okenn konpayi deyò.\n\n" +
+                                "2. Pwoteksyon Done:\nTout modpas ak tranzaksyon ou yo pwoteje avèk sekirite solid. Nou pa janm vann done ou bay okenn konpayi deyò.\n\n" +
                                 "3. Dwa Itilizatè:\nOu ka mande efase kont ou ak tout enfòmasyon ki asosye ak li nenpòt lè nan paramèt sa yo oswa lè ou kontakte ekip sipò a.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

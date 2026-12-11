@@ -577,8 +577,8 @@ class FeedScreenTest {
         composeTestRule.setContent {
             MyApplicationTheme {
                 com.zoutiw.plaspam.ui.screens.ConversationListView(
-                    conversations = emptyList(),
-                    statuses = emptyList(),
+                    conversations = com.zoutiw.plaspam.data.mock.MockChatData.sampleConversations,
+                    statuses = com.zoutiw.plaspam.data.mock.MockChatData.sampleStatuses,
                     currentUser = sampleAuthor,
                     onSelectConversation = {},
                     onPostStatus = { _, _ -> }

@@ -89,12 +89,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.zoutiw.plaspam.data.localization.AppStrings
 import com.zoutiw.plaspam.data.model.ActivityStatusAudience
 import com.zoutiw.plaspam.data.model.PhoneNumberValidator
 import com.zoutiw.plaspam.data.model.ProfileVisibilityAudience
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
 import com.zoutiw.plaspam.ui.theme.GwowEmerald
 import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
+import com.zoutiw.plaspam.ui.theme.LocalAppLanguage
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
 import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
 import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
@@ -118,6 +121,7 @@ fun PrivacySettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val appLanguage = LocalAppLanguage.current
     var showPrivateConfirmDialog by remember { mutableStateOf(false) }
     var showChangePhoneDialog by remember { mutableStateOf(false) }
     var displayedPhoneNumber by remember(userPhoneNumber) { mutableStateOf(userPhoneNumber) }
@@ -147,12 +151,12 @@ fun PrivacySettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("privacy_settings_screen"),
-        containerColor = GwowGlassTokens.PrimaryWhite,
+        containerColor = GwowGlassTokens.PrimaryBackground,
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(GwowGlassTokens.PrimaryWhite)
+                    .background(GwowGlassTokens.PrimaryBackground)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -173,14 +177,14 @@ fun PrivacySettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Tounen",
+                            contentDescription = AppStrings.get("settings_back", appLanguage),
                             tint = GwowGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(20.dp)
                         )
                     }
 
                     Text(
-                        text = "Konfidansyalite & Vizibilite",
+                        text = AppStrings.get("privacy_screen_title", appLanguage),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 18.sp
@@ -208,7 +212,7 @@ fun PrivacySettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GwowGlassTokens.PrimaryWhite)
+                .background(GwowGlassTokens.PrimaryBackground)
                 .padding(innerPadding)
                 .navigationBarsPadding()
                 .testTag("privacy_settings_list"),
@@ -432,7 +436,7 @@ fun PrivacySettingsScreen(
                             }
                         }
 
-                        HorizontalDivider(color = Color(0xFFE2E8F0))
+                        HorizontalDivider(color = GwowGlassTokens.CoolBorder)
 
                         // --- B. PHONE NUMBER VISIBILITY ---
                         PrivacyToggleRow(
@@ -832,7 +836,7 @@ fun PrivacySettingsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Aktive Maksimòm Pwoteksyon (Kache Imèl, Telefòn & Aktivite)",
+                                text = AppStrings.get("privacy_strict_preset", appLanguage),
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.5.sp
@@ -856,7 +860,7 @@ fun PrivacySettingsScreen(
                             .clickable {
                                 Toast.makeText(
                                     context,
-                                    "Paramèt konfidansyalite ou yo sove!",
+                                    AppStrings.get("privacy_saved_toast", appLanguage),
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 onBack()
@@ -875,7 +879,7 @@ fun PrivacySettingsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Sove & Aplike sou Pwofil",
+                                text = AppStrings.get("privacy_save_apply", appLanguage),
                                 color = Color.White,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp
@@ -1034,11 +1038,11 @@ private fun ChangePhoneNumberDialog(
     val focusManager = LocalFocusManager.current
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = GwowGlassTokens.PrimaryIndigo,
-        unfocusedBorderColor = Color(0xFFCBD5E1),
+        unfocusedBorderColor = GwowGlassTokens.CoolBorder,
         errorBorderColor = MaterialTheme.colorScheme.error,
         focusedLabelColor = GwowGlassTokens.PrimaryIndigo,
-        unfocusedContainerColor = Color(0xFFFBFDFF),
-        focusedContainerColor = Color.White
+        unfocusedContainerColor = GwowGlassTokens.SubtleIceSurface,
+        focusedContainerColor = GwowGlassTokens.PrimaryWhite
     )
 
     Dialog(
@@ -1185,7 +1189,7 @@ private fun ChangePhoneNumberDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFEF2F2))
+                                .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f))
                                 .border(
                                     width = 1.dp,
                                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.35f),
@@ -1298,7 +1302,7 @@ private fun PrivacyStatusPreviewPill(
         },
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
-            color = if (isVisibleToOthers) GwowEmerald.copy(alpha = 0.4f) else Color(0xFFCBD5E1)
+            color = if (isVisibleToOthers) GwowEmerald.copy(alpha = 0.4f) else GwowGlassTokens.CoolBorder
         ),
         modifier = Modifier.testTag(testTag)
     ) {
@@ -1462,7 +1466,7 @@ private fun ActivityAudienceOptionCard(
             )
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) GwowGlassTokens.PrimaryIndigo else Color(0xFFE2E8F0),
+                color = if (selected) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.CoolBorder,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable { onClick() }

@@ -127,7 +127,8 @@ fun ConversationListView(
     val readStateVersion = MockChatData.readConversationState.size
     // Use MockChatData to supply realistic development data while preserving real repo data when available
     val effectiveConversations = remember(conversations, deletedConvIds, readStateVersion) {
-        MockChatData.getEffectiveConversations(conversations).filter { it.id !in deletedConvIds }
+        val base = if (conversations.isEmpty()) emptyList() else MockChatData.getEffectiveConversations(conversations)
+        base.filter { it.id !in deletedConvIds }
     }
     val effectiveStatuses = remember(statuses, locallyPostedStatuses) {
         val base = MockChatData.getEffectiveStatuses(statuses)

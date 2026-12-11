@@ -117,7 +117,10 @@ class MainActivity : FragmentActivity() {
                 )
             }
 
-            CompositionLocalProvider(LocalDensity provides customDensity) {
+            CompositionLocalProvider(
+                LocalDensity provides customDensity,
+                com.zoutiw.plaspam.ui.theme.LocalAppLanguage provides settings.language
+            ) {
                 GwowTheme(darkTheme = isDarkTheme) {
                     GwowMainApp(
                         activity = this,

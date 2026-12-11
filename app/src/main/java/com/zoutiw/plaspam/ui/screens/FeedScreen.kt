@@ -861,8 +861,8 @@ private fun FeaturedKnowledgeCard(
             .gwowWhiteGlassCard(
                 cornerRadius = 22.dp,
                 elevation = 5.dp,
-                surfaceColor = Color(0xFFFFFFFF),
-                secondaryColor = Color(0xFFF8FAFC)
+                surfaceColor = GwowGlassTokens.PrimaryWhite,
+                secondaryColor = GwowGlassTokens.SecondaryPearl
             )
             .clickable { onClick() }
             .testTag("featured_knowledge_${post.id}")
@@ -1017,8 +1017,8 @@ private fun OptimisticPostUploadBanner(
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .testTag("post_upload_progress_bar"),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
-        border = BorderStroke(1.dp, if (uploadState.isError) Color(0xFFFECDD3) else Color(0xFFE2E8F0)),
+        colors = CardDefaults.cardColors(containerColor = GwowGlassTokens.PrimaryWhite),
+        border = BorderStroke(1.dp, if (uploadState.isError) Color(0xFFFECDD3) else GwowGlassTokens.CoolBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {

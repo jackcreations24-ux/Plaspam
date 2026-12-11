@@ -690,22 +690,14 @@ fun ProfileScreen(
         }
     }
 
-    // Real user posts from repository + isolated interactive preview fallback when user has no authored posts yet
+    // Real user posts from repository strictly (clean, zero fake preview data)
     val realUserPosts = remember(allPosts, user) {
         allPosts.filter { it.author.id == user.id }.map { it.copy(author = user) }
     }
     var localPreviewPosts by remember(user.id) {
-        mutableStateOf(MockProfileData.getPreviewPostsForUser(user))
+        mutableStateOf<List<Post>>(emptyList())
     }
-    val effectiveUserPosts = remember(realUserPosts, localPreviewPosts, user) {
-        val syncedPreviewPosts = localPreviewPosts.map { it.copy(author = user) }
-        if (realUserPosts.isEmpty()) {
-            syncedPreviewPosts
-        } else {
-            val realIds = realUserPosts.map { it.id }.toSet()
-            realUserPosts + syncedPreviewPosts.filter { it.id !in realIds }
-        }
-    }
+    val effectiveUserPosts = realUserPosts
 
     val mediaPosts = remember(effectiveUserPosts) {
         effectiveUserPosts.filter {
@@ -713,12 +705,11 @@ fun ProfileScreen(
         }
     }
 
-    val savedPosts = remember(allPosts, localPreviewPosts, isOwnProfile) {
+    val savedPosts = remember(allPosts, isOwnProfile) {
         if (!isOwnProfile) {
             emptyList()
         } else {
-            val realSaved = allPosts.filter { it.isSaved }
-            realSaved.ifEmpty { localPreviewPosts.filter { it.isSaved } }
+            allPosts.filter { it.isSaved }
         }
     }
 
@@ -726,7 +717,7 @@ fun ProfileScreen(
         when {
             selectedTab == 1 -> mediaPosts
             isOwnProfile && selectedTab == 2 -> savedPosts
-            else -> mediaPosts
+            else -> effectiveUserPosts
         }
     }
 
@@ -734,22 +725,19 @@ fun ProfileScreen(
         activeGridPosts.chunked(3)
     }
 
-    // Statistics calculation using real data when available and preview metadata fallback
-    val friendsCountText = remember(user.followersCount, profileMeta) {
-        val count = if (user.followersCount > 0) user.followersCount else profileMeta.friendsCount
-        MockProfileData.formatCompactCount(count)
+    // Statistics calculation using real data strictly
+    val friendsCountText = remember(user.followersCount) {
+        MockProfileData.formatCompactCount(user.followersCount)
     }
-    val groupsCountText = remember(profileMeta) {
-        MockProfileData.formatCompactCount(profileMeta.groupsCount)
+    val groupsCountText = remember {
+        "0"
     }
-    val postsCountText = remember(realUserPosts.size, profileMeta) {
-        val count = if (realUserPosts.isNotEmpty()) realUserPosts.size else profileMeta.totalPostsCount
-        MockProfileData.formatCompactCount(count)
+    val postsCountText = remember(realUserPosts.size) {
+        MockProfileData.formatCompactCount(realUserPosts.size)
     }
-    val savedCountText = remember(allPosts, profileMeta) {
+    val savedCountText = remember(allPosts) {
         val realSavedCount = allPosts.count { it.isSaved }
-        val count = if (realSavedCount > 1) realSavedCount else profileMeta.savedCount
-        MockProfileData.formatCompactCount(count)
+        MockProfileData.formatCompactCount(realSavedCount)
     }
 
     Box(
@@ -1385,8 +1373,8 @@ fun ProfileScreen(
                                 .gwowWhiteGlassCard(
                                     cornerRadius = 18.dp,
                                     elevation = 3.dp,
-                                    surfaceColor = Color(0xFFFFFFFF),
-                                    secondaryColor = Color(0xFFF8FAFC)
+                                    surfaceColor = GwowGlassTokens.PrimaryWhite,
+                                    secondaryColor = GwowGlassTokens.SecondaryPearl
                                 )
                                 .padding(12.dp)
                         ) {
@@ -3166,8 +3154,8 @@ private fun ProfileStatisticsPanel(
             .gwowWhiteGlassCard(
                 cornerRadius = 20.dp,
                 elevation = 5.dp,
-                surfaceColor = Color(0xFFFFFFFF),
-                secondaryColor = Color(0xFFF4F7FB)
+                surfaceColor = GwowGlassTokens.PrimaryWhite,
+                secondaryColor = GwowGlassTokens.SubtleIceSurface
             )
             .testTag("profile_statistics_panel")
     ) {

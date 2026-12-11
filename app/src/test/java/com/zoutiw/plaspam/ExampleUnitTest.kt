@@ -92,5 +92,36 @@ class ExampleUnitTest {
     val resolved = com.zoutiw.plaspam.data.model.AppLanguage.entries.find { it.code.equals("ht", ignoreCase = true) }
     assertEquals(com.zoutiw.plaspam.data.model.AppLanguage.KREYOL, resolved)
   }
+
+  @Test
+  fun testDarkThemeTokens_areTrulyDarkWithHighContrastText() {
+    assertEquals(
+      com.zoutiw.plaspam.ui.theme.GwowWhiteBackground,
+      com.zoutiw.plaspam.ui.theme.GwowDarkBackground
+    )
+    val darkScheme = com.zoutiw.plaspam.ui.theme.DarkGlassColorScheme
+    assertTrue("Dark background should be low-luminance", darkScheme.background.red < 0.15f && darkScheme.background.green < 0.15f)
+    assertTrue("Dark onBackground should be light text", darkScheme.onBackground.red > 0.85f && darkScheme.onBackground.green > 0.85f)
+  }
+
+  @Test
+  fun testAppStrings_supportsAllFourLanguagesWithoutLegacyBrandingOrTechnicalJargon() {
+    val requiredKeys = listOf(
+      "settings_title", "section_appearance", "theme_title", "language_title",
+      "about_plaspam_title", "about_plaspam_subtitle", "logout_btn",
+      "privacy_screen_title", "status_duration_12h", "status_duration_permanent"
+    )
+    for (lang in com.zoutiw.plaspam.data.model.AppLanguage.entries) {
+      for (key in requiredKeys) {
+        val value = com.zoutiw.plaspam.data.localization.AppStrings.get(key, lang)
+        assertTrue("Key '$key' should be translated for $lang", value.isNotBlank() && value != key)
+        assertFalse("Key '$key' must not mention Gwow in $lang", value.contains("gwow", ignoreCase = true))
+        assertFalse("Key '$key' must not expose encryption jargon in $lang", value.contains("aes", ignoreCase = true) || value.contains("gcm", ignoreCase = true))
+      }
+    }
+    assertEquals("Settings & Preferences", com.zoutiw.plaspam.data.localization.AppStrings.get("settings_title", com.zoutiw.plaspam.data.model.AppLanguage.ENGLISH))
+    assertEquals("Paramètres & Préférences", com.zoutiw.plaspam.data.localization.AppStrings.get("settings_title", com.zoutiw.plaspam.data.model.AppLanguage.FRANCAIS))
+    assertEquals("Ajustes y Preferencias", com.zoutiw.plaspam.data.localization.AppStrings.get("settings_title", com.zoutiw.plaspam.data.model.AppLanguage.ESPANOL))
+  }
 }
 

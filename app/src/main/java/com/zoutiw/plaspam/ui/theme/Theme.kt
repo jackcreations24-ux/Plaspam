@@ -9,11 +9,17 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.zoutiw.plaspam.data.model.AppLanguage
+
+val LocalAppLanguage = compositionLocalOf { AppLanguage.KREYOL }
+val LocalIsDarkTheme = compositionLocalOf { false }
 
 private val WhiteGlassColorScheme =
   lightColorScheme(
@@ -37,27 +43,52 @@ private val WhiteGlassColorScheme =
     outlineVariant = Color(0x33CBD5E1),
   )
 
+val DarkGlassColorScheme =
+  darkColorScheme(
+    primary = GwowIndigoLight,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF312E81),
+    onPrimaryContainer = Color(0xFFEEF2FF),
+    secondary = GwowSecondaryAccent,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFF4C1D95),
+    onSecondaryContainer = Color(0xFFF3E8FF),
+    tertiary = GwowHighlightPink,
+    onTertiary = Color.White,
+    background = Color(0xFF0F172A),
+    onBackground = Color(0xFFF8FAFC),
+    surface = Color(0xFF1E293B),
+    onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF334155),
+    onSurfaceVariant = Color(0xFF94A3B8),
+    outline = Color(0xFF475569),
+    outlineVariant = Color(0x33475569),
+  )
+
 @Composable
 fun GwowTheme(
   darkTheme: Boolean = false,
   dynamicColor: Boolean = false,
   content: @Composable () -> Unit,
 ) {
-  // Strict White-Background 3D Glassmorphism visual target
-  val colorScheme = WhiteGlassColorScheme
+  val colorScheme = if (darkTheme) DarkGlassColorScheme else WhiteGlassColorScheme
 
   val view = LocalView.current
   if (!view.isInEditMode) {
     SideEffect {
       val window = (view.context as? Activity)?.window
       if (window != null) {
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
-        WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = true
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+        WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
       }
     }
   }
 
-  MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+  CompositionLocalProvider(
+    LocalIsDarkTheme provides darkTheme
+  ) {
+    MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+  }
 }
 
 @Composable

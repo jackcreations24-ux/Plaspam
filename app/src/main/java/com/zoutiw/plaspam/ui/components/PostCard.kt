@@ -343,13 +343,13 @@ fun PostCard(
             .gwowWhiteGlassCard(
                 cornerRadius = 22.dp,
                 elevation = 4.dp,
-                surfaceColor = Color(0xFFFFFFFF),
-                secondaryColor = Color(0xFFFFFFFF)
+                surfaceColor = GwowGlassTokens.PrimaryWhite,
+                secondaryColor = GwowGlassTokens.PrimaryWhite
             )
             .testTag("post_card_${post.id}"),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFFFFFFF)
+            containerColor = GwowGlassTokens.PrimaryWhite
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 0.dp,
@@ -357,7 +357,7 @@ fun PostCard(
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = Color(0xFFE2E8F0)
+            color = GwowGlassTokens.CoolBorder
         )
     ) {
         Column(
@@ -579,6 +579,7 @@ fun PostHeader(
                 )
             }
 
+            val isDark = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
             MaterialTheme(
                 shapes = MaterialTheme.shapes.copy(extraSmall = RoundedCornerShape(22.dp))
             ) {
@@ -586,28 +587,28 @@ fun PostHeader(
                     expanded = isMenuExpanded,
                     onDismissRequest = { isMenuExpanded = false },
                     shape = RoundedCornerShape(22.dp),
-                    containerColor = Color(0xF5FFFFFF),
+                    containerColor = if (isDark) Color(0xF5131928) else Color(0xF5FFFFFF),
                     tonalElevation = 0.dp,
                     shadowElevation = 12.dp,
                     border = BorderStroke(
                         width = 1.2.dp,
                         brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFFFFFFFF),
-                                Color(0xFFDCE4FF),
-                                Color(0xFFE9D5FF)
-                            )
+                            colors = if (isDark) {
+                                listOf(Color(0x5594A3B8), Color(0xFF334155), Color(0xFF4C1D95))
+                            } else {
+                                listOf(Color(0xFFFFFFFF), Color(0xFFDCE4FF), Color(0xFFE9D5FF))
+                            }
                         )
                     ),
                     modifier = Modifier
                         .width(232.dp)
                         .background(
                             brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFAFFFFFF),
-                                    Color(0xF5F8FAFC),
-                                    Color(0xF2F4F7FB)
-                                )
+                                colors = if (isDark) {
+                                    listOf(Color(0xFA182034), Color(0xF5131928), Color(0xF20F172A))
+                                } else {
+                                    listOf(Color(0xFAFFFFFF), Color(0xF5F8FAFC), Color(0xF2F4F7FB))
+                                }
                             ),
                             shape = RoundedCornerShape(22.dp)
                         )
@@ -2825,19 +2826,20 @@ fun PostReactionPickerOverlay(
         emojiRepository.getByCategory(activeCategory)
     }
 
+    val isDarkOverlay = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
     Surface(
         shape = RoundedCornerShape(26.dp),
-        color = Color(0xFAFFFFFF),
+        color = if (isDarkOverlay) Color(0xFA131928) else Color(0xFAFFFFFF),
         tonalElevation = 0.dp,
         shadowElevation = 14.dp,
         border = BorderStroke(
             width = 1.2.dp,
             brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color(0xFFFFFFFF),
-                    Color(0xFFDCE4FF),
-                    Color(0xFFE9D5FF)
-                )
+                colors = if (isDarkOverlay) {
+                    listOf(Color(0x5594A3B8), Color(0xFF334155), Color(0xFF4C1D95))
+                } else {
+                    listOf(Color(0xFFFFFFFF), Color(0xFFDCE4FF), Color(0xFFE9D5FF))
+                }
             )
         ),
         modifier = Modifier
@@ -2860,11 +2862,11 @@ fun PostReactionPickerOverlay(
             modifier = Modifier
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFFFFFFFF),
-                            Color(0xFFF8FAFC),
-                            Color(0xFFF1F5F9)
-                        )
+                        colors = if (isDarkOverlay) {
+                            listOf(Color(0xFF182034), Color(0xFF131928), Color(0xFF0F172A))
+                        } else {
+                            listOf(Color(0xFFFFFFFF), Color(0xFFF8FAFC), Color(0xFFF1F5F9))
+                        }
                     )
                 )
                 .padding(horizontal = 10.dp, vertical = 8.dp)

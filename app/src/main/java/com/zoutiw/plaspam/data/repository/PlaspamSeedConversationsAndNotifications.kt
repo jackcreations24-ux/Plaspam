@@ -10,45 +10,7 @@ import com.zoutiw.plaspam.data.model.NotificationType
 import com.zoutiw.plaspam.data.model.User
 
 internal fun buildInitialPlaspamConversations(): List<Conversation> {
-    return MockChatData.getEffectiveConversations(
-        listOf(
-            Conversation(
-                id = "conv_sarah",
-                participant = User(
-                    id = "usr_sarah_102",
-                    username = "sarah.tech",
-                    name = "Sarah Jean-Louis",
-                    avatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
-                    bio = "Android Engineer",
-                    isVerified = true
-                ),
-                lastMessage = "Mèsi pou fidbak la sou videyo Watch Mode a! M ap poste kòd sous la byento.",
-                lastTimestamp = System.currentTimeMillis() - 1000 * 60 * 8,
-                unreadCount = 1,
-                isOnline = true,
-                isPinned = true,
-                isVerified = true,
-                formattedTime = "12:50"
-            ),
-            Conversation(
-                id = "conv_marcus",
-                participant = User(
-                    id = "usr_marcus_205",
-                    username = "marcus.saas",
-                    name = "Marcus Valéry",
-                    avatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
-                    bio = "SaaS Creator",
-                    isVerified = true
-                ),
-                lastMessage = "Bonjou Alex, èske w te resevwa watermark dijital sou pake konesans lan?",
-                lastTimestamp = System.currentTimeMillis() - 1000 * 60 * 45,
-                unreadCount = 0,
-                isOnline = true,
-                isVerified = true,
-                formattedTime = "11:40"
-            )
-        )
-    )
+    return emptyList()
 }
 
 internal suspend fun seedPlaspamMessagesAndNotifications(dao: GwowDao) {

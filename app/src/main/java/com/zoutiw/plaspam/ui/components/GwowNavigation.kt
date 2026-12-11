@@ -89,8 +89,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Home
+import com.zoutiw.plaspam.data.localization.AppStrings
 import com.zoutiw.plaspam.ui.theme.GwowBrandWordmark
 import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
+import com.zoutiw.plaspam.ui.theme.LocalAppLanguage
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
 import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
 import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
@@ -126,6 +129,8 @@ fun GwowTopBar(
     isVoiceSearchEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val appLanguage = LocalAppLanguage.current
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = GwowGlassTokens.PrimaryWhite,
@@ -215,7 +220,7 @@ fun GwowTopBar(
                             }
                         }
 
-                        // Center: Signature Plaspam Wordmark ("Gwow" in #111827 + "App" in #5145E5 -> #7C3AED)
+                        // Center: Signature Plaspam Wordmark
                         GwowBrandWordmark(
                             fontSize = 22.sp,
                             modifier = Modifier.align(Alignment.Center)
@@ -231,19 +236,21 @@ fun GwowTopBar(
                                     .clip(RoundedCornerShape(50))
                                     .background(
                                         Brush.horizontalGradient(
-                                            colors = listOf(
-                                                Color(0xFFF4F7FB),
-                                                Color(0xFFFDF2F8)
-                                            )
+                                            colors = if (isDark) {
+                                                listOf(Color(0xFF1E293B), Color(0xFF31102F))
+                                            } else {
+                                                listOf(Color(0xFFF4F7FB), Color(0xFFFDF2F8))
+                                            }
                                         )
                                     )
                                     .border(
                                         width = 1.dp,
                                         brush = Brush.horizontalGradient(
-                                            colors = listOf(
-                                                Color(0xFFD8E2F2),
-                                                Color(0xFFFBCFE8)
-                                            )
+                                            colors = if (isDark) {
+                                                listOf(Color(0xFF334155), Color(0xFF831843))
+                                            } else {
+                                                listOf(Color(0xFFD8E2F2), Color(0xFFFBCFE8))
+                                            }
                                         ),
                                         shape = RoundedCornerShape(50)
                                     )
@@ -314,7 +321,7 @@ fun GwowTopBar(
                         Surface(
                             shape = RoundedCornerShape(24.dp),
                             color = GwowGlassTokens.SubtleIceSurface,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD8E2F2)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, GwowGlassTokens.CoolBorder),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(42.dp)
@@ -348,7 +355,7 @@ fun GwowTopBar(
                                     decorationBox = { innerTextField ->
                                         if (searchQuery.isEmpty()) {
                                             Text(
-                                                text = "Chèche videyo, konesans, kreyatè...",
+                                                text = AppStrings.get("search_placeholder", appLanguage),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = GwowGlassTokens.TextSecondary.copy(alpha = 0.75f),
                                                 maxLines = 1,
@@ -404,12 +411,21 @@ fun GwowTopBar(
                     .height(1.dp)
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFFE2E8F0),
-                                Color(0xFFC7D2FE).copy(alpha = 0.65f),
-                                Color(0xFFFBCFE8).copy(alpha = 0.65f),
-                                Color(0xFFE2E8F0)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF1E293B),
+                                    Color(0xFF4F46E5).copy(alpha = 0.45f),
+                                    Color(0xFFDB2777).copy(alpha = 0.40f),
+                                    Color(0xFF1E293B)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFE2E8F0),
+                                    Color(0xFFC7D2FE).copy(alpha = 0.65f),
+                                    Color(0xFFFBCFE8).copy(alpha = 0.65f),
+                                    Color(0xFFE2E8F0)
+                                )
+                            }
                         )
                     )
             )
@@ -429,6 +445,8 @@ fun GwowBottomNav(
     isKnowledgeEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val appLanguage = LocalAppLanguage.current
     val dockShape = RoundedCornerShape(30.dp)
 
     Box(
@@ -437,7 +455,7 @@ fun GwowBottomNav(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        // Translucent White 3D Glass Dock with soft pastel blue/violet/pink inner reflections
+        // Translucent 3D Glass Dock with soft ambient reflections
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -445,8 +463,8 @@ fun GwowBottomNav(
                 .gwowWhiteGlassCard(
                     cornerRadius = 30.dp,
                     elevation = 10.dp,
-                    surfaceColor = Color(0xFAFFFFFF),
-                    secondaryColor = Color(0xF5F4F7FB)
+                    surfaceColor = if (isDark) Color(0xFA131928) else Color(0xFAFFFFFF),
+                    secondaryColor = if (isDark) Color(0xF51B2336) else Color(0xF5F4F7FB)
                 )
         ) {
             // Subtle pastel blue-left and pink-right ambient glass reflection
@@ -455,11 +473,19 @@ fun GwowBottomNav(
                     .fillMaxSize()
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFFE0E7FF).copy(alpha = 0.35f),
-                                Color.White.copy(alpha = 0.85f),
-                                Color(0xFFFCE7F3).copy(alpha = 0.32f)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF312E81).copy(alpha = 0.28f),
+                                    Color(0xFF131928).copy(alpha = 0.88f),
+                                    Color(0xFF831843).copy(alpha = 0.24f)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFE0E7FF).copy(alpha = 0.35f),
+                                    Color.White.copy(alpha = 0.85f),
+                                    Color(0xFFFCE7F3).copy(alpha = 0.32f)
+                                )
+                            }
                         ),
                         shape = dockShape
                     )
@@ -476,7 +502,7 @@ fun GwowBottomNav(
                 // 1. Aktyalite (Feed)
                 val isFeedSelected = currentDestination == GwowDestination.FEED
                 BottomNavCustomItem(
-                    title = GwowDestination.FEED.title,
+                    title = AppStrings.get("nav_feed_label", appLanguage),
                     icon = if (isFeedSelected) GwowDestination.FEED.activeIcon else GwowDestination.FEED.inactiveIcon,
                     isSelected = isFeedSelected,
                     onClick = { onNavigate(GwowDestination.FEED) },
@@ -488,7 +514,7 @@ fun GwowBottomNav(
                 if (isPrivateChatEnabled) {
                     val isMsgSelected = currentDestination == GwowDestination.MESSAGES
                     BottomNavCustomItem(
-                        title = GwowDestination.MESSAGES.title,
+                        title = AppStrings.get("messages_title", appLanguage),
                         icon = if (isMsgSelected) GwowDestination.MESSAGES.activeIcon else GwowDestination.MESSAGES.inactiveIcon,
                         isSelected = isMsgSelected,
                         unreadCount = unreadMessagesCount,
@@ -501,7 +527,7 @@ fun GwowBottomNav(
                 // 3. Pibliye (Knowledge / Post Create)
                 if (isKnowledgeEnabled) {
                     BottomNavCustomItem(
-                        title = "Pibliye",
+                        title = AppStrings.get("nav_publish_label", appLanguage),
                         icon = Icons.Default.Add,
                         isSelected = false,
                         onClick = onOpenCreateKnowledge,
@@ -513,7 +539,7 @@ fun GwowBottomNav(
                 // 4. Profil (Avatar inside 3D glossy violet-pink ring)
                 val isProfileSelected = currentDestination == GwowDestination.PROFILE
                 BottomNavCustomItem(
-                    title = GwowDestination.PROFILE.title,
+                    title = AppStrings.get("profile_title", appLanguage),
                     icon = if (isProfileSelected) GwowDestination.PROFILE.activeIcon else GwowDestination.PROFILE.inactiveIcon,
                     avatarUrl = userAvatarUrl,
                     isSelected = isProfileSelected,

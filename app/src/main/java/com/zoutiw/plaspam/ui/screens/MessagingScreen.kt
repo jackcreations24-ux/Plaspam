@@ -63,7 +63,7 @@ fun MessagingScreen(
 
     val readStateVersion = MockChatData.readConversationState.size
     val allUnfilteredConversations = remember(conversations, createdConversations.size, readStateVersion) {
-        val base = MockChatData.getEffectiveConversations(conversations)
+        val base = if (conversations.isEmpty()) emptyList() else MockChatData.getEffectiveConversations(conversations)
         createdConversations + base.filter { b -> createdConversations.none { it.id == b.id } }
     }
 
