@@ -3,7 +3,7 @@ package com.zoutiw.plaspam
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.zoutiw.plaspam.data.model.PostType
-import com.zoutiw.plaspam.data.repository.GwowRepository
+import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -18,15 +18,15 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
-class GwowRepositoryRobolectricTest {
+class PlaspamRepositoryRobolectricTest {
 
-    private lateinit var repository: GwowRepository
+    private lateinit var repository: PlaspamRepository
     private lateinit var context: Context
 
     @Before
     fun setup() {
         context = ApplicationProvider.getApplicationContext<Context>()
-        repository = GwowRepository(context)
+        repository = PlaspamRepository(context)
     }
 
     @org.junit.After
@@ -41,10 +41,12 @@ class GwowRepositoryRobolectricTest {
     fun testCurrentUserProfileState() {
         val user = repository.currentUser.value
         assertNotNull(user)
-        assertEquals("usr_current_8921", user.id)
-        assertEquals("alex.gwow", user.username)
-        assertTrue(user.isVerified)
-        assertTrue(user.interests.contains("Teknoloji"))
+        assertEquals("usr_guest", user.id)
+        assertEquals("itilizate", user.username)
+        assertEquals("Itilizatè Plaspam", user.name)
+        assertFalse(user.isVerified)
+        assertEquals(0, user.followersCount)
+        assertTrue(user.interests.isEmpty())
     }
 
     @Test
@@ -56,7 +58,7 @@ class GwowRepositoryRobolectricTest {
         val statuses = repository.statusesFlow.value
         val created = statuses.find { it.title == "Test AI Strategy" }
         assertNotNull(created)
-        assertEquals("alex.gwow", created?.author?.username)
+        assertEquals("itilizate", created?.author?.username)
     }
 
     @Test
@@ -77,8 +79,15 @@ class GwowRepositoryRobolectricTest {
 
     @Test
     fun testToggleLikeAndSavePost() = runBlocking {
-        val postsInitial = repository.postsFlow.first { it.isNotEmpty() }
-        val targetPost = postsInitial.first()
+        val createdPostId = repository.createGeneralPost(
+            title = "Pòs Tès Reyèl",
+            content = "Kontni kreyatè sou Plaspam san fo done",
+            mediaUrl = "",
+            type = PostType.TEXT,
+            tags = listOf("Plaspam")
+        )
+        val postsInitial = repository.postsFlow.first { list -> list.any { it.id == createdPostId } }
+        val targetPost = postsInitial.first { it.id == createdPostId }
 
         // Test Like
         repository.toggleLike(targetPost.id, currentLiked = false, currentCount = targetPost.likesCount)
@@ -115,7 +124,7 @@ class GwowRepositoryRobolectricTest {
             content = "Bèl panse enstriktif avèk background Royal Gold!",
             mediaUrl = encodedMediaUrl,
             type = PostType.TEXT,
-            tags = listOf("Gwow", "TiPanseEnstriktif")
+            tags = listOf("Plaspam", "TiPanseEnstriktif")
         )
         val posts = repository.postsFlow.first { list -> list.any { it.id == postId } }
         val createdPost = posts.first { it.id == postId }
@@ -134,7 +143,7 @@ class GwowRepositoryRobolectricTest {
         assertFalse(messages.isEmpty())
         val sentMessage = messages.find { it.text == "Bonjou soti nan tès otomatize a!" }
         assertNotNull(sentMessage)
-        assertEquals("usr_current_8921", sentMessage?.senderId)
+        assertEquals("usr_guest", sentMessage?.senderId)
         assertTrue(sentMessage?.isOutgoing == true)
     }
 
@@ -243,13 +252,13 @@ class GwowRepositoryRobolectricTest {
             id = "msg_search_2",
             conversationId = "conv_1",
             senderId = "usr_1",
-            text = "Achitekti_Gwow.pdf|2.4 MB|application/pdf",
+            text = "Achitekti_Plaspam.pdf|2.4 MB|application/pdf",
             mediaType = "DOCUMENT",
             timestamp = 2000L,
             isOutgoing = false
         )
         val extractedDoc = com.zoutiw.plaspam.ui.screens.extractSearchableMessageText(docMsg)
-        assertTrue(extractedDoc.contains("Achitekti_Gwow.pdf", ignoreCase = true))
+        assertTrue(extractedDoc.contains("Achitekti_Plaspam.pdf", ignoreCase = true))
 
         val highlighted = com.zoutiw.plaspam.ui.screens.buildSearchHighlightedAnnotatedString(
             text = "Wi Sarah! Watch Mode la vrèman pwòp.",
@@ -283,7 +292,7 @@ class GwowRepositoryRobolectricTest {
         val forwardedMsg = com.zoutiw.plaspam.data.model.Message(
             id = "msg_fwd_1",
             conversationId = convId,
-            senderId = "usr_current_8921",
+            senderId = "usr_guest",
             text = encodedFwd,
             mediaUrl = "https://images.unsplash.com/photo-1522071820081-009f0129c71c",
             mediaType = "IMAGE",
@@ -567,6 +576,3 @@ class GwowRepositoryRobolectricTest {
         assertTrue(com.zoutiw.plaspam.data.local.ChatDraftLocalStore.getRecipientReadTimestamp(context, convId) > 0L)
     }
 }
-
-
-

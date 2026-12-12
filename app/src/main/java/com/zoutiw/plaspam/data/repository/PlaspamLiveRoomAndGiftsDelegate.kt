@@ -1,6 +1,6 @@
 package com.zoutiw.plaspam.data.repository
 
-import com.zoutiw.plaspam.data.local.GwowDao
+import com.zoutiw.plaspam.data.local.PlaspamDao
 import com.zoutiw.plaspam.data.local.NotificationEntity
 import com.zoutiw.plaspam.data.local.PostEntity
 import com.zoutiw.plaspam.data.model.GuestInviteStatus
@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 internal class PlaspamLiveRoomAndGiftsDelegate(
-    private val dao: GwowDao,
+    private val dao: PlaspamDao,
     private val currentUser: StateFlow<User>,
     private val uniqueId: (String) -> String,
     private val onGiftAppliedToBattle: (roomId: String, sender: User, giftName: String, comboCount: Int, totalCost: Int, targetContenderSide: Int) -> Unit
@@ -196,7 +196,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
                         id = "lmsg_init_$now",
                         roomId = roomId,
                         sender = hostUser,
-                        text = "Sesyon an dirèk kòmanse! Kamera ak odyo aktif nan Gwow Live Room.",
+                        text = "Sesyon an dirèk kòmanse! Kamera ak odyo aktif nan Plaspam Live Room.",
                         type = LiveChatMessageType.HOST_ANNOUNCEMENT,
                         vipLevel = 10,
                         isModerator = true
@@ -205,28 +205,10 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
             )
         }
         _liveSupportersByRoom.value = _liveSupportersByRoom.value.toMutableMap().apply {
-            put(roomId, _liveSupportersByRoom.value["live_room_sarah_102"] ?: emptyList())
+            put(roomId, emptyList())
         }
         _liveInvitationsByRoom.value = _liveInvitationsByRoom.value.toMutableMap().apply {
-            put(
-                roomId,
-                listOf(
-                    LiveGuestInvitation(
-                        id = "inv_host_sarah_$now",
-                        roomId = roomId,
-                        targetUser = User(
-                            id = "usr_sarah_102",
-                            username = "sarah.tech",
-                            name = "Sarah Jean-Louis",
-                            avatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
-                            bio = "Android Architect",
-                            isVerified = true
-                        ),
-                        invitedByHost = false,
-                        status = GuestInviteStatus.PENDING
-                    )
-                )
-            )
+            put(roomId, emptyList())
         }
         return newSession
     }
@@ -600,7 +582,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
             NotificationEntity(
                 id = uniqueId("notif_rep"),
                 title = "Rapò Moderasyon Anrejistre",
-                message = "Ekip sekirite Gwow Live resevwa rapò ou a ($reason).",
+                message = "Ekip sekirite Plaspam Live resevwa rapò ou a ($reason).",
                 type = NotificationType.MESSAGE.name,
                 targetId = targetUserId ?: roomId,
                 timestamp = System.currentTimeMillis(),

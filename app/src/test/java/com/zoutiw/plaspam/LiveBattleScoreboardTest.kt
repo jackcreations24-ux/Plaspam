@@ -13,7 +13,7 @@ import com.zoutiw.plaspam.data.model.LiveBattleJudge
 import com.zoutiw.plaspam.data.model.LiveCoinTransactionResult
 import com.zoutiw.plaspam.data.model.LivePKBattleState
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.repository.GwowRepository
+import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.ui.components.LiveBattlePersistentScoreboard
 import com.zoutiw.plaspam.ui.theme.GwowTheme
 import org.junit.Assert.assertEquals
@@ -135,7 +135,7 @@ class LiveBattleScoreboardTest {
     @Test
     fun scoreboard_updatesInstantlyWhenJudgeSubmitsScore_viaRepository() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
         try {
             val roomId = "live_room_sarah_102"
 
@@ -203,7 +203,7 @@ class LiveBattleScoreboardTest {
     @Test
     fun scoreboard_updatesInstantlyWhenPublicGiftSent() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
         try {
             val roomId = "live_room_sarah_102"
 

@@ -15,7 +15,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.zoutiw.plaspam.data.model.LiveCoinTransactionResult
-import com.zoutiw.plaspam.data.repository.GwowRepository
+import com.zoutiw.plaspam.data.model.Post
+import com.zoutiw.plaspam.data.model.PostType
+import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.ui.screens.LiveStudioRoomScreen
 import com.zoutiw.plaspam.ui.theme.GwowTheme
 import kotlinx.coroutines.runBlocking
@@ -33,10 +36,56 @@ class LiveStudioRoomTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    private fun createTestLiveRoom(
+        repository: PlaspamRepository,
+        postId: String = "sarah_102",
+        hostId: String = "usr_sarah_102",
+        hostUsername: String = "sarah.tech",
+        hostName: String = "Sarah Jean-Louis",
+        withCoHostsAndJudges: Boolean = true
+    ): String {
+        val hostUser = User(
+            id = hostId,
+            username = hostUsername,
+            name = hostName,
+            avatarUrl = "",
+            bio = "Plaspam Creator",
+            isVerified = true
+        )
+        val post = Post(
+            id = postId,
+            author = hostUser,
+            type = PostType.LIVE,
+            title = "$hostName Live Studio",
+            content = "Live broadcast",
+            tags = listOf("PlaspamLive")
+        )
+        val room = repository.getOrCreateLiveRoomForPost(post)
+        if (withCoHostsAndJudges) {
+            val nadia = User(id = "usr_nadia_cohost", username = "nadia.d", name = "Nadia D", avatarUrl = "", bio = "Co-host")
+            val kyle = User(id = "usr_kyle_cohost", username = "kyle.chen", name = "Kyle Chen", avatarUrl = "", bio = "Co-host")
+            val judge1 = User(id = "usr_judge_1", username = "jij.pierre", name = "Pierre Alix", avatarUrl = "", bio = "Judge")
+            val judge2 = User(id = "usr_judge_2", username = "jij.nadine", name = "Nadine Joseph", avatarUrl = "", bio = "Judge")
+
+            repository.inviteGuestToLiveRoom(room.id, nadia)
+            repository.liveInvitationsByRoom.value[room.id]?.firstOrNull { it.targetUser.id == nadia.id }?.let {
+                repository.respondToGuestInvitation(room.id, it.id, accept = true)
+            }
+            repository.inviteGuestToLiveRoom(room.id, kyle)
+            repository.liveInvitationsByRoom.value[room.id]?.firstOrNull { it.targetUser.id == kyle.id }?.let {
+                repository.respondToGuestInvitation(room.id, it.id, accept = true)
+            }
+            repository.inviteGuestToLiveRoom(room.id, judge1)
+            repository.inviteGuestToLiveRoom(room.id, judge2)
+        }
+        return room.id
+    }
+
     @Test
     fun viewerLiveRoom_rendersHeaderChatReactionsAndActionBar_andClosingPreservesHostBroadcast() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
+        createTestLiveRoom(repository)
         var roomClosed = false
 
         composeTestRule.setContent {
@@ -115,7 +164,16 @@ class LiveStudioRoomTest {
     @Test
     fun coHostBattle_hidesPkButtonWhenNoCoHosts_andLaunches2CoHostsWithHostOrganizerAnd3Judges() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
+        createTestLiveRoom(
+            repository = repository,
+            postId = "david_404",
+            hostId = "usr_david_404",
+            hostUsername = "david.dev",
+            hostName = "David Dev",
+            withCoHostsAndJudges = false
+        )
+        createTestLiveRoom(repository)
         var currentRoomId by mutableStateOf("live_room_david_404")
 
         composeTestRule.setContent {
@@ -193,7 +251,8 @@ class LiveStudioRoomTest {
     @Test
     fun virtualGiftSystem_verifiesTransactionsPreventsDuplicatesAndShowcases3DGift() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
+        createTestLiveRoom(repository)
         val initialCoins = repository.userCoinBalance.value
 
         // Test duplicate transaction protection & verified coin deduction
@@ -249,7 +308,7 @@ class LiveStudioRoomTest {
     @Test
     fun hostLiveBroadcast_startsSessionAndAllowsAuthorizedEndLiveWithSummary() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
         val hostSession = repository.startHostLiveSession(
             title = "Alex Live Masterclass",
             description = "Kotlin & Compose Live Architecture",
@@ -297,7 +356,8 @@ class LiveStudioRoomTest {
     @Test
     fun coHostBattle_triggersVersusScreenWithLottieSequenceBetweenTwoCoHosts() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
+        createTestLiveRoom(repository)
 
         composeTestRule.setContent {
             GwowTheme(darkTheme = true) {
@@ -340,7 +400,8 @@ class LiveStudioRoomTest {
     @Test
     fun battleFloatingLeaderboard_displaysRealTimeGiftScoresAndReordersCoHostsOnGifts() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
+        createTestLiveRoom(repository)
 
         composeTestRule.setContent {
             GwowTheme(darkTheme = true) {
@@ -406,7 +467,8 @@ class LiveStudioRoomTest {
     @Test
     fun endOfBattleWinnerScreen_announcesWinnerWithLottieBasedOnFloatingLeaderboardScore() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
+        createTestLiveRoom(repository)
 
         composeTestRule.setContent {
             GwowTheme(darkTheme = true) {

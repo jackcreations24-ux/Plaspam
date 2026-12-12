@@ -195,7 +195,7 @@ internal class PlaspamLiveBattleDelegate(
                 LiveBattleGiftContributor(
                     user = sup.user,
                     giftCoinsContributed = if (i == 0) 780 else 400,
-                    lastGiftName = if (i == 0) "Magic Mic" else "Gwow Rose",
+                    lastGiftName = if (i == 0) "Magic Mic" else "Plaspam Rose",
                     giftCount = if (i == 0) 2 else 4,
                     contenderSide = 2
                 )

@@ -160,7 +160,7 @@ import com.zoutiw.plaspam.data.model.LiveStreamEffect
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.repository.GwowRepository
+import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.ui.components.ActiveGiftShowcaseEvent
 import com.zoutiw.plaspam.ui.components.SharePostBottomSheet
 import com.zoutiw.plaspam.ui.components.BattleVSContenders
@@ -205,7 +205,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun LiveStudioRoomScreen(
     roomId: String,
-    repository: GwowRepository,
+    repository: PlaspamRepository,
     onCloseRoom: () -> Unit,
     onOpenUserProfile: (String) -> Unit,
     modifier: Modifier = Modifier

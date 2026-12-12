@@ -26,7 +26,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import com.zoutiw.plaspam.R
-import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +37,7 @@ import kotlinx.coroutines.tasks.await
 internal class PlaspamAuthCredentialAndBiometricDelegate(
     private val application: Application,
     private val auth: FirebaseAuth?,
-    private val firestoreRepository: GwowFirestoreRepository?,
+    private val firestoreRepository: PlaspamFirestoreRepository?,
     private val localPrefs: SharedPreferences,
     private val sessionPersistenceManager: SessionPersistenceManager,
     private val sessionDelegate: PlaspamAuthSessionStorageDelegate,

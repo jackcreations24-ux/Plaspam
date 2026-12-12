@@ -1,7 +1,7 @@
 package com.zoutiw.plaspam.data.repository
 
 import android.content.Context
-import com.zoutiw.plaspam.data.local.GwowDao
+import com.zoutiw.plaspam.data.local.PlaspamDao
 import com.zoutiw.plaspam.data.local.NotificationEntity
 import com.zoutiw.plaspam.data.local.PostEntity
 import com.zoutiw.plaspam.data.local.PurchasedKnowledgeEntity
@@ -44,7 +44,7 @@ data class PlaspamUserAffinities(
 
 internal class PlaspamFeedSocialDelegate(
     private val context: Context,
-    private val dao: GwowDao,
+    private val dao: PlaspamDao,
     private val currentUser: StateFlow<User>,
     private val uniqueId: (String) -> String,
     private val onHostFollowingUpdated: (authorId: String, newFollowing: Boolean) -> Unit
@@ -70,7 +70,7 @@ internal class PlaspamFeedSocialDelegate(
             val isPurchased = entity.isPurchased || purchasedMap.containsKey(entity.id)
             val knowledge = knowledgeDetailsMap[entity.id]
             val knowledgeWithWatermark = if (isPurchased && knowledge != null) {
-                knowledge.copy(buyerWatermarkId = purchasedMap[entity.id] ?: "GWOW-LIC-${user.id.takeLast(4)}")
+                knowledge.copy(buyerWatermarkId = purchasedMap[entity.id] ?: "PLASPAM-LIC-${user.id.takeLast(4)}")
             } else {
                 knowledge
             }

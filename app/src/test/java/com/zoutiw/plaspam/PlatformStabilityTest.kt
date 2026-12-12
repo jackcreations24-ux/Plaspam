@@ -9,7 +9,7 @@ import com.zoutiw.plaspam.auth.AuthUiState
 import com.zoutiw.plaspam.auth.SessionPersistenceManager
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.repository.EmojiRepository
-import com.zoutiw.plaspam.data.repository.GwowRepository
+import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.data.repository.VirtualGiftRepository
 import com.zoutiw.plaspam.ui.components.getDocumentMetadata
 import kotlinx.coroutines.flow.first
@@ -81,7 +81,7 @@ class PlatformStabilityTest {
 
     @Test
     fun repositoryBurstWritesProduceStrictlyUniqueIds() = runBlocking {
-        val repo = GwowRepository(context)
+        val repo = PlaspamRepository(context)
         try {
             val convId = "conv_burst_uniqueness"
             repeat(10) { idx ->

@@ -3,8 +3,8 @@ package com.zoutiw.plaspam.data.repository
 import android.content.Context
 import androidx.room.Room
 import com.zoutiw.plaspam.auth.SessionPersistenceManager
-import com.zoutiw.plaspam.data.local.GwowDao
-import com.zoutiw.plaspam.data.local.GwowDatabase
+import com.zoutiw.plaspam.data.local.PlaspamDao
+import com.zoutiw.plaspam.data.local.PlaspamDatabase
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.LiveChatMessage
@@ -36,20 +36,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
-typealias PlaspamRepository = GwowRepository
+class PlaspamRepository(private val context: Context) {
 
-class GwowRepository(private val context: Context) {
+    private val db: PlaspamDatabase = try {
+        Room.databaseBuilder(
+            context.applicationContext,
+            PlaspamDatabase::class.java,
+            "plaspam_database.db"
+        )
+            .fallbackToDestructiveMigration(true)
+            .fallbackToDestructiveMigrationOnDowngrade(true)
+            .build()
+    } catch (_: Throwable) {
+        Room.inMemoryDatabaseBuilder(
+            context.applicationContext,
+            PlaspamDatabase::class.java
+        )
+            .fallbackToDestructiveMigration(true)
+            .build()
+    }
 
-    private val db: GwowDatabase = Room.databaseBuilder(
-        context.applicationContext,
-        GwowDatabase::class.java,
-        "gwow_database.db"
-    )
-        .fallbackToDestructiveMigration(true)
-        .fallbackToDestructiveMigrationOnDowngrade(true)
-        .build()
-
-    private val dao: GwowDao = db.gwowDao()
+    private val dao: PlaspamDao = db.plaspamDao()
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val idSequence = AtomicLong(0L)
 
@@ -77,20 +84,16 @@ class GwowRepository(private val context: Context) {
 
     val currentUser = MutableStateFlow(
         User(
-            id = initialPersistedSession?.uid?.ifBlank { "usr_current_8921" } ?: "usr_current_8921",
-            username = initialPersistedSession?.username?.ifBlank { "alex.gwow" } ?: "alex.gwow",
-            name = initialPersistedSession?.displayName?.ifBlank { "Alexandre Dupont" } ?: "Alexandre Dupont",
-            avatarUrl = initialPersistedSession?.photoUrl?.ifBlank {
-                "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
-            } ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
-            bio = initialPersistedSession?.bio?.ifBlank {
-                "Antreprenè dijital & kreyatè kontni edikatif. Mwen pataje estrateji AI, kodaj, ak biznis sou entènèt."
-            } ?: "Antreprenè dijital & kreyatè kontni edikatif. Mwen pataje estrateji AI, kodaj, ak biznis sou entènèt.",
-            interests = listOf("Teknoloji", "AI & Dev", "Finans", "Design UI/UX", "Konesans"),
-            followersCount = 1420,
-            followingCount = 388,
+            id = initialPersistedSession?.uid?.ifBlank { "usr_guest" } ?: "usr_guest",
+            username = initialPersistedSession?.username?.ifBlank { "itilizate" } ?: "itilizate",
+            name = initialPersistedSession?.displayName?.ifBlank { "Itilizatè Plaspam" } ?: "Itilizatè Plaspam",
+            avatarUrl = initialPersistedSession?.photoUrl.orEmpty(),
+            bio = initialPersistedSession?.bio?.ifBlank { "Byenveni sou Plaspam!" } ?: "Byenveni sou Plaspam!",
+            interests = emptyList(),
+            followersCount = 0,
+            followingCount = 0,
             isFollowing = false,
-            isVerified = initialPersistedSession?.isVerifiedBadge ?: true
+            isVerified = initialPersistedSession?.isVerifiedBadge ?: false
         )
     )
 
@@ -182,7 +185,7 @@ class GwowRepository(private val context: Context) {
             id = "usr_guest",
             username = "itilizate",
             name = "Itilizatè Plaspam",
-            avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+            avatarUrl = "",
             bio = "Byenveni sou Plaspam!",
             interests = emptyList(),
             followersCount = 0,
@@ -198,7 +201,7 @@ class GwowRepository(private val context: Context) {
         mediaUrl: String? = null,
         mediaType: String = "TEXT",
         backgroundGradientIndex: Int = 0,
-        audioTrackTitle: String = "Odyo Pwofesyonèl - Gwow Master Vibes",
+        audioTrackTitle: String = "Odyo Pwofesyonèl - Plaspam Studio Vibes",
         categoryBadge: String = "Ide Itil",
         privacyAudience: String = "Tout kontak",
         durationHours: Int = 24,
@@ -219,7 +222,7 @@ class GwowRepository(private val context: Context) {
         mediaUrl: String? = null,
         mediaType: String = "TEXT",
         backgroundGradientIndex: Int = 0,
-        audioTrackTitle: String = "Odyo Pwofesyonèl - Gwow Master Vibes",
+        audioTrackTitle: String = "Odyo Pwofesyonèl - Plaspam Studio Vibes",
         categoryBadge: String = "Ide Itil",
         privacyAudience: String = "Tout kontak",
         durationHours: Int = 24,
@@ -431,11 +434,11 @@ class GwowRepository(private val context: Context) {
 
     companion object {
         @Volatile
-        private var INSTANCE: GwowRepository? = null
+        private var INSTANCE: PlaspamRepository? = null
 
-        fun getInstance(context: Context): GwowRepository {
+        fun getInstance(context: Context): PlaspamRepository {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: GwowRepository(context.applicationContext).also { INSTANCE = it }
+                INSTANCE ?: PlaspamRepository(context.applicationContext).also { INSTANCE = it }
             }
         }
     }

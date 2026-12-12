@@ -8,8 +8,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
-import androidx.room.TypeConverter
-import androidx.room.TypeConverters
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "posts")
@@ -75,7 +73,7 @@ data class NotificationEntity(
 )
 
 @Dao
-interface GwowDao {
+interface PlaspamDao {
     @Query("SELECT * FROM posts ORDER BY timestamp DESC")
     fun getAllPosts(): Flow<List<PostEntity>>
 
@@ -184,9 +182,9 @@ interface GwowDao {
         MessageEntity::class,
         NotificationEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
-abstract class GwowDatabase : RoomDatabase() {
-    abstract fun gwowDao(): GwowDao
+abstract class PlaspamDatabase : RoomDatabase() {
+    abstract fun plaspamDao(): PlaspamDao
 }

@@ -4,7 +4,7 @@ import com.zoutiw.plaspam.data.model.UserRole
 import com.zoutiw.plaspam.data.model.UsernameValidationResult
 import com.zoutiw.plaspam.data.model.UsernameValidator
 import com.zoutiw.plaspam.data.remote.CloudUserProfile
-import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 
 sealed class UsernameAvailabilityStatus {
     data class Unchanged(
@@ -49,7 +49,7 @@ sealed class UsernameAvailabilityStatus {
  *    a regular user can change their `@username` at most 2 times per 30-day window.
  */
 class CheckUsernameAvailabilityUseCase(
-    private val firestoreRepository: GwowFirestoreRepository
+    private val firestoreRepository: PlaspamFirestoreRepository
 ) {
     suspend operator fun invoke(
         rawUsername: String,

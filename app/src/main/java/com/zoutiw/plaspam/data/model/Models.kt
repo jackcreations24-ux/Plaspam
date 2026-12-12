@@ -191,7 +191,7 @@ data class StatusItem(
     val mediaUrl: String? = null,
     val mediaType: String = "TEXT",
     val backgroundGradientIndex: Int = 0,
-    val audioTrackTitle: String = "Odyo Pwofesyonèl - Gwow Master Vibes",
+    val audioTrackTitle: String = "Odyo Pwofesyonèl - Plaspam Studio Vibes",
     val categoryBadge: String = "Ide Itil",
     val privacyAudience: String = "Tout kontak",
     val durationHours: Int = 24,

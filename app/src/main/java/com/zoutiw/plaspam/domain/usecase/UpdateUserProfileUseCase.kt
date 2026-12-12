@@ -2,7 +2,7 @@ package com.zoutiw.plaspam.domain.usecase
 
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
 import com.zoutiw.plaspam.data.remote.CloudUserProfile
-import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 
 /**
  * Orchestrates updating a user's profile in Plaspam:
@@ -12,7 +12,7 @@ import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
  *   and updates `users/{uid}` in Cloud Firestore.
  */
 class UpdateUserProfileUseCase(
-    private val firestoreRepository: GwowFirestoreRepository,
+    private val firestoreRepository: PlaspamFirestoreRepository,
     private val checkUsernameAvailabilityUseCase: CheckUsernameAvailabilityUseCase =
         CheckUsernameAvailabilityUseCase(firestoreRepository)
 ) {

@@ -106,7 +106,7 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
-import com.zoutiw.plaspam.data.repository.GwowRepository
+import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -664,7 +664,7 @@ fun CreatePostBottomSheet(
                 else -> 0
             }
 
-            GwowRepository.getInstance(context).postUsefulIdeaAsync(
+            PlaspamRepository.getInstance(context).postUsefulIdeaAsync(
                 title = normalizedTitle,
                 content = normalizedContent,
                 mediaUrl = finalPortraitVideoUrl,
@@ -738,7 +738,7 @@ fun CreatePostBottomSheet(
                     val statusTitle = normalizedTitle.ifBlank {
                         if (hasColoredBg) "Ti Panse Enstriktif" else normalizedContent.take(50).ifBlank { "Ide Itil" }
                     }
-                    GwowRepository.getInstance(context).postUsefulIdeaAsync(
+                    PlaspamRepository.getInstance(context).postUsefulIdeaAsync(
                         title = statusTitle,
                         content = normalizedContent,
                         mediaUrl = finalMediaUrl.ifBlank { null },

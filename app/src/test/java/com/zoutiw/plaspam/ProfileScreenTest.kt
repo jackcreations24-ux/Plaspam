@@ -1,5 +1,7 @@
 package com.zoutiw.plaspam
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -12,7 +14,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.zoutiw.plaspam.data.settings.SettingsManager
 import com.zoutiw.plaspam.data.mock.MockProfileData
+import com.zoutiw.plaspam.data.model.Conversation
+import com.zoutiw.plaspam.data.model.Post
+import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.ui.screens.ProfileScreen
 import com.zoutiw.plaspam.ui.theme.MyApplicationTheme
@@ -43,13 +49,42 @@ class ProfileScreenTest {
         interests = listOf("Fotografi", "Teknoloji", "Vwayaj")
     )
 
+    private fun buildSampleUserPosts(user: User = sampleUser): List<Post> = listOf(
+        Post(
+            id = "prof_prev_1_${user.id}",
+            author = user,
+            type = PostType.IMAGE,
+            title = "Bèl solèy kouche nan Okap",
+            content = "Fotografi pran an dirèk.",
+            mediaUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+            thumbnailUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+            likesCount = 12,
+            isSaved = false
+        ),
+        Post(
+            id = "prof_prev_2_${user.id}",
+            author = user,
+            type = PostType.TEXT,
+            title = "Konsèy Teknoloji",
+            content = "Plaspam clean ak reyèl.",
+            likesCount = 5,
+            isSaved = true
+        )
+    )
+
     @Test
     fun profileScreen_rendersHeaderIdentityStatsAndTabsCorrectly() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settingsManager = SettingsManager(context).apply {
+            setCustomLocation(sampleUser.id, "Pòtoprens, Ayiti")
+            setCustomProfession(sampleUser.id, "Fotograf & Kreyatè")
+        }
         composeTestRule.setContent {
             MyApplicationTheme {
                 ProfileScreen(
                     user = sampleUser,
-                    allPosts = emptyList(),
+                    allPosts = buildSampleUserPosts(),
+                    settingsManager = settingsManager,
                     isBiometricEnabled = false,
                     onToggleBiometric = {},
                     onLockSession = {},
@@ -109,9 +144,8 @@ class ProfileScreenTest {
         composeTestRule.onNodeWithText("Zanmi").assertIsDisplayed()
         composeTestRule.onNodeWithText("Gwoup").assertIsDisplayed()
         composeTestRule.onNodeWithText("325").assertIsDisplayed()
-        composeTestRule.onNodeWithText("48").assertIsDisplayed()
-        composeTestRule.onNodeWithText("1.2K").assertIsDisplayed()
-        composeTestRule.onNodeWithText("256").assertIsDisplayed()
+        composeTestRule.onNodeWithText("2").assertIsDisplayed()
+        composeTestRule.onNodeWithText("1").assertIsDisplayed()
 
         // 6. Content Tabs: ONLY Pòs, Medya, Sove (NO Estati tab)
         composeTestRule.onNodeWithTag("profile_lazy_column")
@@ -136,7 +170,7 @@ class ProfileScreenTest {
             MyApplicationTheme {
                 ProfileScreen(
                     user = sampleUser,
-                    allPosts = emptyList(),
+                    allPosts = buildSampleUserPosts(),
                     isBiometricEnabled = false,
                     onToggleBiometric = {},
                     onLockSession = {},
@@ -198,14 +232,13 @@ class ProfileScreenTest {
     }
 
     @Test
-    fun mockProfileData_formatsCompactCountsAndProvidesPreviewPosts() {
+    fun mockProfileData_formatsCompactCountsAndProvidesZeroFakePreviewPosts() {
         assertEquals("325", MockProfileData.formatCompactCount(325))
         assertEquals("1.2K", MockProfileData.formatCompactCount(1200))
         assertEquals("2.4K", MockProfileData.formatCompactCount(2400))
 
         val previewPosts = MockProfileData.getPreviewPostsForUser(sampleUser)
-        assertEquals(6, previewPosts.size)
-        assertTrue(previewPosts.any { it.isSaved })
+        assertTrue(previewPosts.isEmpty())
     }
 
     @Test
@@ -218,7 +251,7 @@ class ProfileScreenTest {
             MyApplicationTheme {
                 ProfileScreen(
                     user = sampleUser,
-                    allPosts = emptyList(),
+                    allPosts = buildSampleUserPosts(),
                     isBiometricEnabled = false,
                     onToggleBiometric = {},
                     onLockSession = {},
@@ -257,7 +290,20 @@ class ProfileScreenTest {
 
     @Test
     fun sharePostBottomSheet_rendersFullBleedRowsAndHandlesActionsWithoutCrash() {
-        val samplePost = MockProfileData.getPreviewPostsForUser(sampleUser).first()
+        val samplePost = buildSampleUserPosts().first()
+        val realContacts = listOf(
+            Conversation(
+                id = "usr_sarah_102",
+                participant = User(
+                    id = "usr_sarah_102",
+                    username = "sarah.tech",
+                    name = "Sarah Jean-Louis",
+                    avatarUrl = "",
+                    bio = "Android Architect"
+                ),
+                lastMessage = "Bonjou"
+            )
+        )
         var dismissed = false
         val sentMessages = mutableListOf<Pair<String, String>>()
 
@@ -265,7 +311,7 @@ class ProfileScreenTest {
             MyApplicationTheme {
                 com.zoutiw.plaspam.ui.components.SharePostBottomSheet(
                     post = samplePost,
-                    conversations = emptyList(),
+                    conversations = realContacts,
                     onSendToChat = { convId, text -> sentMessages.add(convId to text) },
                     onNavigateToChat = {},
                     onShareToStatus = { _, _ -> },

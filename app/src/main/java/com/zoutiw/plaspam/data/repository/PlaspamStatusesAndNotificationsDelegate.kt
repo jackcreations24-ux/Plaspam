@@ -1,8 +1,8 @@
 package com.zoutiw.plaspam.data.repository
 
 import android.content.Context
-import com.zoutiw.plaspam.data.local.GwowDao
 import com.zoutiw.plaspam.data.local.NotificationEntity
+import com.zoutiw.plaspam.data.local.PlaspamDao
 import com.zoutiw.plaspam.data.model.NotificationItem
 import com.zoutiw.plaspam.data.model.NotificationType
 import com.zoutiw.plaspam.data.model.StatusItem
@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 internal class PlaspamStatusesAndNotificationsDelegate(
     private val context: Context,
-    private val dao: GwowDao,
+    private val dao: PlaspamDao,
     private val coroutineScope: CoroutineScope,
     private val currentUser: StateFlow<User>,
     private val uniqueId: (String) -> String
@@ -46,7 +46,7 @@ internal class PlaspamStatusesAndNotificationsDelegate(
         mediaUrl: String? = null,
         mediaType: String = "TEXT",
         backgroundGradientIndex: Int = 0,
-        audioTrackTitle: String = "Odyo Pwofesyonèl - Gwow Master Vibes",
+        audioTrackTitle: String = "Odyo Pwofesyonèl - Plaspam Studio Vibes",
         categoryBadge: String = "Ide Itil",
         privacyAudience: String = "Tout kontak",
         durationHours: Int = 24,
@@ -82,7 +82,7 @@ internal class PlaspamStatusesAndNotificationsDelegate(
         mediaUrl: String? = null,
         mediaType: String = "TEXT",
         backgroundGradientIndex: Int = 0,
-        audioTrackTitle: String = "Odyo Pwofesyonèl - Gwow Master Vibes",
+        audioTrackTitle: String = "Odyo Pwofesyonèl - Plaspam Studio Vibes",
         categoryBadge: String = "Ide Itil",
         privacyAudience: String = "Tout kontak",
         durationHours: Int = 24,

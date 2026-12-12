@@ -119,7 +119,7 @@ fun MessageBubble(
             (effectiveMessage.mediaType == "EMOJI_3D" || effectiveMessage.mediaUrl?.contains("emojis/") == true) && !effectiveMessage.mediaUrl.isNullOrBlank() ->
                 effectiveMessage.mediaUrl
             effectiveMessage.mediaType == null && cleanText.isBlank() && inline3DEmojis.size == 1 ->
-                inline3DEmojis.first().filePath
+                inline3DEmojis.firstOrNull()?.filePath
             else -> null
         }
     }

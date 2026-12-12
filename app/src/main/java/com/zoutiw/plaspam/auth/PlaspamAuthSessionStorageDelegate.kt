@@ -8,7 +8,7 @@ import com.zoutiw.plaspam.data.model.PhoneNumberValidator
 import com.zoutiw.plaspam.data.model.SUPPORTED_COUNTRIES
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
 import com.zoutiw.plaspam.data.remote.CloudUserProfile
-import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 import com.zoutiw.plaspam.util.ProfilePhotoManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -19,7 +19,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal class PlaspamAuthSessionStorageDelegate(
     private val auth: FirebaseAuth?,
-    private val firestoreRepository: GwowFirestoreRepository?,
+    private val firestoreRepository: PlaspamFirestoreRepository?,
     private val localPrefs: SharedPreferences,
     private val sessionPersistenceManager: SessionPersistenceManager,
     private val uiState: MutableStateFlow<AuthUiState>,

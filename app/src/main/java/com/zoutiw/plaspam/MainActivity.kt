@@ -50,7 +50,7 @@ import com.zoutiw.plaspam.auth.AuthStep
 import com.zoutiw.plaspam.auth.AuthViewModel
 import com.zoutiw.plaspam.data.model.NotificationType
 import com.zoutiw.plaspam.data.model.Post
-import com.zoutiw.plaspam.data.repository.GwowRepository
+import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.playback.PlaybackViewModel
 import com.zoutiw.plaspam.ui.components.CreatePostBottomSheet
 import com.zoutiw.plaspam.ui.components.GwowBottomNav
@@ -168,10 +168,10 @@ fun GwowMainApp(
 
     val playbackViewModel: PlaybackViewModel = playbackViewModelOverride ?: viewModel()
     val coroutineScope = rememberCoroutineScope()
-    val repository = remember { GwowRepository.getInstance(activity.applicationContext) }
+    val repository = remember { PlaspamRepository.getInstance(activity.applicationContext) }
     val firestoreRepository = remember(authState.currentUserId) {
         runCatching {
-            com.zoutiw.plaspam.data.remote.GwowFirestoreRepository(activity.applicationContext)
+            com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository(activity.applicationContext)
         }.getOrNull()
     }
 
@@ -247,6 +247,7 @@ fun GwowMainApp(
     var isLiveRoomsOpen by remember { mutableStateOf(false) }
     var showCreateLiveFromRoomsSheet by remember { mutableStateOf(false) }
     var isLiveSummaryOpen by remember { mutableStateOf(false) }
+    var lastEndedLiveSession by remember { mutableStateOf<com.zoutiw.plaspam.data.model.LiveRoomSession?>(null) }
     var savedPaymentMethod by remember { mutableStateOf("") }
     var isBarsVisible by remember { mutableStateOf(true) }
     var isChatCameraOverlayActive by remember { mutableStateOf(false) }
@@ -413,12 +414,19 @@ fun GwowMainApp(
 
     // Dedicated Full-Screen Live End Summary Screen
     if (isLiveSummaryOpen) {
+        val ended = lastEndedLiveSession
+        val elapsedMinutes = ended?.let {
+            (((System.currentTimeMillis() - it.startedAtMs).coerceAtLeast(60_000L)) / 60_000L).toInt()
+        } ?: 0
         LiveEndSummaryScreen(
-            totalViewers = 1420,
-            peakViewers = 1890,
-            diamondsEarned = 3400,
-            durationMinutes = 25,
-            onDismiss = { isLiveSummaryOpen = false },
+            totalViewers = ended?.viewerCount ?: 0,
+            peakViewers = ended?.peakViewerCount ?: 0,
+            diamondsEarned = ended?.totalDiamondsEarned ?: 0,
+            durationMinutes = elapsedMinutes,
+            onDismiss = {
+                isLiveSummaryOpen = false
+                lastEndedLiveSession = null
+            },
             modifier = Modifier.fillMaxSize()
         )
         return
@@ -430,8 +438,11 @@ fun GwowMainApp(
             roomId = currentRoomId,
             repository = repository,
             onCloseRoom = {
+                val endedSession = liveSessions.find { it.id == currentRoomId }
+                lastEndedLiveSession = endedSession
+                val shouldShowSummary = endedSession?.isHostBroadcast == true
                 activeLiveRoomId = null
-                isLiveSummaryOpen = true
+                isLiveSummaryOpen = shouldShowSummary
             },
             onOpenUserProfile = { userId ->
                 activeLiveRoomId = null
@@ -808,7 +819,7 @@ fun GwowMainApp(
                         onReactComment = { postId, commentId, reaction ->
                             repository.reactToComment(postId, commentId, reaction)
                         },
-                        isLoading = isInitialLoading || posts.isEmpty(),
+                        isLoading = isInitialLoading,
                         currentUser = currentUser,
                         onCreateKnowledge = { title, content, price, category, tags ->
                             coroutineScope.launch {
@@ -1116,7 +1127,7 @@ fun GwowMainApp(
                         onReactComment = { postId, commentId, reaction ->
                             repository.reactToComment(postId, commentId, reaction)
                         },
-                        isLoading = isInitialLoading || posts.isEmpty(),
+                        isLoading = isInitialLoading,
                         onOpenStudioBoard = if (isOwn) ({ isStudioBoardOpen = true }) else ({}),
                         onEditProfileSheetChanged = { isEditProfileSheetOpen = it },
                         firestoreRepository = firestoreRepository,

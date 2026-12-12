@@ -12,7 +12,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.zoutiw.plaspam.data.model.CountryDialCode
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
-import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,8 +26,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         null
     }
 
-    private val firestoreRepository: GwowFirestoreRepository? = try {
-        GwowFirestoreRepository(application.applicationContext)
+    private val firestoreRepository: PlaspamFirestoreRepository? = try {
+        PlaspamFirestoreRepository(application.applicationContext)
     } catch (t: Throwable) {
         Log.e("AuthViewModel", "Firestore repository initialization failed", t)
         null
@@ -52,7 +52,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         sessionPersistenceManager = sessionPersistenceManager,
         uiState = _uiState,
         scope = viewModelScope,
-        onSuggestUsername = { suggested -> onboardingDelegate.onUsernameInputChanged(suggested) }
+        onSuggestUsername = { suggested ->
+            if (::onboardingDelegate.isInitialized) {
+                onboardingDelegate.onUsernameInputChanged(suggested)
+            } else {
+                _uiState.value = _uiState.value.copy(usernameInput = suggested.trim().removePrefix("@").take(24))
+            }
+        }
     )
 
     private val phoneOtpDelegate = PlaspamAuthPhoneOtpDelegate(

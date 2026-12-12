@@ -917,11 +917,13 @@ fun CommentTreeItem(
                         val isLongText = cleanCommentText.length > 100
 
                         if (isSingleAnimatedSticker) {
-                            Animated3DEmojiSticker(
-                                emojiItem = inline3DEmojis.first(),
-                                stickerSize = 68.dp,
-                                modifier = Modifier.testTag("comment_3d_emojis_${comment.id}")
-                            )
+                            inline3DEmojis.firstOrNull()?.let { firstEmoji ->
+                                Animated3DEmojiSticker(
+                                    emojiItem = firstEmoji,
+                                    stickerSize = 68.dp,
+                                    modifier = Modifier.testTag("comment_3d_emojis_${comment.id}")
+                                )
+                            }
                         } else {
                             InlineRich3DEmojiText(
                                 text = comment.text,

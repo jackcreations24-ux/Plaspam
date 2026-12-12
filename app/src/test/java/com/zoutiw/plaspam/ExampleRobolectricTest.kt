@@ -149,7 +149,7 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("live_room_tools_btn").assertIsDisplayed()
 
     // When text is entered, clicking live_room_chat_send_btn sends the comment
-    composeTestRule.onNodeWithTag("live_room_chat_input").performTextInput("Super Live Gwow!")
+    composeTestRule.onNodeWithTag("live_room_chat_input").performTextInput("Super Live Plaspam!")
     composeTestRule.onNodeWithTag("live_room_chat_send_btn").performClick()
   }
 

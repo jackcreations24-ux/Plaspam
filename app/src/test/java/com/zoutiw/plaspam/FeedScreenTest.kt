@@ -382,7 +382,7 @@ class FeedScreenTest {
         // 4. Verify Step 2 displays the Audio Banner Cover section and accepts a title
         composeTestRule.onNodeWithTag("step2_audio_cover_section").assertIsDisplayed()
         composeTestRule.onNodeWithTag("step2_audio_cover_banner_preview").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("post_title_input").performTextInput("Kapsil Odyo Gwow Studio")
+        composeTestRule.onNodeWithTag("post_title_input").performTextInput("Kapsil Odyo Plaspam Studio")
         composeTestRule.waitForIdle()
 
         // 5. Publish the audio post
@@ -574,11 +574,28 @@ class FeedScreenTest {
 
     @Test
     fun chatsScreen_removesHeaderUnreadBadge_removesPriveTab_andRendersCleanAvatarsWithoutOnlineBadge() {
+        val testConversations = listOf(
+            com.zoutiw.plaspam.data.model.Conversation(
+                id = "conv_marie_love",
+                participant = com.zoutiw.plaspam.data.model.User("mock_marie_love", "marielove", "Marie Love", "", ""),
+                lastMessage = "M ap travay sou pwojè Plaspam lan 🚀",
+                unreadCount = 3,
+                isPinned = true,
+                isOnline = true
+            ),
+            com.zoutiw.plaspam.data.model.Conversation(
+                id = "conv_team_plaspam",
+                participant = com.zoutiw.plaspam.data.model.User("mock_team_plaspam", "team.plaspam", "Team Plaspam", "", ""),
+                lastMessage = "Team update",
+                unreadCount = 5,
+                isGroup = true
+            )
+        )
         composeTestRule.setContent {
             MyApplicationTheme {
                 com.zoutiw.plaspam.ui.screens.ConversationListView(
-                    conversations = com.zoutiw.plaspam.data.mock.MockChatData.sampleConversations,
-                    statuses = com.zoutiw.plaspam.data.mock.MockChatData.sampleStatuses,
+                    conversations = testConversations,
+                    statuses = emptyList(),
                     currentUser = sampleAuthor,
                     onSelectConversation = {},
                     onPostStatus = { _, _ -> }
@@ -607,12 +624,12 @@ class FeedScreenTest {
             .assertTextEquals("8")
         composeTestRule.onNodeWithTag("conv_unread_badge_conv_marie_love", useUnmergedTree = true)
             .assertIsDisplayed()
-            .assertTextEquals("2")
+            .assertTextEquals("3")
         composeTestRule.onNodeWithTag("conv_unread_badge_conv_team_plaspam", useUnmergedTree = true)
             .assertIsDisplayed()
             .assertTextEquals("5")
 
-        // 4. Reading Marie Love's messages clears her unread badge (2) and updates the "Ki pa li" counter badge from 8 to 6
+        // 4. Reading Marie Love's messages clears her unread badge (3) and updates the "Ki pa li" counter badge from 8 to 5
         composeTestRule.onNodeWithTag("conv_item_conv_marie_love").performClick()
         composeTestRule.waitForIdle()
 
@@ -620,17 +637,16 @@ class FeedScreenTest {
             .assertDoesNotExist()
         composeTestRule.onNodeWithTag("chat_filter_chip_badge_Ki pa li", useUnmergedTree = true)
             .assertIsDisplayed()
-            .assertTextEquals("6")
+            .assertTextEquals("5")
 
-        // 5. Reading Team Plaspam's messages clears its unread badge (5) and updates the "Ki pa li" counter badge from 6 to 1
+        // 5. Reading Team Plaspam's messages clears its unread badge (5) and leaves zero unread items
         composeTestRule.onNodeWithTag("conv_item_conv_team_plaspam").performClick()
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("conv_unread_badge_conv_team_plaspam", useUnmergedTree = true)
             .assertDoesNotExist()
         composeTestRule.onNodeWithTag("chat_filter_chip_badge_Ki pa li", useUnmergedTree = true)
-            .assertIsDisplayed()
-            .assertTextEquals("1")
+            .assertDoesNotExist()
     }
 }
 

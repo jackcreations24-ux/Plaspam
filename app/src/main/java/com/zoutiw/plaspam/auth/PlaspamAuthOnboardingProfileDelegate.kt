@@ -7,7 +7,7 @@ import com.zoutiw.plaspam.data.model.ProfileVisibilityAudience
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
 import com.zoutiw.plaspam.data.model.UsernameValidationResult
 import com.zoutiw.plaspam.data.model.UsernameValidator
-import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 import com.zoutiw.plaspam.util.ProfilePhotoManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 internal class PlaspamAuthOnboardingProfileDelegate(
     private val auth: FirebaseAuth?,
-    private val firestoreRepository: GwowFirestoreRepository?,
+    private val firestoreRepository: PlaspamFirestoreRepository?,
     private val sessionPersistenceManager: SessionPersistenceManager,
     private val sessionDelegate: PlaspamAuthSessionStorageDelegate,
     private val uiState: MutableStateFlow<AuthUiState>,

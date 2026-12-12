@@ -13,7 +13,7 @@ import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
 import com.zoutiw.plaspam.data.model.CountryDialCode
 import com.zoutiw.plaspam.data.model.PhoneNumberValidator
-import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -24,7 +24,7 @@ import kotlinx.coroutines.tasks.await
 
 internal class PlaspamAuthPhoneOtpDelegate(
     private val auth: FirebaseAuth?,
-    private val firestoreRepository: GwowFirestoreRepository?,
+    private val firestoreRepository: PlaspamFirestoreRepository?,
     private val localPrefs: SharedPreferences,
     private val sessionPersistenceManager: SessionPersistenceManager,
     private val sessionDelegate: PlaspamAuthSessionStorageDelegate,

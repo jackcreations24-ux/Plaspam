@@ -134,7 +134,7 @@ import com.zoutiw.plaspam.data.model.UserRole
 import com.zoutiw.plaspam.data.model.UsernameValidationResult
 import com.zoutiw.plaspam.data.model.UsernameValidator
 import com.zoutiw.plaspam.data.remote.CloudUserProfile
-import com.zoutiw.plaspam.data.remote.GwowFirestoreRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 import com.zoutiw.plaspam.data.settings.SettingsManager
 import com.zoutiw.plaspam.domain.usecase.CheckUsernameAvailabilityUseCase
 import com.zoutiw.plaspam.domain.usecase.UpdateUserProfileUseCase
@@ -213,7 +213,7 @@ fun ProfileScreen(
     onOpenStudioBoard: () -> Unit = {},
     onEditProfileSheetChanged: (Boolean) -> Unit = {},
     onUpdateAvatar: (String) -> Unit = {},
-    firestoreRepository: GwowFirestoreRepository? = null,
+    firestoreRepository: PlaspamFirestoreRepository? = null,
     userRole: UserRole = UserRole.USER,
     modifier: Modifier = Modifier
 ) {
@@ -503,8 +503,8 @@ fun ProfileScreen(
             val fileUri = Uri.parse(persisted)
             isEditingCoverInLab = true
             activeLabImageUri = fileUri
-        } else {
-            // In development/emulator environment where gallery may be empty, cycle sample cover
+        } else if (MockProfileData.alternateCoverUrls.isNotEmpty()) {
+            // Only cycle when non-empty fallback covers are configured
             val nextIdx = (MockProfileData.alternateCoverUrls.indexOf(coverUrl) + 1) %
                 MockProfileData.alternateCoverUrls.size
             val fallbackCover = MockProfileData.alternateCoverUrls[nextIdx]
@@ -952,7 +952,7 @@ fun ProfileScreen(
                     } else {
                         items(
                             items = gridRows,
-                            key = { row -> "grid_row_${selectedTab}_${row.first().id}" }
+                            key = { row -> "grid_row_${selectedTab}_${row.firstOrNull()?.id ?: "empty"}" }
                         ) { rowItems ->
                             Row(
                                 modifier = Modifier

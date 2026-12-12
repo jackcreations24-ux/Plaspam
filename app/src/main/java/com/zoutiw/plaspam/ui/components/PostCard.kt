@@ -702,7 +702,7 @@ fun PostHeader(
                         onClick = {
                             isMenuExpanded = false
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("Gwow Post Link", "https://gwow.app/p/${post.id}")
+                            val clip = ClipData.newPlainText("Plaspam Post Link", "https://plaspam.app/p/${post.id}")
                             clipboard.setPrimaryClip(clip)
                             Toast.makeText(context, "Lyen kopye nan clipboard!", Toast.LENGTH_SHORT).show()
                         },
@@ -997,16 +997,18 @@ fun PostContent(
             }
 
             if (isSingleAnimatedSticker) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    contentAlignment = textContainerAlignment
-                ) {
-                    Animated3DEmojiSticker(
-                        emojiItem = inline3DEmojis.first(),
-                        stickerSize = 84.dp
-                    )
+                inline3DEmojis.firstOrNull()?.let { firstEmoji ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        contentAlignment = textContainerAlignment
+                    ) {
+                        Animated3DEmojiSticker(
+                            emojiItem = firstEmoji,
+                            stickerSize = 84.dp
+                        )
+                    }
                 }
             } else if (inline3DEmojis.isNotEmpty()) {
                 val displayedRawText = remember(post.content, isExpanded, isLongCaption, previewCharLimit) {

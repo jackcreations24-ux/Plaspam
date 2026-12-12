@@ -203,15 +203,19 @@ data class CloudUserReport(
     val parsedReason: UserReportReason get() = UserReportReason.fromWire(reason)
 }
 
-class GwowFirestoreRepository(private val db: FirebaseFirestore) {
+class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
 
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            FirebaseApp.getApps(context.applicationContext).firstOrNull()
-                ?: FirebaseApp.initializeApp(context.applicationContext)
-                ?: FirebaseApp.getInstance(),
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        try {
+            FirebaseFirestore.getInstance(
+                FirebaseApp.getApps(context.applicationContext).firstOrNull()
+                    ?: FirebaseApp.initializeApp(context.applicationContext)
+                    ?: FirebaseApp.getInstance(),
+                try { context.applicationContext.getString(R.string.firestore_database_id) } catch (_: Throwable) { "(default)" }
+            )
+        } catch (_: Throwable) {
+            FirebaseFirestore.getInstance()
+        }
     )
 
     private val auth get() = Firebase.auth
@@ -764,7 +768,7 @@ class GwowFirestoreRepository(private val db: FirebaseFirestore) {
             rawUsername = validUsername,
             phoneNumber = phoneNumber,
             phoneVerified = phoneVerified,
-            displayName = name.take(80).ifBlank { "Gwow Creator" },
+            displayName = name.take(80).ifBlank { "Plaspam Creator" },
             bio = bio.take(500),
             profilePhoto = avatarUrl.take(1000),
             onboardingCompleted = onboardingCompleted,
@@ -785,7 +789,7 @@ class GwowFirestoreRepository(private val db: FirebaseFirestore) {
         val docRef = db.collection("users").document(uid).collection("posts").document(postId)
         val payload = mapOf(
             "userId" to uid,
-            "title" to title.take(200).ifBlank { "Gwow Post" },
+            "title" to title.take(200).ifBlank { "Plaspam Post" },
             "content" to content.take(4000).ifBlank { "Kontni Plaspam" },
             "mediaUrl" to mediaUrl.take(1500),
             "postType" to postType,
@@ -1239,5 +1243,3 @@ fun DocumentSnapshot.toSafeCloudUserProfile(): CloudUserProfile? {
         toObject(CloudUserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
     }.getOrNull()
 }
-
-

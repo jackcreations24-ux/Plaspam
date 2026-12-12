@@ -792,7 +792,7 @@ private fun ChatStoriesCarousel(
 
             // Contact Stories (Grouped by author with Segmented Story Rings representing status count)
             items(groupedStories.entries.toList(), key = { (authorId, _) -> authorId }) { (_, userStatuses) ->
-                val firstStat = userStatuses.first()
+                val firstStat = userStatuses.firstOrNull() ?: return@items
                 val allViewed = userStatuses.all { viewedStatusMap[it.id] == true }
                 val segmentCount = userStatuses.size
 

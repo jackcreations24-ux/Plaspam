@@ -1101,7 +1101,7 @@ private fun WelcomeAnimatedIllustration(modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "G",
+                text = "P",
                 color = Color.White,
                 fontWeight = FontWeight.Black,
                 fontSize = 40.sp

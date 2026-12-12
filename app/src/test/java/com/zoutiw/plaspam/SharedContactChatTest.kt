@@ -18,14 +18,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.MessageStatus
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.repository.GwowRepository
+import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.ui.screens.MessageBubble
 import com.zoutiw.plaspam.ui.screens.MessagingScreen
 import com.zoutiw.plaspam.ui.screens.encodeContactAttachmentPayload
 import com.zoutiw.plaspam.ui.theme.GwowTheme
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Rule
@@ -121,13 +119,28 @@ class SharedContactChatTest {
     @Test
     fun clickingMesajOnSharedContact_opensExistingConversation_andStartsNewChatWithAvatar() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val repository = GwowRepository(context)
+        val repository = PlaspamRepository(context)
         try {
-            val initialConvs = withTimeout(5000L) {
-                repository.conversationsFlow.first { it.isNotEmpty() }
-            }
+            val sarah = User(
+                id = "sarah",
+                username = "sarah.tech",
+                name = "Sarah Jean-Louis",
+                avatarUrl = "",
+                bio = "Android Architect",
+                isVerified = true
+            )
+            val marie = User(
+                id = "marie_love",
+                username = "marielove",
+                name = "Marie Love",
+                avatarUrl = "",
+                bio = "Designer"
+            )
+            val existingMarieConv = repository.ensureDirectConversation(marie)
+            val existingSarahConv = repository.ensureDirectConversation(sarah)
+            assertEquals("conv_marie_love", existingMarieConv.id)
+            assertEquals("conv_sarah", existingSarahConv.id)
             val currentUser = repository.currentUser.value
-            val existingSarahConv = initialConvs.first { it.id == "conv_sarah" }
             val customContactAvatar = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200"
 
             val sharedExistingContactMsg = Message(

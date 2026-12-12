@@ -2,7 +2,7 @@ package com.zoutiw.plaspam.data.repository
 
 import android.content.Context
 import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
-import com.zoutiw.plaspam.data.local.GwowDao
+import com.zoutiw.plaspam.data.local.PlaspamDao
 import com.zoutiw.plaspam.data.local.MessageEntity
 import com.zoutiw.plaspam.data.mock.MockChatData
 import com.zoutiw.plaspam.data.model.Conversation
@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 
 internal class PlaspamMessagingDelegate(
     private val context: Context,
-    private val dao: GwowDao,
+    private val dao: PlaspamDao,
     private val coroutineScope: CoroutineScope,
     private val currentUser: StateFlow<User>,
     private val uniqueId: (String) -> String
