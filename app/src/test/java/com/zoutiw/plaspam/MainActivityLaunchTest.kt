@@ -31,21 +31,31 @@ class MainActivityLaunchTest {
     private fun clearAllSessionStores(context: Context) {
         val appCtx = context.applicationContext ?: context
         runCatching { SessionPersistenceManager(appCtx).clearActiveSessionOnExplicitLogout() }
-        runCatching {
-            appCtx.getSharedPreferences("gwow_verified_identity_prefs", Context.MODE_PRIVATE)
-                .edit().clear().commit()
+        listOf(
+            "plaspam_verified_identity_prefs",
+            "plaspam_update_safe_session_store",
+            "gwow_verified_identity_prefs",
+            "gwow_update_safe_session_store"
+        ).forEach { name ->
+            runCatching {
+                appCtx.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+            }
         }
-        runCatching {
-            appCtx.getSharedPreferences("gwow_update_safe_session_store", Context.MODE_PRIVATE)
-                .edit().clear().commit()
+        listOf("plaspam_dp_session_store", "gwow_dp_session_store").forEach { name ->
+            runCatching {
+                appCtx.createDeviceProtectedStorageContext()
+                    .getSharedPreferences(name, Context.MODE_PRIVATE)
+                    .edit().clear().commit()
+            }
         }
-        runCatching {
-            appCtx.createDeviceProtectedStorageContext()
-                .getSharedPreferences("gwow_dp_session_store", Context.MODE_PRIVATE)
-                .edit().clear().commit()
+        listOf(
+            "plaspam_session_snapshot_v1.json",
+            "plaspam_session_snapshot_v1.json.bak",
+            "gwow_session_snapshot_v1.json",
+            "gwow_session_snapshot_v1.json.bak"
+        ).forEach { fileName ->
+            runCatching { java.io.File(appCtx.filesDir, fileName).delete() }
         }
-        runCatching { java.io.File(appCtx.filesDir, "gwow_session_snapshot_v1.json").delete() }
-        runCatching { java.io.File(appCtx.filesDir, "gwow_session_snapshot_v1.json.bak").delete() }
     }
 
     private inline fun runWithUncaughtExceptionCheck(block: () -> Unit) {

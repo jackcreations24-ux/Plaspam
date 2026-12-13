@@ -1,7 +1,7 @@
 package com.zoutiw.plaspam.data.model
 
 /**
- * Modèl pou tout paramèt ak preferans aplikasyon Gwow la.
+ * Modèl pou tout paramèt ak preferans aplikasyon Plaspam la.
  */
 enum class ThemeMode(val title: String, val description: String) {
     SYSTEM("Sistèm", "Swiv tèm aparèy ou an otomatikman"),

@@ -110,7 +110,7 @@ import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.StatusItem
 import com.zoutiw.plaspam.ui.components.AnimatedStickerVisual
-import com.zoutiw.plaspam.ui.components.Gwow3DEmojiImage
+import com.zoutiw.plaspam.ui.components.Plaspam3DEmojiImage
 import com.zoutiw.plaspam.ui.components.InlineRich3DEmojiText
 import com.zoutiw.plaspam.ui.components.POPULAR_ANIMATED_STICKERS
 import com.zoutiw.plaspam.ui.components.PostCommentsBottomSheet
@@ -121,7 +121,7 @@ import com.zoutiw.plaspam.ui.components.ResplendentStatusGiftShowcase
 import com.zoutiw.plaspam.ui.components.SharePostBottomSheet
 import com.zoutiw.plaspam.ui.components.StatusGiftArtwork
 import com.zoutiw.plaspam.ui.components.StatusGiftCatalog
-import com.zoutiw.plaspam.ui.theme.GwowCategoryBadge
+import com.zoutiw.plaspam.ui.theme.PlaspamCategoryBadge
 import com.zoutiw.plaspam.ui.components.StatusGradientPresets
 import com.zoutiw.plaspam.ui.components.buildStatusSmartStyledText
 import com.zoutiw.plaspam.ui.components.parseStudioTextPostStyle
@@ -130,10 +130,10 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
-import com.zoutiw.plaspam.ui.theme.GwowRose
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -237,7 +237,7 @@ val STATUS_REACTION_LOTTIE_JSON = """
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun StatusTikTokFeedScreen(
+fun PlaspamStatusFeedScreen(
     statuses: List<StatusItem>,
     initialStatusId: String?,
     onDismiss: () -> Unit,
@@ -315,7 +315,7 @@ fun StatusTikTokFeedScreen(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
-            .testTag("status_tiktok_feed")
+            .testTag("plaspam_status_feed")
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
@@ -359,7 +359,7 @@ fun StatusTikTokFeedScreen(
         ) { pageIndex ->
             val stat = statuses[pageIndex]
             val isLiked = likedStates[stat.id] ?: false
-            val likesCount = likesCountMap[stat.id] ?: (stat.viewsCount.coerceAtLeast(15))
+            val likesCount = likesCountMap[stat.id] ?: stat.viewsCount
             val isFollowed = followedStates[stat.author.id] ?: false
             val isPlayingVoice = playingVoiceMap[stat.id] ?: false
 
@@ -589,7 +589,7 @@ fun StatusTikTokFeedScreen(
                                         factory = { ctx ->
                                             val pv = try {
                                                 android.view.LayoutInflater.from(ctx)
-                                                    .inflate(com.zoutiw.plaspam.R.layout.gwow_texture_player_view, null) as PlayerView
+                                                    .inflate(com.zoutiw.plaspam.R.layout.plaspam_texture_player_view, null) as PlayerView
                                             } catch (_: Exception) {
                                                 PlayerView(ctx)
                                             }
@@ -669,7 +669,7 @@ fun StatusTikTokFeedScreen(
                                         .size(30.dp)
                                         .testTag("status_media_loading_spinner_${stat.id}"),
                                     color = Color.White,
-                                    trackColor = GwowIndigoPrimary.copy(alpha = 0.35f),
+                                    trackColor = PlaspamIndigoPrimary.copy(alpha = 0.35f),
                                     strokeWidth = 3.dp
                                 )
                             }
@@ -693,7 +693,7 @@ fun StatusTikTokFeedScreen(
                             modifier = Modifier
                                 .size(46.dp)
                                 .background(
-                                    Brush.sweepGradient(listOf(GwowIndigoPrimary, GwowCyanAccent, GwowEmerald)),
+                                    Brush.sweepGradient(listOf(PlaspamIndigoPrimary, PlaspamCyanAccent, PlaspamEmerald)),
                                     CircleShape
                                 ),
                             contentAlignment = Alignment.Center
@@ -725,7 +725,7 @@ fun StatusTikTokFeedScreen(
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = "Verified",
-                                    tint = GwowCyanAccent,
+                                    tint = PlaspamCyanAccent,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -743,7 +743,7 @@ fun StatusTikTokFeedScreen(
                         if (!isFollowed) {
                             Button(
                                 onClick = { followedStates[stat.author.id] = true },
-                                colors = ButtonDefaults.buttonColors(containerColor = GwowRose),
+                                colors = ButtonDefaults.buttonColors(containerColor = PlaspamRose),
                                 shape = RoundedCornerShape(20.dp),
                                 modifier = Modifier.height(34.dp)
                             ) {
@@ -1025,7 +1025,7 @@ fun StatusTikTokFeedScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Surface(
-                                color = GwowIndigoPrimary.copy(alpha = 0.92f),
+                                color = PlaspamIndigoPrimary.copy(alpha = 0.92f),
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier.weight(1f, fill = false)
                             ) {
@@ -1139,7 +1139,7 @@ fun StatusTikTokFeedScreen(
                                         text = "...",
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = GwowCyanAccent
+                                            color = PlaspamCyanAccent
                                         ),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
@@ -1171,16 +1171,16 @@ fun StatusTikTokFeedScreen(
                         }
                     }
 
-                    // Right-side TikTok Interactive Actions Bar (Fixed width so buttons NEVER shift or squeeze the left column)
+                    // Right-side Vertical Interactive Actions Bar (Fixed width so buttons NEVER shift or squeeze the left column)
                     val defaultQuickReactions = PostReactionStore.defaultQuickReactions
-                    val defaultReactorAvatar = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80"
+                    val defaultReactorAvatar = stat.author.avatarUrl
                     val defaultReactorOption = if (pageIndex % 2 == 0) {
                         defaultQuickReactions.getOrElse(2) { defaultQuickReactions.first() } // "Ri" 3D
                     } else {
                         defaultQuickReactions.getOrElse(3) { defaultQuickReactions.first() } // "Dife" 3D
                     }
                     val currentReactorAvatar = latestReactorAvatarMap[stat.id] ?: defaultReactorAvatar
-                    val currentReactorName = latestReactorNameMap[stat.id] ?: "Sarah"
+                    val currentReactorName = latestReactorNameMap[stat.id] ?: stat.author.name.ifBlank { "Manm Plaspam" }
                     val currentReactorOption = latestReactionOptionMap[stat.id] ?: defaultReactorOption
                     val userSelectedReaction = selectedReactionOptionMap[stat.id]
                     val reactionLottieTrigger = reactionLottieTriggerMap[stat.id] ?: 0
@@ -1256,7 +1256,7 @@ fun StatusTikTokFeedScreen(
                                             .testTag("status_reaction_lottie_animation")
                                     )
                                 }
-                                Gwow3DEmojiImage(
+                                Plaspam3DEmojiImage(
                                     filePath = currentReactorOption.filePath,
                                     contentDescription = currentReactorOption.label,
                                     size = 20.dp,
@@ -1293,7 +1293,7 @@ fun StatusTikTokFeedScreen(
                                 Icon(
                                     imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                     contentDescription = "Like",
-                                    tint = if (isLiked) GwowRose else Color.White,
+                                    tint = if (isLiked) PlaspamRose else Color.White,
                                     modifier = Modifier.size(30.dp)
                                 )
                             }
@@ -1453,7 +1453,7 @@ fun StatusTikTokFeedScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Surface(
-                                            color = GwowIndigoPrimary.copy(alpha = 0.12f),
+                                            color = PlaspamIndigoPrimary.copy(alpha = 0.12f),
                                             shape = RoundedCornerShape(50),
                                             modifier = Modifier.testTag("status_detail_badge")
                                         ) {
@@ -1461,7 +1461,7 @@ fun StatusTikTokFeedScreen(
                                                 text = "Detay Estati",
                                                 style = MaterialTheme.typography.labelSmall.copy(
                                                     fontWeight = FontWeight.Bold,
-                                                    color = GwowIndigoPrimary
+                                                    color = PlaspamIndigoPrimary
                                                 ),
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                             )
@@ -1562,8 +1562,8 @@ fun StatusTikTokFeedScreen(
                             val styledDetailText = remember(currentReadingStat.content) {
                                 buildStatusSmartStyledText(
                                     rawText = currentReadingStat.content,
-                                    hashtagColor = GwowIndigoPrimary,
-                                    mentionColor = GwowRose
+                                    hashtagColor = PlaspamIndigoPrimary,
+                                    mentionColor = PlaspamRose
                                 )
                             }
                             Text(
@@ -1647,4 +1647,3 @@ fun StatusTikTokFeedScreen(
         }
     }
 }
-

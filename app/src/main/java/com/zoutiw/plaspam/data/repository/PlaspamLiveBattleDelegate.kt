@@ -137,69 +137,40 @@ internal class PlaspamLiveBattleDelegate(
         }
         val session = liveSessionsFlow.value.find { it.id == roomId }
         val guests = liveGuestsByRoom.value[roomId] ?: emptyList()
-        val opponent = guests.firstOrNull()?.user ?: if (session?.host?.id == "usr_marcus_205") {
-            User("usr_sarah_102", "sarah.tech", "Sarah Jean-Louis", "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80", "Android Architect", isVerified = true)
-        } else {
-            User("usr_marcus_205", "marcus.saas", "Marcus Valéry", "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80", "SaaS Creator", isVerified = true)
-        }
-        val roomSupporters = liveSupportersByRoom.value[roomId] ?: emptyList()
-        val judgeCandidates = listOf(
-            User("usr_judge_1", "jij.pierre", "Pierre Alix", "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80", "Mizisyen & Jij VIP", isVerified = true),
-            User("usr_judge_2", "jij.nadine", "Nadine Joseph", "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80", "Kritik Atistik VIP", isVerified = true),
-            User("usr_judge_3", "jij.jean", "Jean-Baptiste M.", "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=400&q=80", "Pwodiktè Kiltirèl VIP", isVerified = true)
-        )
-        val selectedJudges = (guests.map { it.user } + judgeCandidates).distinctBy { it.id }.take(3).mapIndexed { idx, u ->
+        val opponentGuest = guests.firstOrNull()
+        val opponent = opponentGuest?.user ?: session?.host ?: currentUser.value
+        val selectedJudges = guests.drop(1).take(3).mapIndexed { idx, guest ->
             LiveBattleJudge(
-                user = u,
+                user = guest.user,
                 roleLabel = "VIP Jij #${idx + 1}",
-                scoreForA = 8,
-                scoreForB = 7,
-                hasScored = true
+                scoreForA = 0,
+                scoreForB = 0,
+                hasScored = false
             )
         }
-        val judgeBonusA = selectedJudges.sumOf { it.scoreForA } * 100
-        val judgeBonusB = selectedJudges.sumOf { it.scoreForB } * 100
-        val baseGiftA = 1420
-        val baseGiftB = 1180
 
         val pkState = LivePKBattleState(
             isActive = true,
             opponentUser = opponent,
-            opponentStreamUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-            hostScore = baseGiftA + judgeBonusA,
-            opponentScore = baseGiftB + judgeBonusB,
+            opponentStreamUrl = opponentGuest?.streamUrl.orEmpty(),
+            hostScore = 0,
+            opponentScore = 0,
             remainingSeconds = 180,
-            winningStreak = 4,
+            winningStreak = 0,
             isCoHostBattle = false,
             organizerHost = session?.host,
             contenderA = session?.host,
             contenderB = opponent,
-            giftScoreA = baseGiftA,
-            giftScoreB = baseGiftB,
-            giftsCountA = 6,
-            giftsCountB = 4,
-            lastGiftLabelA = "Crystal Crown x1",
-            lastGiftLabelB = "Magic Mic x2",
+            giftScoreA = 0,
+            giftScoreB = 0,
+            giftsCountA = 0,
+            giftsCountB = 0,
+            lastGiftLabelA = "",
+            lastGiftLabelB = "",
             judgePointsPerScoreUnit = 100,
             judges = selectedJudges,
-            topContributorsA = roomSupporters.take(2).mapIndexed { i, sup ->
-                LiveBattleGiftContributor(
-                    user = sup.user,
-                    giftCoinsContributed = if (i == 0) 920 else 500,
-                    lastGiftName = if (i == 0) "Crystal Crown" else "Neon Heart",
-                    giftCount = if (i == 0) 1 else 5,
-                    contenderSide = 1
-                )
-            },
-            topContributorsB = roomSupporters.drop(1).take(2).mapIndexed { i, sup ->
-                LiveBattleGiftContributor(
-                    user = sup.user,
-                    giftCoinsContributed = if (i == 0) 780 else 400,
-                    lastGiftName = if (i == 0) "Magic Mic" else "Plaspam Rose",
-                    giftCount = if (i == 0) 2 else 4,
-                    contenderSide = 2
-                )
-            }
+            topContributorsA = emptyList(),
+            topContributorsB = emptyList()
         )
         _livePKBattleByRoom.value = _livePKBattleByRoom.value.toMutableMap().apply {
             put(roomId, pkState)
@@ -228,72 +199,42 @@ internal class PlaspamLiveBattleDelegate(
         val guestsInRoom = liveGuestsByRoom.value[roomId] ?: emptyList()
         val guestIds = guestsInRoom.map { it.user.id }.toSet()
 
-        val streamA = guestsInRoom.find { it.user.id == contenderA.id }?.streamUrl
-            ?.ifBlank { "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4" }
-            ?: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4"
-        val streamB = guestsInRoom.find { it.user.id == contenderB.id }?.streamUrl
-            ?.ifBlank { "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4" }
-            ?: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"
+        val streamA = guestsInRoom.find { it.user.id == contenderA.id }?.streamUrl.orEmpty()
+        val streamB = guestsInRoom.find { it.user.id == contenderB.id }?.streamUrl.orEmpty()
 
         val judgeList = selectedJudges.take(3).mapIndexed { idx, judgeUser ->
             val role = if (guestIds.contains(judgeUser.id)) "Co-Host Jij #${idx + 1}" else "VIP Jij #${idx + 1}"
             LiveBattleJudge(
                 user = judgeUser,
                 roleLabel = role,
-                scoreForA = 8,
-                scoreForB = 8,
-                hasScored = true
+                scoreForA = 0,
+                scoreForB = 0,
+                hasScored = false
             )
         }
-
-        val initialGiftA = 600
-        val initialGiftB = 550
-        val bonusA = judgeList.sumOf { it.scoreForA } * 100
-        val bonusB = judgeList.sumOf { it.scoreForB } * 100
-        val roomSupporters = liveSupportersByRoom.value[roomId] ?: emptyList()
 
         val pkState = LivePKBattleState(
             isActive = true,
             opponentUser = contenderB,
             opponentStreamUrl = streamB,
-            hostScore = initialGiftA + bonusA,
-            opponentScore = initialGiftB + bonusB,
+            hostScore = 0,
+            opponentScore = 0,
             remainingSeconds = 180,
-            winningStreak = 1,
+            winningStreak = 0,
             isCoHostBattle = true,
             organizerHost = organizer,
             contenderA = contenderA,
             contenderAStreamUrl = streamA,
             contenderB = contenderB,
             contenderBStreamUrl = streamB,
-            giftScoreA = initialGiftA,
-            giftScoreB = initialGiftB,
-            giftsCountA = 3,
-            giftsCountB = 2,
-            lastGiftLabelA = "Diamond Ring x1",
-            lastGiftLabelB = "Magic Mic x1",
-            topContributorsA = roomSupporters.firstOrNull()?.let { sup ->
-                listOf(
-                    LiveBattleGiftContributor(
-                        user = sup.user,
-                        giftCoinsContributed = initialGiftA,
-                        lastGiftName = "Diamond Ring",
-                        giftCount = 3,
-                        contenderSide = 1
-                    )
-                )
-            } ?: emptyList(),
-            topContributorsB = (roomSupporters.getOrNull(1) ?: roomSupporters.firstOrNull())?.let { sup ->
-                listOf(
-                    LiveBattleGiftContributor(
-                        user = sup.user,
-                        giftCoinsContributed = initialGiftB,
-                        lastGiftName = "Magic Mic",
-                        giftCount = 2,
-                        contenderSide = 2
-                    )
-                )
-            } ?: emptyList(),
+            giftScoreA = 0,
+            giftScoreB = 0,
+            giftsCountA = 0,
+            giftsCountB = 0,
+            lastGiftLabelA = "",
+            lastGiftLabelB = "",
+            topContributorsA = emptyList(),
+            topContributorsB = emptyList(),
             judgePointsPerScoreUnit = 100,
             judges = judgeList
         )

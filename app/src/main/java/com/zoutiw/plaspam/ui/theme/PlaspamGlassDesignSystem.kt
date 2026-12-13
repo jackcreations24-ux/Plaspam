@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
  * - Fine specular top-edge highlights and cool-gray/lavender borders
  * - Realistic 3D glossy pills and circular glass orbs
  */
-object GwowGlassTokens {
+object PlaspamGlassTokens {
     val PrimaryWhite = Color(0xFFFFFFFF)
     val PrimaryBackground = PrimaryWhite
     val SecondaryPearl = Color(0xFFF8FAFC)
@@ -93,19 +93,19 @@ object GwowGlassTokens {
  * Applies a realistic 3D White Glass Card surface with a soft ambient shadow,
  * subtle pearl gradient, and a fine top specular rim highlight.
  */
-fun Modifier.gwowWhiteGlassCard(
+fun Modifier.plaspamWhiteGlassCard(
     cornerRadius: Dp = 22.dp,
     elevation: Dp = 6.dp,
-    surfaceColor: Color = GwowGlassTokens.PrimaryWhite,
-    secondaryColor: Color = GwowGlassTokens.SecondaryPearl
+    surfaceColor: Color = PlaspamGlassTokens.PrimaryWhite,
+    secondaryColor: Color = PlaspamGlassTokens.SecondaryPearl
 ): Modifier {
     val shape = RoundedCornerShape(cornerRadius)
     return this
         .shadow(
             elevation = elevation,
             shape = shape,
-            ambientColor = GwowGlassTokens.SoftIndigoShadow,
-            spotColor = GwowGlassTokens.SoftIndigoShadow
+            ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+            spotColor = PlaspamGlassTokens.SoftIndigoShadow
         )
         .clip(shape)
         .background(
@@ -131,7 +131,7 @@ fun Modifier.gwowWhiteGlassCard(
  * Applies a realistic 3D Circular Glass Orb look (used for Header Bell/Search buttons,
  * Profile Back/Menu buttons, and Bottom Nav inactive orbs).
  */
-fun Modifier.gwow3DGlassOrb(
+fun Modifier.plaspam3DGlassOrb(
     elevation: Dp = 5.dp,
     isActive: Boolean = false,
     tint: Color? = null
@@ -164,7 +164,7 @@ fun Modifier.gwow3DGlassOrb(
                     )
                 }
                 else -> {
-                    GwowGlassTokens.PearlOrbBrush
+                    PlaspamGlassTokens.PearlOrbBrush
                 }
             },
             shape = CircleShape
@@ -199,7 +199,7 @@ fun Modifier.gwow3DGlassOrb(
                     )
                 )
             } else {
-                GwowGlassTokens.PearlOrbBorderBrush
+                PlaspamGlassTokens.PearlOrbBorderBrush
             },
             shape = CircleShape
         )
@@ -209,10 +209,10 @@ fun Modifier.gwow3DGlassOrb(
  * Applies a realistic 3D Glossy Pill treatment with upper-edge specular reflection
  * (used for active Profile Tabs, "Edit Pwofil" button, and primary CTA pills).
  */
-fun Modifier.gwow3DGlossyPill(
+fun Modifier.plaspam3DGlossyPill(
     cornerRadius: Dp = 50.dp,
     elevation: Dp = 6.dp,
-    gradient: Brush = GwowGlassTokens.BrandVioletGradient,
+    gradient: Brush = PlaspamGlassTokens.BrandVioletGradient,
     shadowColor: Color = Color(0x445145E5)
 ): Modifier {
     val shape = RoundedCornerShape(cornerRadius)
@@ -259,7 +259,7 @@ fun Modifier.gwow3DGlossyPill(
 /**
  * Applies a 3D Frosted White Glass Pill treatment for secondary/inactive tabs and chips.
  */
-fun Modifier.gwow3DFrostedWhitePill(
+fun Modifier.plaspam3DFrostedWhitePill(
     cornerRadius: Dp = 50.dp,
     elevation: Dp = 3.dp
 ): Modifier {
@@ -298,7 +298,7 @@ fun Modifier.gwow3DFrostedWhitePill(
  * "Plas" in deep obsidian (#111827) + "pam" in electric indigo-violet gradient (#5145E5 -> #7C3AED).
  */
 @Composable
-fun GwowBrandWordmark(
+fun PlaspamBrandWordmark(
     fontSize: TextUnit = 22.sp,
     modifier: Modifier = Modifier
 ) {
@@ -310,7 +310,7 @@ fun GwowBrandWordmark(
             text = buildAnnotatedString {
                 withStyle(
                     SpanStyle(
-                        color = GwowGlassTokens.TextPrimary,
+                        color = PlaspamGlassTokens.TextPrimary,
                         fontWeight = FontWeight.ExtraBold
                     )
                 ) {
@@ -320,8 +320,8 @@ fun GwowBrandWordmark(
                     SpanStyle(
                         brush = Brush.linearGradient(
                             colors = listOf(
-                                GwowGlassTokens.PrimaryIndigo,
-                                GwowGlassTokens.SecondaryViolet
+                                PlaspamGlassTokens.PrimaryIndigo,
+                                PlaspamGlassTokens.SecondaryViolet
                             )
                         ),
                         fontWeight = FontWeight.ExtraBold

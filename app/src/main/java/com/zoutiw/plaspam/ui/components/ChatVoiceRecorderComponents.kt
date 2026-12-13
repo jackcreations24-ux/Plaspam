@@ -79,10 +79,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -496,7 +496,7 @@ class ChatVoiceRecorderSession(private val context: Context) {
         previewProgress = 0f
         phase = if (initialLocked) VoiceRecorderPhase.LOCKED_RECORDING else VoiceRecorderPhase.HOLD_RECORDING
 
-        val candidateFile = File(context.cacheDir, "gwow_voice_${System.currentTimeMillis()}.wav")
+        val candidateFile = File(context.cacheDir, "plaspam_voice_${System.currentTimeMillis()}.wav")
         outputFile = candidateFile
 
         startHardwareMicCaptureIfPermitted()
@@ -604,7 +604,7 @@ class ChatVoiceRecorderSession(private val context: Context) {
                         }
                     }
                 }
-            }, "GwowVoiceCaptureThread").apply {
+            }, "PlaspamVoiceCaptureThread").apply {
                 isDaemon = true
                 start()
             }
@@ -909,7 +909,7 @@ class ChatVoiceRecorderSession(private val context: Context) {
     }
 
     fun ensurePlayablePreviewFileReady(): File {
-        val target = outputFile ?: File(context.cacheDir, "gwow_voice_${System.currentTimeMillis()}.wav").also {
+        val target = outputFile ?: File(context.cacheDir, "plaspam_voice_${System.currentTimeMillis()}.wav").also {
             outputFile = it
         }
         val recordedBytes = synchronized(pcmLock) { pcmAccumulator.toByteArray() }
@@ -992,7 +992,7 @@ fun VoiceSwipeUpLockPill(
             .scale(scale)
             .width(42.dp)
             .height(74.dp)
-            .gwow3DFrostedWhitePill(cornerRadius = 21.dp, elevation = 8.dp)
+            .plaspam3DFrostedWhitePill(cornerRadius = 21.dp, elevation = 8.dp)
             .clickable { onTapLock() }
             .testTag("voice_swipe_lock_indicator"),
         contentAlignment = Alignment.Center
@@ -1004,14 +1004,14 @@ fun VoiceSwipeUpLockPill(
             Icon(
                 imageVector = Icons.Default.Lock,
                 contentDescription = "Glise monte pou bloke",
-                tint = if (upwardProgress > 0.65f) GwowGlassTokens.HighlightPink else GwowGlassTokens.PrimaryIndigo,
+                tint = if (upwardProgress > 0.65f) PlaspamGlassTokens.HighlightPink else PlaspamGlassTokens.PrimaryIndigo,
                 modifier = Modifier.size(19.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
             Icon(
                 imageVector = Icons.Default.KeyboardArrowUp,
                 contentDescription = null,
-                tint = GwowGlassTokens.TextSecondary,
+                tint = PlaspamGlassTokens.TextSecondary,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -1073,7 +1073,7 @@ fun HoldVoiceRecordingInlineBar(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.5.sp
                 ),
-                color = GwowGlassTokens.TextPrimary,
+                color = PlaspamGlassTokens.TextPrimary,
                 modifier = Modifier.testTag("voice_recording_timer")
             )
             Box(
@@ -1119,7 +1119,7 @@ fun HoldVoiceRecordingInlineBar(
             Icon(
                 imageVector = if (cancelProgress > 0.55f) Icons.Default.DeleteOutline else Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = "Glise pou anile",
-                tint = if (cancelProgress > 0.55f) Color(0xFFEF4444) else GwowGlassTokens.TextSecondary,
+                tint = if (cancelProgress > 0.55f) Color(0xFFEF4444) else PlaspamGlassTokens.TextSecondary,
                 modifier = Modifier.size(17.dp)
             )
             Text(
@@ -1128,7 +1128,7 @@ fun HoldVoiceRecordingInlineBar(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp
                 ),
-                color = if (cancelProgress > 0.55f) Color(0xFFEF4444) else GwowGlassTokens.TextSecondary
+                color = if (cancelProgress > 0.55f) Color(0xFFEF4444) else PlaspamGlassTokens.TextSecondary
             )
         }
     }
@@ -1190,14 +1190,14 @@ fun LockedVoiceRecorderStudioDock(
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.92f),
+                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.92f),
                             Color.White.copy(alpha = 0.96f)
                         )
                     )
                 )
                 .border(
                     width = 1.dp,
-                    color = GwowGlassTokens.CoolBorder.copy(alpha = 0.85f),
+                    color = PlaspamGlassTokens.CoolBorder.copy(alpha = 0.85f),
                     shape = RoundedCornerShape(18.dp)
                 )
                 .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -1208,7 +1208,7 @@ fun LockedVoiceRecorderStudioDock(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .gwow3DGlassOrb(
+                    .plaspam3DGlassOrb(
                         elevation = 4.dp,
                         isActive = session.isPreviewPlaying
                     )
@@ -1221,7 +1221,7 @@ fun LockedVoiceRecorderStudioDock(
                 Icon(
                     imageVector = if (session.isPreviewPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = if (session.isPreviewPlaying) "Poz koute" else "Koute anvan ou voye",
-                    tint = GwowGlassTokens.PrimaryIndigo,
+                    tint = PlaspamGlassTokens.PrimaryIndigo,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -1253,7 +1253,7 @@ fun LockedVoiceRecorderStudioDock(
                         .size(8.dp)
                         .alpha(if (isActivelyRecording) pulseAlpha else 0.45f)
                         .background(
-                            if (isActivelyRecording) Color(0xFFEF4444) else GwowGlassTokens.PrimaryIndigo,
+                            if (isActivelyRecording) Color(0xFFEF4444) else PlaspamGlassTokens.PrimaryIndigo,
                             CircleShape
                         )
                 )
@@ -1263,7 +1263,7 @@ fun LockedVoiceRecorderStudioDock(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.5.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary,
+                    color = PlaspamGlassTokens.TextPrimary,
                     modifier = Modifier.testTag("voice_locked_timer")
                 )
             }
@@ -1279,7 +1279,7 @@ fun LockedVoiceRecorderStudioDock(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .gwow3DGlassOrb(
+                    .plaspam3DGlassOrb(
                         elevation = 4.dp,
                         tint = Color(0xFFFFE4E6)
                     )
@@ -1317,7 +1317,7 @@ fun LockedVoiceRecorderStudioDock(
                     Icon(
                         imageVector = if (isActivelyRecording) Icons.Default.Pause else Icons.Default.Mic,
                         contentDescription = if (isActivelyRecording) "Poz anrejistreman" else "Kontinye anrejistre",
-                        tint = if (isActivelyRecording) Color(0xFFE11D48) else GwowGlassTokens.PrimaryIndigo,
+                        tint = if (isActivelyRecording) Color(0xFFE11D48) else PlaspamGlassTokens.PrimaryIndigo,
                         modifier = Modifier.size(17.dp)
                     )
                     Text(
@@ -1326,7 +1326,7 @@ fun LockedVoiceRecorderStudioDock(
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.5.sp
                         ),
-                        color = if (isActivelyRecording) Color(0xFFE11D48) else GwowGlassTokens.PrimaryIndigo
+                        color = if (isActivelyRecording) Color(0xFFE11D48) else PlaspamGlassTokens.PrimaryIndigo
                     )
                 }
             }
@@ -1334,10 +1334,10 @@ fun LockedVoiceRecorderStudioDock(
             // 3. "View Once" (Koute yon sèl fwa) Toggle Button (`1`)
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = if (session.isViewOnce) GwowGlassTokens.PrimaryIndigo else Color.White.copy(alpha = 0.92f),
+                color = if (session.isViewOnce) PlaspamGlassTokens.PrimaryIndigo else Color.White.copy(alpha = 0.92f),
                 border = BorderStroke(
                     width = 1.2.dp,
-                    color = if (session.isViewOnce) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.CoolBorder
+                    color = if (session.isViewOnce) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.CoolBorder
                 ),
                 shadowElevation = if (session.isViewOnce) 5.dp else 2.dp,
                 modifier = Modifier
@@ -1356,7 +1356,7 @@ fun LockedVoiceRecorderStudioDock(
                             .size(18.dp)
                             .border(
                                 width = 1.4.dp,
-                                color = if (session.isViewOnce) Color.White else GwowGlassTokens.PrimaryIndigo,
+                                color = if (session.isViewOnce) Color.White else PlaspamGlassTokens.PrimaryIndigo,
                                 shape = CircleShape
                             ),
                         contentAlignment = Alignment.Center
@@ -1367,7 +1367,7 @@ fun LockedVoiceRecorderStudioDock(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 10.sp
                             ),
-                            color = if (session.isViewOnce) Color.White else GwowGlassTokens.PrimaryIndigo
+                            color = if (session.isViewOnce) Color.White else PlaspamGlassTokens.PrimaryIndigo
                         )
                     }
                     Text(
@@ -1376,7 +1376,7 @@ fun LockedVoiceRecorderStudioDock(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp
                         ),
-                        color = if (session.isViewOnce) Color.White else GwowGlassTokens.TextPrimary
+                        color = if (session.isViewOnce) Color.White else PlaspamGlassTokens.TextPrimary
                     )
                 }
             }
@@ -1385,10 +1385,10 @@ fun LockedVoiceRecorderStudioDock(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .gwow3DGlossyPill(
+                    .plaspam3DGlossyPill(
                         cornerRadius = 21.dp,
                         elevation = 7.dp,
-                        gradient = GwowGlassTokens.BrandVioletGradient
+                        gradient = PlaspamGlassTokens.BrandVioletGradient
                     )
                     .clickable { onSend() }
                     .testTag("voice_send_btn"),
@@ -1419,15 +1419,15 @@ fun LiveVoiceWaveformCanvas(
 ) {
     val activeBrush = Brush.verticalGradient(
         colors = listOf(
-            GwowGlassTokens.PrimaryIndigo,
-            GwowGlassTokens.SecondaryViolet,
-            GwowGlassTokens.HighlightPink
+            PlaspamGlassTokens.PrimaryIndigo,
+            PlaspamGlassTokens.SecondaryViolet,
+            PlaspamGlassTokens.HighlightPink
         )
     )
     val unplayedBrush = Brush.verticalGradient(
         colors = listOf(
-            GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.30f),
-            GwowGlassTokens.SecondaryViolet.copy(alpha = 0.25f)
+            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.30f),
+            PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.25f)
         )
     )
 

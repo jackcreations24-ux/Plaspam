@@ -1,22 +1,7 @@
 package com.zoutiw.plaspam.data.repository
 
-import com.zoutiw.plaspam.data.model.LiveChatMessage
 import com.zoutiw.plaspam.data.model.LiveGiftCategory
 import com.zoutiw.plaspam.data.model.LiveGiftItem
-import com.zoutiw.plaspam.data.model.LiveGuestInvitation
-import com.zoutiw.plaspam.data.model.LiveGuestParticipant
-import com.zoutiw.plaspam.data.model.LiveRoomSession
-import com.zoutiw.plaspam.data.model.LiveSupporter
-
-internal fun buildInitialPlaspamLiveSessions(): List<LiveRoomSession> = emptyList()
-
-internal fun buildInitialPlaspamLiveSupporters(): Map<String, List<LiveSupporter>> = emptyMap()
-
-internal fun buildInitialPlaspamLiveChats(): Map<String, List<LiveChatMessage>> = emptyMap()
-
-internal fun buildInitialPlaspamLiveGuests(): Map<String, List<LiveGuestParticipant>> = emptyMap()
-
-internal fun buildInitialPlaspamLiveInvitations(): Map<String, List<LiveGuestInvitation>> = emptyMap()
 
 internal fun buildPlaspamLiveGiftCatalog(): List<LiveGiftItem> = listOf(
     LiveGiftItem(

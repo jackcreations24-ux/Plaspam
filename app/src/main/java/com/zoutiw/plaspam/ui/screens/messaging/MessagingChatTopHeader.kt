@@ -52,9 +52,9 @@ import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatLongPressContextualHeader
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 
 @Composable
 internal fun ChatDetailTopHeader(
@@ -105,15 +105,15 @@ internal fun ChatDetailTopHeader(
             .shadow(
                 elevation = 8.dp,
                 shape = headerShape,
-                ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                spotColor = GwowGlassTokens.SoftIndigoShadow
+                ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                spotColor = PlaspamGlassTokens.SoftIndigoShadow
             )
             .clip(headerShape)
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White.copy(alpha = 0.96f),
-                        GwowGlassTokens.SecondaryPearl.copy(alpha = 0.92f)
+                        PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.92f)
                     )
                 ),
                 shape = headerShape
@@ -123,7 +123,7 @@ internal fun ChatDetailTopHeader(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White,
-                        GwowGlassTokens.CoolBorder,
+                        PlaspamGlassTokens.CoolBorder,
                         Color(0xFFC7D2FE).copy(alpha = 0.55f)
                     )
                 ),
@@ -272,13 +272,13 @@ internal fun ChatDetailTopHeader(
                     onClick = onBack,
                     modifier = Modifier
                         .size(38.dp)
-                        .gwow3DGlassOrb(elevation = 4.dp)
+                        .plaspam3DGlassOrb(elevation = 4.dp)
                         .testTag("chat_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Tounen",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -293,8 +293,8 @@ internal fun ChatDetailTopHeader(
                             .shadow(
                                 elevation = 4.dp,
                                 shape = CircleShape,
-                                ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                                spotColor = GwowGlassTokens.SoftIndigoShadow
+                                ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                                spotColor = PlaspamGlassTokens.SoftIndigoShadow
                             )
                             .clip(CircleShape)
                             .clickable {
@@ -313,10 +313,10 @@ internal fun ChatDetailTopHeader(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(CircleShape)
-                                .background(GwowGlassTokens.BrandVioletGradient)
+                                .background(PlaspamGlassTokens.BrandVioletGradient)
                                 .border(
                                     width = 2.dp,
-                                    brush = GwowGlassTokens.GlossyVioletPinkGradient,
+                                    brush = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                     shape = CircleShape
                                 ),
                             contentAlignment = Alignment.Center
@@ -348,7 +348,7 @@ internal fun ChatDetailTopHeader(
                         Box(
                             modifier = Modifier
                                 .size(11.dp)
-                                .background(if (isPartnerOnline) GwowEmerald else Color(0xFF94A3B8), CircleShape)
+                                .background(if (isPartnerOnline) PlaspamEmerald else Color(0xFF94A3B8), CircleShape)
                                 .border(2.dp, Color.White, CircleShape)
                                 .align(Alignment.BottomEnd)
                                 .testTag("chat_header_avatar_presence_dot")
@@ -380,7 +380,7 @@ internal fun ChatDetailTopHeader(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 15.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
@@ -390,7 +390,7 @@ internal fun ChatDetailTopHeader(
                                 Icon(
                                     imageVector = Icons.Default.Verified,
                                     contentDescription = "Verifye",
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -430,7 +430,7 @@ internal fun ChatDetailTopHeader(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.5.sp
                                 ),
-                                color = GwowGlassTokens.PrimaryIndigo,
+                                color = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.testTag("chat_partner_typing_status")
                             )
                         } else {
@@ -441,7 +441,7 @@ internal fun ChatDetailTopHeader(
                                 Box(
                                     modifier = Modifier
                                         .size(6.dp)
-                                        .background(if (isPartnerOnline) GwowEmerald else Color(0xFF94A3B8), CircleShape)
+                                        .background(if (isPartnerOnline) PlaspamEmerald else Color(0xFF94A3B8), CircleShape)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
@@ -454,7 +454,7 @@ internal fun ChatDetailTopHeader(
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 11.5.sp
                                     ),
-                                    color = if (isPartnerOnline) GwowGlassTokens.TextSecondary else Color(0xFF94A3B8),
+                                    color = if (isPartnerOnline) PlaspamGlassTokens.TextSecondary else Color(0xFF94A3B8),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -469,12 +469,12 @@ internal fun ChatDetailTopHeader(
                         },
                         modifier = Modifier
                             .size(38.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp)
+                            .plaspam3DGlassOrb(elevation = 4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Videocam,
                             contentDescription = "Videofon",
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -488,12 +488,12 @@ internal fun ChatDetailTopHeader(
                         },
                         modifier = Modifier
                             .size(38.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp)
+                            .plaspam3DGlassOrb(elevation = 4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Call,
                             contentDescription = "Apèl",
-                            tint = GwowGlassTokens.SecondaryViolet,
+                            tint = PlaspamGlassTokens.SecondaryViolet,
                             modifier = Modifier.size(18.dp)
                         )
                     }

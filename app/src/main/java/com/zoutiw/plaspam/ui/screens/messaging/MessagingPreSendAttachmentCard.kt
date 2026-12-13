@@ -44,9 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.ui.components.LocalWavAudioPlayer
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import kotlinx.coroutines.delay
 
 /**
@@ -102,7 +102,7 @@ fun ChatPreSendAttachmentPreviewCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .gwowWhiteGlassCard(cornerRadius = 22.dp, elevation = 8.dp)
+            .plaspamWhiteGlassCard(cornerRadius = 22.dp, elevation = 8.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .testTag("chat_attachment_preview_card")
     ) {
@@ -121,7 +121,7 @@ fun ChatPreSendAttachmentPreviewCard(
                     Box(
                         modifier = Modifier
                             .size(46.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 23.dp,
                                 elevation = 5.dp,
                                 gradient = Brush.linearGradient(
@@ -146,7 +146,7 @@ fun ChatPreSendAttachmentPreviewCard(
                             text = attachment.name,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = GwowGlassTokens.TextPrimary,
+                            color = PlaspamGlassTokens.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("chat_attachment_preview_title")
@@ -155,7 +155,7 @@ fun ChatPreSendAttachmentPreviewCard(
                             text = "${attachment.formattedSize} • $extBadge",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = GwowGlassTokens.TextSecondary,
+                            color = PlaspamGlassTokens.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("chat_attachment_preview_details")
@@ -167,7 +167,7 @@ fun ChatPreSendAttachmentPreviewCard(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 24.dp,
                                 elevation = 6.dp,
                                 gradient = Brush.linearGradient(
@@ -216,7 +216,7 @@ fun ChatPreSendAttachmentPreviewCard(
                             text = attachment.name,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = GwowGlassTokens.TextPrimary,
+                            color = PlaspamGlassTokens.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("chat_attachment_preview_title")
@@ -236,7 +236,7 @@ fun ChatPreSendAttachmentPreviewCard(
                             text = "${attachment.formattedSize} • ${if (isPlaying) "Ap jwe ($durationLabel)" else "Pare pou tande"}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = GwowGlassTokens.TextSecondary,
+                            color = PlaspamGlassTokens.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("chat_attachment_preview_details")
@@ -248,10 +248,10 @@ fun ChatPreSendAttachmentPreviewCard(
                     Box(
                         modifier = Modifier
                             .size(46.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 23.dp,
                                 elevation = 5.dp,
-                                gradient = GwowGlassTokens.BrandVioletGradient
+                                gradient = PlaspamGlassTokens.BrandVioletGradient
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -289,7 +289,7 @@ fun ChatPreSendAttachmentPreviewCard(
                             text = attachment.name,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = GwowGlassTokens.TextPrimary,
+                            color = PlaspamGlassTokens.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("chat_attachment_preview_title")
@@ -298,7 +298,7 @@ fun ChatPreSendAttachmentPreviewCard(
                             text = attachment.phone.ifBlank { "Kontak Plaspam" },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = GwowGlassTokens.TextSecondary,
+                            color = PlaspamGlassTokens.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("chat_attachment_preview_details")

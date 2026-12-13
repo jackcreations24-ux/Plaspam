@@ -1412,11 +1412,11 @@ fun LiveStudioRoomScreen(
                 val opponentUser = guests.firstOrNull { it.user.id != session.host.id }?.user
                     ?: pkBattleState?.opponentUser
                     ?: User(
-                        id = "pk_opp_marcus",
-                        name = "Marcus Saint-Jean",
-                        username = "marcus_live",
-                        avatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300",
-                        bio = "Live Creator & PK Challenger"
+                        id = "",
+                        name = "Opozan",
+                        username = "",
+                        avatarUrl = "",
+                        bio = ""
                     )
                 activeBattleWinnerResult = null
                 activeBattleVSIntro = BattleVSContenders(

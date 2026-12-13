@@ -148,13 +148,13 @@ import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.repository.EmojiRepository
 import androidx.compose.foundation.border
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
-import com.zoutiw.plaspam.ui.theme.GwowRose
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -340,16 +340,16 @@ fun PostCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 0.dp, vertical = 4.dp)
-            .gwowWhiteGlassCard(
+            .plaspamWhiteGlassCard(
                 cornerRadius = 22.dp,
                 elevation = 4.dp,
-                surfaceColor = GwowGlassTokens.PrimaryWhite,
-                secondaryColor = GwowGlassTokens.PrimaryWhite
+                surfaceColor = PlaspamGlassTokens.PrimaryWhite,
+                secondaryColor = PlaspamGlassTokens.PrimaryWhite
             )
             .testTag("post_card_${post.id}"),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = GwowGlassTokens.PrimaryWhite
+            containerColor = PlaspamGlassTokens.PrimaryWhite
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 0.dp,
@@ -357,7 +357,7 @@ fun PostCard(
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = GwowGlassTokens.CoolBorder
+            color = PlaspamGlassTokens.CoolBorder
         )
     ) {
         Column(
@@ -563,7 +563,7 @@ fun PostHeader(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .gwow3DGlassOrb(
+                    .plaspam3DGlassOrb(
                         elevation = 3.dp,
                         isActive = isMenuExpanded
                     )
@@ -574,7 +574,7 @@ fun PostHeader(
                 Icon(
                     imageVector = Icons.Default.MoreHoriz,
                     contentDescription = "Opsyon",
-                    tint = if (isMenuExpanded) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary,
+                    tint = if (isMenuExpanded) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -641,14 +641,14 @@ fun PostHeader(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                         },
                         leadingIcon = {
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .gwow3DGlassOrb(
+                                    .plaspam3DGlassOrb(
                                         elevation = 2.dp,
                                         isActive = post.isSaved,
                                         tint = Color(0xFFEEF2FF)
@@ -658,7 +658,7 @@ fun PostHeader(
                                 Icon(
                                     imageVector = if (post.isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                     contentDescription = null,
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -678,14 +678,14 @@ fun PostHeader(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                         },
                         leadingIcon = {
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .gwow3DGlassOrb(
+                                    .plaspam3DGlassOrb(
                                         elevation = 2.dp,
                                         tint = Color(0xFFF0F4FF)
                                     ),
@@ -694,7 +694,7 @@ fun PostHeader(
                                 Icon(
                                     imageVector = Icons.Default.ContentCopy,
                                     contentDescription = null,
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(15.dp)
                                 )
                             }
@@ -717,14 +717,14 @@ fun PostHeader(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                         },
                         leadingIcon = {
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .gwow3DGlassOrb(
+                                    .plaspam3DGlassOrb(
                                         elevation = 2.dp,
                                         tint = Color(0xFFF5F3FF)
                                     ),
@@ -733,7 +733,7 @@ fun PostHeader(
                                 Icon(
                                     imageVector = Icons.Default.Share,
                                     contentDescription = null,
-                                    tint = GwowGlassTokens.SecondaryViolet,
+                                    tint = PlaspamGlassTokens.SecondaryViolet,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -754,14 +754,14 @@ fun PostHeader(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.5.sp
                                     ),
-                                    color = GwowGlassTokens.TextPrimary
+                                    color = PlaspamGlassTokens.TextPrimary
                                 )
                             },
                             leadingIcon = {
                                 Box(
                                     modifier = Modifier
                                         .size(30.dp)
-                                        .gwow3DGlassOrb(
+                                        .plaspam3DGlassOrb(
                                             elevation = 2.dp,
                                             tint = Color(0xFFEEF2FF)
                                         ),
@@ -770,7 +770,7 @@ fun PostHeader(
                                     Icon(
                                         imageVector = Icons.Default.Edit,
                                         contentDescription = null,
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -804,7 +804,7 @@ fun PostHeader(
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .gwow3DGlassOrb(
+                                    .plaspam3DGlassOrb(
                                         elevation = 2.dp,
                                         tint = Color(0xFFFFF1F2)
                                     ),
@@ -845,7 +845,7 @@ fun PostHeader(
                                 Box(
                                     modifier = Modifier
                                         .size(30.dp)
-                                        .gwow3DGlassOrb(
+                                        .plaspam3DGlassOrb(
                                             elevation = 2.dp,
                                             tint = Color(0xFFFFF1F2)
                                         ),
@@ -926,7 +926,6 @@ fun PostContent(
         val cleanBody = post.content.trim()
         cleanTitle.isNotEmpty() &&
             !cleanTitle.equals("Ti Panse Enstriktif", ignoreCase = true) &&
-            !cleanTitle.equals("Piblikasyon Gwow", ignoreCase = true) &&
             !cleanTitle.equals("Piblikasyon Plaspam", ignoreCase = true) &&
             !cleanTitle.equals(cleanBody, ignoreCase = true) &&
             !cleanTitle.equals(cleanBody.take(50).trim(), ignoreCase = true)
@@ -1071,7 +1070,7 @@ fun PostContent(
                                     }
                                 }
                                 word.startsWith("@") && word.length > 1 -> {
-                                    withStyle(SpanStyle(color = GwowCyanAccent, fontWeight = FontWeight.SemiBold)) {
+                                    withStyle(SpanStyle(color = PlaspamCyanAccent, fontWeight = FontWeight.SemiBold)) {
                                         append(word)
                                     }
                                 }
@@ -1156,7 +1155,7 @@ fun PostContent(
                                 text = "#$tag",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = GwowGlassTokens.PrimaryIndigo,
+                                color = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp)
                             )
                         }
@@ -1308,7 +1307,7 @@ fun PostMedia(
                         factory = { ctx ->
                             val playerView = try {
                                 android.view.LayoutInflater.from(ctx)
-                                    .inflate(com.zoutiw.plaspam.R.layout.gwow_texture_player_view, null) as PlayerView
+                                    .inflate(com.zoutiw.plaspam.R.layout.plaspam_texture_player_view, null) as PlayerView
                             } catch (_: Exception) {
                                 PlayerView(ctx)
                             }
@@ -1438,7 +1437,7 @@ fun PostMedia(
                             .align(Alignment.BottomStart)
                             .width(activeWidth)
                             .height(progressThickness)
-                            .background(GwowIndigoPrimary)
+                            .background(PlaspamIndigoPrimary)
                     )
 
                     // Sleek Thumb dot centered vertically on the bottom 3px line without lifting the bar
@@ -1491,7 +1490,7 @@ fun PostMedia(
                     .clickable { onOpenKnowledge(post) },
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                border = BorderStroke(1.dp, GwowCyanAccent.copy(alpha = 0.3f))
+                border = BorderStroke(1.dp, PlaspamCyanAccent.copy(alpha = 0.3f))
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
@@ -1503,7 +1502,7 @@ fun PostMedia(
                             .clip(RoundedCornerShape(12.dp))
                             .background(
                                 Brush.linearGradient(
-                                    listOf(GwowIndigoPrimary, GwowCyanAccent)
+                                    listOf(PlaspamIndigoPrimary, PlaspamCyanAccent)
                                 )
                             ),
                         contentAlignment = Alignment.Center
@@ -1524,14 +1523,14 @@ fun PostMedia(
                                 text = "Konesans Masterclass",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = GwowCyanAccent
+                                    color = PlaspamCyanAccent
                                 )
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Icon(
                                 imageVector = if (post.isPurchased) Icons.Default.LockOpen else Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = if (post.isPurchased) GwowEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (post.isPurchased) PlaspamEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(13.dp)
                             )
                         }
@@ -1547,7 +1546,7 @@ fun PostMedia(
                         Text(
                             text = if (post.isPurchased) "Debloke pou ou" else "$${String.format("%.2f", post.priceUsd)} USD",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (post.isPurchased) GwowEmerald else MaterialTheme.colorScheme.primary
+                            color = if (post.isPurchased) PlaspamEmerald else MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -1555,7 +1554,7 @@ fun PostMedia(
         }
 
         PostType.AUDIO -> {
-            GwowSonicAudioCapsule(
+            PlaspamSonicAudioCapsule(
                 post = post,
                 isExternalPlaying = isInlinePlaying,
                 externalPositionMs = currentPositionMs,
@@ -1721,12 +1720,12 @@ fun PostMedia(
 }
 
 /**
- * Futuristic Audio Capsule ("Gwow Sonic Capsule 2.0") with Developer Feature Announcement Console,
+ * Futuristic Audio Capsule ("Plaspam Sonic Capsule 2.0") with Developer Feature Announcement Console,
  * Live 28-bar Frequency Spectrum Visualizer, Touch-to-Seek Waveform Scrubber, Speed Cycler (1.0x–2.0x),
  * Spatial 3D HD Voice Clarity toggle, and Smart Interactive Chapters.
  */
 @Composable
-fun GwowSonicAudioCapsule(
+fun PlaspamSonicAudioCapsule(
     post: Post,
     isExternalPlaying: Boolean = false,
     externalPositionMs: Long = 0L,
@@ -1907,7 +1906,7 @@ fun GwowSonicAudioCapsule(
                         color = Color.White.copy(alpha = 0.10f)
                     ) {
                         Text(
-                            text = "GWOW SONIC STUDIO",
+                            text = "PLASPAM SONIC STUDIO",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
@@ -2476,7 +2475,7 @@ fun PostEngagement(
                         scaleY = engagementSpringScale.value
                     }
                 ) {
-                    Gwow3DEmojiImage(
+                    Plaspam3DEmojiImage(
                         filePath = activeIconPath,
                         contentDescription = selectedReaction?.label ?: "Renmen",
                         size = 18.dp,
@@ -2594,7 +2593,7 @@ fun PostActions(
 
     val targetLikeColor = when {
         selectedReaction != null -> selectedReaction.accentColor
-        post.isLiked -> GwowRose
+        post.isLiked -> PlaspamRose
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -2604,7 +2603,7 @@ fun PostActions(
     )
 
     val saveTint by animateColorAsState(
-        targetValue = if (post.isSaved) GwowIndigoPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (post.isSaved) PlaspamIndigoPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "save_tint"
     )
 
@@ -2706,7 +2705,7 @@ fun PostActions(
                         .testTag("like_icon_${post.id}")
                 ) {
                     if (selectedReaction != null) {
-                        Gwow3DEmojiImage(
+                        Plaspam3DEmojiImage(
                             filePath = selectedReaction.filePath,
                             contentDescription = selectedReaction.label,
                             size = 22.dp,
@@ -2906,7 +2905,7 @@ fun PostReactionPickerOverlay(
                             ) { onSelectReaction(option) }
                             .testTag("post_quick_reaction_${option.id}_$postId")
                     ) {
-                        Gwow3DEmojiImage(
+                        Plaspam3DEmojiImage(
                             filePath = option.filePath,
                             contentDescription = option.label,
                             size = 30.dp,
@@ -2920,7 +2919,7 @@ fun PostReactionPickerOverlay(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(36.dp)
-                        .gwow3DGlassOrb(
+                        .plaspam3DGlassOrb(
                             elevation = 2.dp,
                             isActive = isExpandedCatalog,
                             tint = Color(0xFFEEF2FF)
@@ -2931,7 +2930,7 @@ fun PostReactionPickerOverlay(
                     Icon(
                         imageVector = if (isExpandedCatalog) Icons.Default.Close else Icons.Default.Add,
                         contentDescription = if (isExpandedCatalog) "Fèmen meni emoji" else "Plis emoji",
-                        tint = GwowGlassTokens.PrimaryIndigo,
+                        tint = PlaspamGlassTokens.PrimaryIndigo,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -2969,10 +2968,10 @@ fun PostReactionPickerOverlay(
                             val isCatSelected = activeCategory == category
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (isCatSelected) GwowIndigoPrimary else Color(0xFFEEF2FF),
+                                color = if (isCatSelected) PlaspamIndigoPrimary else Color(0xFFEEF2FF),
                                 border = BorderStroke(
                                     width = 1.dp,
-                                    color = if (isCatSelected) GwowIndigoPrimary else Color(0xFFC7D2FE)
+                                    color = if (isCatSelected) PlaspamIndigoPrimary else Color(0xFFC7D2FE)
                                 ),
                                 modifier = Modifier
                                     .clickable { activeCategory = category }
@@ -2984,7 +2983,7 @@ fun PostReactionPickerOverlay(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp
                                     ),
-                                    color = if (isCatSelected) Color.White else GwowGlassTokens.PrimaryIndigo,
+                                    color = if (isCatSelected) Color.White else PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
@@ -3022,7 +3021,7 @@ fun PostReactionPickerOverlay(
                                     ) { onSelectReaction(option) }
                                     .testTag("post_picker_emoji_${emojiItem.id}_$postId")
                             ) {
-                                Gwow3DEmojiImage(
+                                Plaspam3DEmojiImage(
                                     filePath = emojiItem.filePath,
                                     contentDescription = emojiItem.name,
                                     size = 32.dp,

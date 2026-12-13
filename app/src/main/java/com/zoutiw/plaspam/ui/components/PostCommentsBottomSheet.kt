@@ -73,12 +73,12 @@ import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.repository.EmojiRepository
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.GwowRose
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -160,18 +160,18 @@ fun PostCommentsBottomSheet(
     if (showRulesDialog) {
         AlertDialog(
             onDismissRequest = { showRulesDialog = false },
-            containerColor = GwowGlassTokens.PrimaryBackground,
+            containerColor = PlaspamGlassTokens.PrimaryBackground,
             title = {
                 Text(
                     text = "Règ Kominote ak Kòmantè",
                     fontWeight = FontWeight.ExtraBold,
-                    color = GwowGlassTokens.TextPrimary
+                    color = PlaspamGlassTokens.TextPrimary
                 )
             },
             text = {
                 Text(
                     text = "1. Rete poliman ak respè nan mitan itilizatè yo.\n2. Pa pibliye spam ni kontni ki pa apwopriye.\n3. Sèvi ak bouton reponn lan pou kenbe konvèsasyon yo an pye bwa (tree) nan kòmantè a.",
-                    color = GwowGlassTokens.TextSecondary
+                    color = PlaspamGlassTokens.TextSecondary
                 )
             },
             confirmButton = {
@@ -179,7 +179,7 @@ fun PostCommentsBottomSheet(
                     Text(
                         text = "Mwen konprann",
                         fontWeight = FontWeight.Bold,
-                        color = GwowGlassTokens.PrimaryIndigo
+                        color = PlaspamGlassTokens.PrimaryIndigo
                     )
                 }
             }
@@ -234,7 +234,7 @@ fun PostCommentsBottomSheet(
                 )
             }
         },
-        containerColor = GwowGlassTokens.PrimaryBackground,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         modifier = modifier.testTag("post_comments_bottom_sheet")
     ) {
         Column(
@@ -245,7 +245,7 @@ fun PostCommentsBottomSheet(
                     state = rememberDraggableState {},
                     orientation = Orientation.Vertical
                 )
-                .background(GwowGlassTokens.PrimaryBackground)
+                .background(PlaspamGlassTokens.PrimaryBackground)
                 .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 6.dp)
         ) {
             // Unified Single-Row 3D Glassmorphism Header Control Block: Title, Counter, Info rules icon & Sort Dropdown Selector
@@ -272,14 +272,14 @@ fun PostCommentsBottomSheet(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 16.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                         Box(
                             modifier = Modifier
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 2.dp,
-                                    gradient = GwowGlassTokens.BrandVioletGradient
+                                    gradient = PlaspamGlassTokens.BrandVioletGradient
                                 )
                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                             contentAlignment = Alignment.Center
@@ -296,7 +296,7 @@ fun PostCommentsBottomSheet(
                         Box(
                             modifier = Modifier
                                 .size(26.dp)
-                                .gwow3DGlassOrb(elevation = 2.dp, tint = Color(0xFFEEF2FF))
+                                .plaspam3DGlassOrb(elevation = 2.dp, tint = Color(0xFFEEF2FF))
                                 .clickable { showRulesDialog = true }
                                 .testTag("comment_rules_info_btn"),
                             contentAlignment = Alignment.Center
@@ -304,7 +304,7 @@ fun PostCommentsBottomSheet(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = "Règ kòmantè",
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -314,7 +314,7 @@ fun PostCommentsBottomSheet(
                     Box {
                         Box(
                             modifier = Modifier
-                                .gwow3DFrostedWhitePill(
+                                .plaspam3DFrostedWhitePill(
                                     cornerRadius = 14.dp,
                                     elevation = 2.dp
                                 )
@@ -332,12 +332,12 @@ fun PostCommentsBottomSheet(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.5.sp
                                     ),
-                                    color = GwowGlassTokens.PrimaryIndigo
+                                    color = PlaspamGlassTokens.PrimaryIndigo
                                 )
                                 Icon(
                                     imageVector = Icons.Default.ArrowDropDown,
                                     contentDescription = "Chwazi triye",
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -346,7 +346,7 @@ fun PostCommentsBottomSheet(
                         DropdownMenu(
                             expanded = sortDropdownExpanded,
                             onDismissRequest = { sortDropdownExpanded = false },
-                            modifier = Modifier.background(GwowGlassTokens.PrimaryBackground)
+                            modifier = Modifier.background(PlaspamGlassTokens.PrimaryBackground)
                         ) {
                             CommentSortOption.values().forEach { option ->
                                 val isSelected = sortOption == option
@@ -361,14 +361,14 @@ fun PostCommentsBottomSheet(
                                                 style = MaterialTheme.typography.bodyMedium.copy(
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                                     fontSize = 13.sp,
-                                                    color = if (isSelected) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary
+                                                    color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary
                                                 )
                                             )
                                             if (isSelected) {
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
                                                     contentDescription = "Chwazi",
-                                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                                     modifier = Modifier.size(15.dp)
                                                 )
                                             }
@@ -421,7 +421,7 @@ fun PostCommentsBottomSheet(
                             Text(
                                 text = "Pa gen kòmantè ankò. Se ou menm ki pou kòmanse konvèsasyon an!",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -490,12 +490,12 @@ fun PostCommentsBottomSheet(
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         ),
-                        color = GwowGlassTokens.PrimaryIndigo
+                        color = PlaspamGlassTokens.PrimaryIndigo
                     )
                     Box(
                         modifier = Modifier
                             .size(22.dp)
-                            .gwow3DGlassOrb(elevation = 2.dp)
+                            .plaspam3DGlassOrb(elevation = 2.dp)
                             .clickable {
                                 replyingTo = null
                                 if (commentTextFieldValue.text.startsWith("@${target.author.name}")) {
@@ -507,7 +507,7 @@ fun PostCommentsBottomSheet(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Anile repons",
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -564,12 +564,12 @@ fun PostCommentsBottomSheet(
                                 commentTextFieldValue = TextFieldValue(updated, TextRange(updated.length))
                             },
                             placeholder = if (replyingTo != null) "Reponn @${replyingTo?.author?.name}..." else "Ekri yon kòmantè...",
-                            placeholderColor = GwowGlassTokens.TextSecondary.copy(alpha = 0.7f),
+                            placeholderColor = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.7f),
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 13.5.sp,
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             ),
-                            cursorBrush = SolidColor(GwowGlassTokens.PrimaryIndigo),
+                            cursorBrush = SolidColor(PlaspamGlassTokens.PrimaryIndigo),
                             inlineEmojiSize = 21.sp,
                             maxLines = 5,
                             modifier = Modifier
@@ -595,7 +595,7 @@ fun PostCommentsBottomSheet(
                             modifier = Modifier
                                 .padding(bottom = 1.dp)
                                 .size(28.dp)
-                                .gwow3DGlassOrb(
+                                .plaspam3DGlassOrb(
                                     elevation = 2.dp,
                                     tint = if (showVirtualGiftSheet) Color(0xFFFEF3C7) else Color(0xFFF8FAFC)
                                 )
@@ -612,7 +612,7 @@ fun PostCommentsBottomSheet(
                         }
 
                         if (showVirtualGiftSheet) {
-                            GwowVirtualGiftBottomSheet(
+                            PlaspamVirtualGiftBottomSheet(
                                 surface = com.zoutiw.plaspam.data.model.VirtualGiftSurface.COMMENTS_REACTIONS,
                                 recipientName = post?.author?.name ?: "Kreyatè",
                                 recipientId = post?.author?.id ?: postId,
@@ -633,7 +633,7 @@ fun PostCommentsBottomSheet(
                             modifier = Modifier
                                 .padding(bottom = 1.dp)
                                 .size(28.dp)
-                                .gwow3DGlassOrb(
+                                .plaspam3DGlassOrb(
                                     elevation = 2.dp,
                                     tint = if (showEmojiInSheet) Color(0xFFEEF2FF) else Color(0xFFF8FAFC)
                                 )
@@ -644,7 +644,7 @@ fun PostCommentsBottomSheet(
                             Icon(
                                 imageVector = Icons.Default.SentimentSatisfiedAlt,
                                 contentDescription = "Emoji",
-                                tint = if (showEmojiInSheet) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextSecondary,
+                                tint = if (showEmojiInSheet) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -662,13 +662,13 @@ fun PostCommentsBottomSheet(
                         .size(36.dp)
                         .then(
                             if (hasText) {
-                                Modifier.gwow3DGlossyPill(
+                                Modifier.plaspam3DGlossyPill(
                                     cornerRadius = 18.dp,
                                     elevation = 4.dp,
-                                    gradient = GwowGlassTokens.BrandVioletGradient
+                                    gradient = PlaspamGlassTokens.BrandVioletGradient
                                 )
                             } else {
-                                Modifier.gwow3DGlassOrb(elevation = 2.dp)
+                                Modifier.plaspam3DGlassOrb(elevation = 2.dp)
                             }
                         )
                         .clickable(enabled = hasText) {
@@ -686,7 +686,7 @@ fun PostCommentsBottomSheet(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Voye",
-                        tint = if (hasText) Color.White else GwowGlassTokens.TextSecondary.copy(alpha = 0.55f),
+                        tint = if (hasText) Color.White else PlaspamGlassTokens.TextSecondary.copy(alpha = 0.55f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -695,7 +695,7 @@ fun PostCommentsBottomSheet(
             if (showEmojiInSheet) {
                 val context = LocalContext.current
                 val emojiRepo = remember { EmojiRepository.getInstance(context) }
-                Gwow3DEmojiPicker(
+                Plaspam3DEmojiPicker(
                     onEmojiSelected = { emojiItem ->
                         commentTextFieldValue = insertInline3DEmojiInTextFieldValue(commentTextFieldValue, emojiItem, emojiRepo)
                     },
@@ -736,7 +736,7 @@ fun CommentTreeItem(
     var expandedReplies by remember { mutableStateOf(false) }
     var isExpandedText by remember { mutableStateOf(false) }
     var showReactionPicker by remember { mutableStateOf(false) }
-    val lineColor = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.35f)
+    val lineColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.35f)
 
     val handleAuthorProfileClick: () -> Unit = {
         if (onUserClick != null) {
@@ -787,7 +787,7 @@ fun CommentTreeItem(
                     Box(
                         modifier = Modifier
                             .padding(bottom = 6.dp)
-                            .gwowWhiteGlassCard(
+                            .plaspamWhiteGlassCard(
                                 cornerRadius = 22.dp,
                                 elevation = 8.dp
                             )
@@ -824,7 +824,7 @@ fun CommentTreeItem(
                 )
                 Surface(
                     shape = bubbleShape,
-                    color = if (depth == 0) GwowGlassTokens.SecondaryBackground else GwowGlassTokens.SubtleSurface,
+                    color = if (depth == 0) PlaspamGlassTokens.SecondaryBackground else PlaspamGlassTokens.SubtleSurface,
                     shadowElevation = 2.dp,
                     border = BorderStroke(
                         width = 1.dp,
@@ -865,7 +865,7 @@ fun CommentTreeItem(
                             Text(
                                 text = comment.author.name,
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 modifier = Modifier
                                     .clickable(enabled = onUserClick != null, onClick = handleAuthorProfileClick)
                                     .testTag("comment_author_name_${comment.id}")
@@ -873,10 +873,10 @@ fun CommentTreeItem(
                             if (isFirst && depth == 0) {
                                 Box(
                                     modifier = Modifier
-                                        .gwow3DGlossyPill(
+                                        .plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 1.dp,
-                                            gradient = GwowGlassTokens.BrandVioletGradient
+                                            gradient = PlaspamGlassTokens.BrandVioletGradient
                                         )
                                         .padding(horizontal = 6.dp, vertical = 1.dp),
                                     contentAlignment = Alignment.Center
@@ -894,12 +894,12 @@ fun CommentTreeItem(
                             Text(
                                 text = "•",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = GwowGlassTokens.TextSecondary.copy(alpha = 0.55f)
+                                color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.55f)
                             )
                             Text(
                                 text = formatRelativeTime(comment.timestamp),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = GwowGlassTokens.TextSecondary,
+                                color = PlaspamGlassTokens.TextSecondary,
                                 modifier = Modifier.testTag("comment_timestamp_${comment.id}")
                             )
                         }
@@ -928,7 +928,7 @@ fun CommentTreeItem(
                             InlineRich3DEmojiText(
                                 text = comment.text,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 inlineEmojiSize = if (cleanCommentText.isBlank()) 28.sp else 21.sp,
                                 maxLines = if (isExpandedText) Int.MAX_VALUE else 4,
                                 modifier = Modifier.testTag("comment_text_${comment.id}")
@@ -939,7 +939,7 @@ fun CommentTreeItem(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = if (isExpandedText) "Wè mwens" else "Li plis",
-                                color = GwowGlassTokens.PrimaryIndigo,
+                                color = PlaspamGlassTokens.PrimaryIndigo,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 modifier = Modifier
                                     .clickable { isExpandedText = !isExpandedText }
@@ -965,7 +965,7 @@ fun CommentTreeItem(
                         Text(
                             text = "Reponn",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = GwowGlassTokens.PrimaryIndigo,
+                            color = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier
                                 .clickable { onReplyClick(comment) }
                                 .testTag("reply_to_comment_${comment.id}")
@@ -991,12 +991,12 @@ fun CommentTreeItem(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 10.sp
                                         ),
-                                        color = GwowGlassTokens.PrimaryIndigo
+                                        color = PlaspamGlassTokens.PrimaryIndigo
                                     )
                                     Icon(
                                         imageVector = Icons.Default.ArrowDropDown,
                                         contentDescription = if (expandedReplies) "Kache repons yo" else "Wè repons yo",
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier
                                             .size(14.dp)
                                             .rotate(if (expandedReplies) 180f else 0f)
@@ -1021,7 +1021,7 @@ fun CommentTreeItem(
                         Icon(
                             imageVector = if (comment.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                             contentDescription = "Renmen",
-                            tint = if (comment.isLiked) GwowGlassTokens.HighlightPink else GwowGlassTokens.TextSecondary.copy(alpha = 0.75f),
+                            tint = if (comment.isLiked) PlaspamGlassTokens.HighlightPink else PlaspamGlassTokens.TextSecondary.copy(alpha = 0.75f),
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -1057,7 +1057,7 @@ fun CommentTreeItem(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 10.sp
                                     ),
-                                    color = if (hasUserReacted) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextSecondary
+                                    color = if (hasUserReacted) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextSecondary
                                 )
                             }
                         }
@@ -1105,9 +1105,9 @@ fun TypingDotsIndicator(
     dotColor: Color = MaterialTheme.colorScheme.primary,
     dotSize: androidx.compose.ui.unit.Dp = 7.dp
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "typing_dots_breathing_gwow")
+    val infiniteTransition = rememberInfiniteTransition(label = "typing_dots_breathing_plaspam")
 
-    // Dot 1 breathing gwow (scale + alpha + subtle float)
+    // Dot 1 breathing glow (scale + alpha + subtle float)
     val dot1Scale by infiniteTransition.animateFloat(
         initialValue = 0.70f,
         targetValue = 1.25f,
@@ -1139,7 +1139,7 @@ fun TypingDotsIndicator(
         label = "dot1_float"
     )
 
-    // Dot 2 breathing gwow
+    // Dot 2 breathing glow
     val dot2Scale by infiniteTransition.animateFloat(
         initialValue = 0.70f,
         targetValue = 1.25f,
@@ -1171,7 +1171,7 @@ fun TypingDotsIndicator(
         label = "dot2_float"
     )
 
-    // Dot 3 breathing gwow
+    // Dot 3 breathing glow
     val dot3Scale by infiniteTransition.animateFloat(
         initialValue = 0.70f,
         targetValue = 1.25f,

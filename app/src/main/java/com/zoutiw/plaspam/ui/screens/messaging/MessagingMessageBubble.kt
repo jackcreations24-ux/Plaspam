@@ -54,7 +54,7 @@ import com.zoutiw.plaspam.ui.components.extractSingleAnimatedEmoji
 import com.zoutiw.plaspam.ui.components.parseTextAnd3DEmojis
 import com.zoutiw.plaspam.ui.components.resolveAnimatedSticker
 import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 
 /**
  * Optimized Elastic Media & Text Message Bubble:
@@ -161,7 +161,7 @@ fun MessageBubble(
     val framelessTimeColor = if (bgPreset.isDark) {
         Color.White.copy(alpha = 0.85f)
     } else {
-        GwowGlassTokens.TextSecondary
+        PlaspamGlassTokens.TextSecondary
     }
 
     // Tailored 3D glass bubble corner shapes (asymmetrical tail pointing to sender)

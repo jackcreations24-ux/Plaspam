@@ -15,7 +15,7 @@ import com.zoutiw.plaspam.data.model.LivePKBattleState
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.ui.components.LiveBattlePersistentScoreboard
-import com.zoutiw.plaspam.ui.theme.GwowTheme
+import com.zoutiw.plaspam.ui.theme.PlaspamTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -33,7 +33,7 @@ class LiveBattleScoreboardTest {
         id = "usr_contender_a",
         username = "sarah.tech",
         name = "Sarah Jean-Louis",
-        avatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+        avatarUrl = "https://cdn.plaspam.app/avatars/contender_a.jpg",
         bio = "Live Architect"
     )
 
@@ -41,12 +41,12 @@ class LiveBattleScoreboardTest {
         id = "usr_contender_b",
         username = "marcus.saas",
         name = "Marcus Valéry",
-        avatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+        avatarUrl = "https://cdn.plaspam.app/avatars/contender_b.jpg",
         bio = "SaaS Creator"
     )
 
     private val judge1 = LiveBattleJudge(
-        user = User("usr_j1", "jij.pierre", "Pierre Alix", "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300", "VIP"),
+        user = User("usr_j1", "jij.pierre", "Pierre Alix", "https://cdn.plaspam.app/avatars/j1.jpg", "VIP"),
         roleLabel = "VIP Jij #1",
         scoreForA = 9,
         scoreForB = 7,
@@ -54,7 +54,7 @@ class LiveBattleScoreboardTest {
     )
 
     private val judge2 = LiveBattleJudge(
-        user = User("usr_j2", "jij.nadine", "Nadine Joseph", "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300", "VIP"),
+        user = User("usr_j2", "jij.nadine", "Nadine Joseph", "https://cdn.plaspam.app/avatars/j2.jpg", "VIP"),
         roleLabel = "VIP Jij #2",
         scoreForA = 8,
         scoreForB = 8,
@@ -62,7 +62,7 @@ class LiveBattleScoreboardTest {
     )
 
     private val judge3 = LiveBattleJudge(
-        user = User("usr_j3", "jij.jean", "Jean-Baptiste M.", "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=300", "VIP"),
+        user = User("usr_j3", "jij.jean", "Jean-Baptiste M.", "https://cdn.plaspam.app/avatars/j3.jpg", "VIP"),
         roleLabel = "VIP Jij #3",
         scoreForA = 7,
         scoreForB = 10,
@@ -98,7 +98,7 @@ class LiveBattleScoreboardTest {
         assertEquals(3450, initialPkState.totalScoreB)
 
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveBattlePersistentScoreboard(
                     pkState = initialPkState,
                     hostUser = userHost,
@@ -137,7 +137,7 @@ class LiveBattleScoreboardTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repository = PlaspamRepository(context)
         try {
-            val roomId = "live_room_sarah_102"
+            val roomId = "live_room_host_102"
 
             // Start battle with 3 judges
             repository.startCoHostPKBattle(
@@ -146,6 +146,12 @@ class LiveBattleScoreboardTest {
                 contenderB = userOpponent,
                 selectedJudges = listOf(judge1.user, judge2.user, judge3.user)
             )
+            repository.submitJudgeScoreForBattle(
+                roomId = roomId,
+                judgeUserId = judge1.user.id,
+                scoreForA = 5,
+                scoreForB = 8
+            )
 
             var judgeClicked: LiveBattleJudge? = null
 
@@ -153,7 +159,7 @@ class LiveBattleScoreboardTest {
                 val battleMap by repository.livePKBattleByRoom.collectAsState()
                 val pk = battleMap[roomId]
                 if (pk != null && pk.isActive) {
-                    GwowTheme(darkTheme = true) {
+                    PlaspamTheme(darkTheme = true) {
                         LiveBattlePersistentScoreboard(
                             pkState = pk,
                             hostUser = userHost,
@@ -205,8 +211,9 @@ class LiveBattleScoreboardTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repository = PlaspamRepository(context)
         try {
-            val roomId = "live_room_sarah_102"
+            val roomId = "live_room_host_102"
 
+            repository.rechargeCoinWallet(1000)
             repository.startCoHostPKBattle(
                 roomId = roomId,
                 contenderA = userHost,
@@ -218,7 +225,7 @@ class LiveBattleScoreboardTest {
                 val battleMap by repository.livePKBattleByRoom.collectAsState()
                 val pk = battleMap[roomId]
                 if (pk != null && pk.isActive) {
-                    GwowTheme(darkTheme = true) {
+                    PlaspamTheme(darkTheme = true) {
                         LiveBattlePersistentScoreboard(
                             pkState = pk,
                             hostUser = userHost,
@@ -268,7 +275,7 @@ class LiveBattleScoreboardTest {
         )
 
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveBattlePersistentScoreboard(
                     pkState = initialPkState,
                     hostUser = userHost,

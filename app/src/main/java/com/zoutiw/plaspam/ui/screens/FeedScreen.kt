@@ -83,19 +83,19 @@ import com.zoutiw.plaspam.ui.components.CreatePostBottomSheet
 import com.zoutiw.plaspam.ui.components.PostCommentsBottomSheet
 import com.zoutiw.plaspam.ui.components.SkeletonKnowledgeCarousel
 import com.zoutiw.plaspam.ui.components.SkeletonPostCard
-import com.zoutiw.plaspam.ui.theme.GwowAmber
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamAmber
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
-import com.zoutiw.plaspam.ui.theme.GwowCategoryBadge
-import com.zoutiw.plaspam.ui.theme.GwowCategoryRegistry
+import com.zoutiw.plaspam.ui.theme.PlaspamCategoryBadge
+import com.zoutiw.plaspam.ui.theme.PlaspamCategoryRegistry
 
 data class PostUploadState(
     val title: String,
@@ -357,15 +357,15 @@ fun FeedScreen(
                                         Box(
                                             modifier = Modifier
                                                 .size(28.dp)
-                                                .gwow3DGlossyPill(
+                                                .plaspam3DGlossyPill(
                                                     cornerRadius = 9.dp,
                                                     elevation = 3.dp,
-                                                    gradient = GwowGlassTokens.BrandVioletGradient
+                                                    gradient = PlaspamGlassTokens.BrandVioletGradient
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Image(
-                                                painter = painterResource(id = GwowCategoryRegistry.getDrawableForCategory("masterclass")),
+                                                painter = painterResource(id = PlaspamCategoryRegistry.getDrawableForCategory("masterclass")),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp),
                                                 contentScale = ContentScale.Fit
@@ -378,13 +378,13 @@ fun FeedScreen(
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 16.5.sp
                                             ),
-                                            color = GwowGlassTokens.TextPrimary
+                                            color = PlaspamGlassTokens.TextPrimary
                                         )
                                         Spacer(modifier = Modifier.width(2.dp))
                                         Icon(
                                             imageVector = Icons.Default.ChevronRight,
                                             contentDescription = null,
-                                            tint = GwowGlassTokens.PrimaryIndigo,
+                                            tint = PlaspamGlassTokens.PrimaryIndigo,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -395,7 +395,7 @@ fun FeedScreen(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
                                         ),
-                                        color = GwowGlassTokens.PrimaryIndigo,
+                                        color = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
                                             .clickable {
@@ -534,7 +534,7 @@ fun FeedScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GwowCategoryBadge(
+                        PlaspamCategoryBadge(
                             category = post.knowledgeDetails?.resourceType ?: "Konesans Dijital"
                         )
                         IconButton(onClick = { selectedKnowledgePost = null }) {
@@ -620,7 +620,7 @@ fun FeedScreen(
                                 Icon(
                                     imageVector = Icons.Default.Lock,
                                     contentDescription = "Fèmen",
-                                    tint = GwowAmber,
+                                    tint = PlaspamAmber,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -652,7 +652,7 @@ fun FeedScreen(
                         // UNLOCKED STATE: With Automatic Digital Watermark & Full Reader
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = GwowEmerald.copy(alpha = 0.12f),
+                            color = PlaspamEmerald.copy(alpha = 0.12f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -662,13 +662,13 @@ fun FeedScreen(
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    tint = GwowEmerald
+                                    tint = PlaspamEmerald
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Aksè konplè debloke. Lisans ou verifye sou rezo Gwow a.",
+                                    text = "Aksè konplè debloke. Lisans ou verifye sou rezo Plaspam nan.",
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                    color = GwowEmerald
+                                    color = PlaspamEmerald
                                 )
                             }
                         }
@@ -692,7 +692,7 @@ fun FeedScreen(
                                 )
                             }
                             DigitalWatermarkOverlay(
-                                watermarkId = post.knowledgeDetails?.buyerWatermarkId ?: "GWOW-LIC-8921",
+                                watermarkId = post.knowledgeDetails?.buyerWatermarkId ?: "PLASPAM-LIC-8921",
                                 modifier = Modifier.matchParentSize()
                             )
                         }
@@ -858,11 +858,11 @@ private fun FeaturedKnowledgeCard(
         modifier = modifier
             .width(236.dp)
             .height(182.dp)
-            .gwowWhiteGlassCard(
+            .plaspamWhiteGlassCard(
                 cornerRadius = 22.dp,
                 elevation = 5.dp,
-                surfaceColor = GwowGlassTokens.PrimaryWhite,
-                secondaryColor = GwowGlassTokens.SecondaryPearl
+                surfaceColor = PlaspamGlassTokens.PrimaryWhite,
+                secondaryColor = PlaspamGlassTokens.SecondaryPearl
             )
             .clickable { onClick() }
             .testTag("featured_knowledge_${post.id}")
@@ -885,7 +885,7 @@ private fun FeaturedKnowledgeCard(
         )
 
         // 3D Glass Hero Illustration (40.dp) floating in bottom-right
-        val heroDrawable = GwowCategoryRegistry.getFeaturedHeroDrawableForCategory(
+        val heroDrawable = PlaspamCategoryRegistry.getFeaturedHeroDrawableForCategory(
             post.knowledgeDetails?.resourceType ?: post.tags.firstOrNull() ?: post.title
         )
         Image(
@@ -910,7 +910,7 @@ private fun FeaturedKnowledgeCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GwowCategoryBadge(
+                PlaspamCategoryBadge(
                     category = post.knowledgeDetails?.resourceType ?: "Masterclass & Code",
                     modifier = Modifier.weight(1f, fill = false)
                 )
@@ -932,7 +932,7 @@ private fun FeaturedKnowledgeCard(
                         Icon(
                             imageVector = if (post.isPurchased) Icons.Default.LockOpen else Icons.Default.Lock,
                             contentDescription = null,
-                            tint = if (post.isPurchased) GwowEmerald else Color(0xFFD97706),
+                            tint = if (post.isPurchased) PlaspamEmerald else Color(0xFFD97706),
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(modifier = Modifier.width(3.dp))
@@ -940,7 +940,7 @@ private fun FeaturedKnowledgeCard(
                             text = if (post.isPurchased) "Debloke" else "$${String.format("%.2f", post.priceUsd)}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (post.isPurchased) GwowEmerald else Color(0xFFD97706)
+                            color = if (post.isPurchased) PlaspamEmerald else Color(0xFFD97706)
                         )
                     }
                 }
@@ -957,7 +957,7 @@ private fun FeaturedKnowledgeCard(
                         fontSize = 14.5.sp,
                         lineHeight = 19.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary,
+                    color = PlaspamGlassTokens.TextPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -968,7 +968,7 @@ private fun FeaturedKnowledgeCard(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = GwowGlassTokens.PrimaryIndigo
+                    color = PlaspamGlassTokens.PrimaryIndigo
                 )
             }
 
@@ -995,7 +995,7 @@ private fun FeaturedKnowledgeCard(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     ),
-                    color = GwowGlassTokens.TextSecondary,
+                    color = PlaspamGlassTokens.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1017,8 +1017,8 @@ private fun OptimisticPostUploadBanner(
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .testTag("post_upload_progress_bar"),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = GwowGlassTokens.PrimaryWhite),
-        border = BorderStroke(1.dp, if (uploadState.isError) Color(0xFFFECDD3) else GwowGlassTokens.CoolBorder),
+        colors = CardDefaults.cardColors(containerColor = PlaspamGlassTokens.PrimaryWhite),
+        border = BorderStroke(1.dp, if (uploadState.isError) Color(0xFFFECDD3) else PlaspamGlassTokens.CoolBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -1031,7 +1031,7 @@ private fun OptimisticPostUploadBanner(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.1f)),
+                        .background(PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (uploadState.mediaUrl.isNotBlank() && !uploadState.mediaUrl.startsWith("BG_PRESET_")) {
@@ -1054,7 +1054,7 @@ private fun OptimisticPostUploadBanner(
                         Icon(
                             imageVector = if (uploadState.isComplete) Icons.Default.CheckCircle else Icons.Default.PlayArrow,
                             contentDescription = null,
-                            tint = if (uploadState.isComplete) GwowEmerald else GwowGlassTokens.PrimaryIndigo,
+                            tint = if (uploadState.isComplete) PlaspamEmerald else PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1076,8 +1076,8 @@ private fun OptimisticPostUploadBanner(
                         ),
                         color = when {
                             uploadState.isError -> Color(0xFFE11D48)
-                            uploadState.isComplete -> GwowEmerald
-                            else -> GwowGlassTokens.TextPrimary
+                            uploadState.isComplete -> PlaspamEmerald
+                            else -> PlaspamGlassTokens.TextPrimary
                         }
                     )
                     Text(
@@ -1092,7 +1092,7 @@ private fun OptimisticPostUploadBanner(
                 if (uploadState.isError) {
                     Button(
                         onClick = onRetry,
-                        colors = ButtonDefaults.buttonColors(containerColor = GwowGlassTokens.PrimaryIndigo),
+                        colors = ButtonDefaults.buttonColors(containerColor = PlaspamGlassTokens.PrimaryIndigo),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         modifier = Modifier.height(30.dp)
                     ) {
@@ -1102,7 +1102,7 @@ private fun OptimisticPostUploadBanner(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = "Fini",
-                        tint = GwowEmerald,
+                        tint = PlaspamEmerald,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1116,8 +1116,8 @@ private fun OptimisticPostUploadBanner(
                         .fillMaxWidth()
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp)),
-                    color = GwowGlassTokens.PrimaryIndigo,
-                    trackColor = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.15f)
+                    color = PlaspamGlassTokens.PrimaryIndigo,
+                    trackColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.15f)
                 )
             }
         }

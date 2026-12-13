@@ -18,7 +18,13 @@ import org.json.JSONObject
 
 class SettingsManager(private val context: Context) {
 
-    private val prefs: SharedPreferences = context.getSharedPreferences("gwow_app_settings", Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = context.getSharedPreferences("plaspam_app_settings", Context.MODE_PRIVATE).also { target ->
+        com.zoutiw.plaspam.data.local.PlaspamLegacyPrefsMigrator.migrateIfNeeded(
+            context = context,
+            legacyPrefsName = "gwow_app_settings",
+            targetPrefs = target
+        )
+    }
 
     private val _settings = MutableStateFlow(loadSettings())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -297,6 +303,16 @@ class SettingsManager(private val context: Context) {
     fun setCustomProfession(userId: String, profession: String) {
         if (userId.isBlank()) return
         prefs.edit().putString("pref_custom_profession_$userId", profession).apply()
+    }
+
+    fun getPayoutMethod(userId: String): String {
+        if (userId.isBlank()) return ""
+        return prefs.getString("pref_payout_method_$userId", "") ?: ""
+    }
+
+    fun setPayoutMethod(userId: String, method: String) {
+        if (userId.isBlank()) return
+        prefs.edit().putString("pref_payout_method_$userId", method).apply()
     }
 
     companion object {

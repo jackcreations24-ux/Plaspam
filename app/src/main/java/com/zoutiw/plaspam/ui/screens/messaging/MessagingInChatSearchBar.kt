@@ -56,9 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.GwowRose
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,7 +112,7 @@ fun ChatInConversationSearchBar(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White.copy(alpha = 0.96f),
-                        GwowGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
+                        PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
                     )
                 ),
                 shape = barShape
@@ -122,7 +122,7 @@ fun ChatInConversationSearchBar(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
                         bgPreset.accentColor.copy(alpha = 0.45f),
-                        GwowGlassTokens.CoolBorder,
+                        PlaspamGlassTokens.CoolBorder,
                         bgPreset.accentColor.copy(alpha = 0.35f)
                     )
                 ),
@@ -145,7 +145,7 @@ fun ChatInConversationSearchBar(
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .gwow3DGlassOrb(elevation = 3.dp, isActive = hasQuery),
+                        .plaspam3DGlassOrb(elevation = 3.dp, isActive = hasQuery),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -164,12 +164,12 @@ fun ChatInConversationSearchBar(
                         .heightIn(min = 36.dp)
                         .clip(inputShape)
                         .background(
-                            GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
+                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
                             inputShape
                         )
                         .border(
                             width = 0.8.dp,
-                            color = if (hasQuery) bgPreset.accentColor.copy(alpha = 0.40f) else GwowGlassTokens.CoolBorder,
+                            color = if (hasQuery) bgPreset.accentColor.copy(alpha = 0.40f) else PlaspamGlassTokens.CoolBorder,
                             shape = inputShape
                         )
                         .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -184,7 +184,7 @@ fun ChatInConversationSearchBar(
                                 text = "Chèche mesaj nan chat la...",
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontSize = 13.5.sp,
-                                    color = GwowGlassTokens.TextSecondary.copy(alpha = 0.75f)
+                                    color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.75f)
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -197,7 +197,7 @@ fun ChatInConversationSearchBar(
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             ),
                             cursorBrush = SolidColor(bgPreset.accentColor),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -222,7 +222,7 @@ fun ChatInConversationSearchBar(
                             modifier = Modifier
                                 .size(22.dp)
                                 .clip(CircleShape)
-                                .background(GwowGlassTokens.TextSecondary.copy(alpha = 0.14f))
+                                .background(PlaspamGlassTokens.TextSecondary.copy(alpha = 0.14f))
                                 .clickable { onClearQuery() }
                                 .testTag("chat_search_clear_query_btn"),
                             contentAlignment = Alignment.Center
@@ -230,7 +230,7 @@ fun ChatInConversationSearchBar(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Efase tèks rechèch",
-                                tint = GwowGlassTokens.TextSecondary,
+                                tint = PlaspamGlassTokens.TextSecondary,
                                 modifier = Modifier.size(13.dp)
                             )
                         }
@@ -244,11 +244,11 @@ fun ChatInConversationSearchBar(
                         color = if (matchCount > 0) {
                             bgPreset.accentColor.copy(alpha = 0.14f)
                         } else {
-                            GwowRose.copy(alpha = 0.12f)
+                            PlaspamRose.copy(alpha = 0.12f)
                         },
                         border = BorderStroke(
                             0.8.dp,
-                            if (matchCount > 0) bgPreset.accentColor.copy(alpha = 0.35f) else GwowRose.copy(alpha = 0.35f)
+                            if (matchCount > 0) bgPreset.accentColor.copy(alpha = 0.35f) else PlaspamRose.copy(alpha = 0.35f)
                         ),
                         modifier = Modifier.testTag("chat_search_match_counter")
                     ) {
@@ -258,7 +258,7 @@ fun ChatInConversationSearchBar(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 11.5.sp
                             ),
-                            color = if (matchCount > 0) bgPreset.accentColor else GwowRose,
+                            color = if (matchCount > 0) bgPreset.accentColor else PlaspamRose,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -270,14 +270,14 @@ fun ChatInConversationSearchBar(
                     enabled = matchCount > 0,
                     modifier = Modifier
                         .size(32.dp)
-                        .gwow3DGlassOrb(elevation = 2.dp, isActive = matchCount > 1)
+                        .plaspam3DGlassOrb(elevation = 2.dp, isActive = matchCount > 1)
                         .alpha(if (matchCount > 0) 1f else 0.42f)
                         .testTag("chat_search_prev_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowUp,
                         contentDescription = "Mesaj anvan",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -288,14 +288,14 @@ fun ChatInConversationSearchBar(
                     enabled = matchCount > 0,
                     modifier = Modifier
                         .size(32.dp)
-                        .gwow3DGlassOrb(elevation = 2.dp, isActive = matchCount > 1)
+                        .plaspam3DGlassOrb(elevation = 2.dp, isActive = matchCount > 1)
                         .alpha(if (matchCount > 0) 1f else 0.42f)
                         .testTag("chat_search_next_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = "Mesaj apre",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -305,13 +305,13 @@ fun ChatInConversationSearchBar(
                     onClick = onCloseSearch,
                     modifier = Modifier
                         .size(32.dp)
-                        .gwow3DGlassOrb(elevation = 2.dp)
+                        .plaspam3DGlassOrb(elevation = 2.dp)
                         .testTag("chat_search_close_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fèmen rechèch",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -331,7 +331,7 @@ fun ChatInConversationSearchBar(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = GwowRose,
+                            tint = PlaspamRose,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
@@ -340,7 +340,7 @@ fun ChatInConversationSearchBar(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 11.5.sp
                             ),
-                            color = GwowGlassTokens.TextSecondary,
+                            color = PlaspamGlassTokens.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -375,14 +375,14 @@ fun ChatInConversationSearchBar(
                                 color = if (isSelectedMatch) {
                                     bgPreset.accentColor.copy(alpha = 0.15f)
                                 } else {
-                                    GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.80f)
+                                    PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.80f)
                                 },
                                 border = BorderStroke(
                                     width = if (isSelectedMatch) 1.3.dp else 0.8.dp,
                                     color = if (isSelectedMatch) {
                                         bgPreset.accentColor
                                     } else {
-                                        GwowGlassTokens.CoolBorder
+                                        PlaspamGlassTokens.CoolBorder
                                     }
                                 ),
                                 modifier = Modifier
@@ -400,7 +400,7 @@ fun ChatInConversationSearchBar(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 11.sp
                                         ),
-                                        color = if (isSelectedMatch) bgPreset.accentColor else GwowGlassTokens.TextPrimary
+                                        color = if (isSelectedMatch) bgPreset.accentColor else PlaspamGlassTokens.TextPrimary
                                     )
                                     Text(
                                         text = buildSearchHighlightedAnnotatedString(cleanPreview, query),
@@ -408,7 +408,7 @@ fun ChatInConversationSearchBar(
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 11.sp
                                         ),
-                                        color = GwowGlassTokens.TextPrimary,
+                                        color = PlaspamGlassTokens.TextPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
@@ -418,7 +418,7 @@ fun ChatInConversationSearchBar(
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 9.5.sp
                                         ),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }

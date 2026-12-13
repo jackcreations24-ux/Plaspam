@@ -53,13 +53,13 @@ import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.playback.PlaybackViewModel
 import com.zoutiw.plaspam.ui.components.CreatePostBottomSheet
-import com.zoutiw.plaspam.ui.components.GwowBottomNav
-import com.zoutiw.plaspam.ui.components.GwowDestination
-import com.zoutiw.plaspam.ui.components.GwowTopBar
+import com.zoutiw.plaspam.ui.components.PlaspamBottomNav
+import com.zoutiw.plaspam.ui.components.PlaspamDestination
+import com.zoutiw.plaspam.ui.components.PlaspamTopBar
 import com.zoutiw.plaspam.ui.components.MiniPlayerFloating
 import com.zoutiw.plaspam.ui.components.SharePostBottomSheet
 import com.zoutiw.plaspam.ui.components.VoiceSearchDialog
-import com.zoutiw.plaspam.ui.components.YouTubeSearchContent
+import com.zoutiw.plaspam.ui.components.PlaspamSearchContent
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.ui.screens.AuthScreen
 import com.zoutiw.plaspam.ui.screens.FeedScreen
@@ -74,9 +74,9 @@ import com.zoutiw.plaspam.ui.screens.ProfileScreen
 import com.zoutiw.plaspam.ui.screens.ProfilePayoutSetupScreen
 import com.zoutiw.plaspam.ui.screens.ProfileStudioBoardScreen
 import com.zoutiw.plaspam.ui.screens.SettingsScreen
-import com.zoutiw.plaspam.ui.screens.StatusTikTokFeedScreen
+import com.zoutiw.plaspam.ui.screens.PlaspamStatusFeedScreen
 import com.zoutiw.plaspam.ui.screens.WatchModeScreen
-import com.zoutiw.plaspam.ui.theme.GwowTheme
+import com.zoutiw.plaspam.ui.theme.PlaspamTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -121,8 +121,8 @@ class MainActivity : FragmentActivity() {
                 LocalDensity provides customDensity,
                 com.zoutiw.plaspam.ui.theme.LocalAppLanguage provides settings.language
             ) {
-                GwowTheme(darkTheme = isDarkTheme) {
-                    GwowMainApp(
+                PlaspamTheme(darkTheme = isDarkTheme) {
+                    PlaspamMainApp(
                         activity = this,
                         isDarkTheme = isDarkTheme,
                         settingsManager = settingsManager,
@@ -139,7 +139,7 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-fun GwowMainApp(
+fun PlaspamMainApp(
     activity: FragmentActivity,
     isDarkTheme: Boolean,
     onToggleDarkTheme: () -> Unit,
@@ -231,7 +231,7 @@ fun GwowMainApp(
         }
     }
 
-    var currentDestination by remember { mutableStateOf(GwowDestination.FEED) }
+    var currentDestination by remember { mutableStateOf(PlaspamDestination.FEED) }
     var selectedAuthorId by remember { mutableStateOf<String?>(null) }
     var isSearchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -248,7 +248,9 @@ fun GwowMainApp(
     var showCreateLiveFromRoomsSheet by remember { mutableStateOf(false) }
     var isLiveSummaryOpen by remember { mutableStateOf(false) }
     var lastEndedLiveSession by remember { mutableStateOf<com.zoutiw.plaspam.data.model.LiveRoomSession?>(null) }
-    var savedPaymentMethod by remember { mutableStateOf("") }
+    var savedPaymentMethod by remember(currentUser.id) {
+        mutableStateOf(settingsManager?.getPayoutMethod(currentUser.id) ?: "")
+    }
     var isBarsVisible by remember { mutableStateOf(true) }
     var isChatCameraOverlayActive by remember { mutableStateOf(false) }
     var isEditProfileSheetOpen by remember { mutableStateOf(false) }
@@ -304,7 +306,7 @@ fun GwowMainApp(
     }
 
     BackHandler(
-        enabled = currentDestination != GwowDestination.FEED &&
+        enabled = currentDestination != PlaspamDestination.FEED &&
                 viewingStatusId == null &&
                 activeConversationId == null &&
                 selectedAuthorId == null &&
@@ -313,7 +315,7 @@ fun GwowMainApp(
                 !isSearchActive &&
                 !showCreateKnowledgeInFeed
     ) {
-        currentDestination = GwowDestination.FEED
+        currentDestination = PlaspamDestination.FEED
     }
 
     val handleLogout = {
@@ -332,7 +334,7 @@ fun GwowMainApp(
         showCreateLiveFromRoomsSheet = false
         isLiveSummaryOpen = false
         selectedAuthorId = null
-        currentDestination = GwowDestination.FEED
+        currentDestination = PlaspamDestination.FEED
         repository.clearUserDataOnLogout()
         authViewModel.logout(activity)
     }
@@ -354,9 +356,9 @@ fun GwowMainApp(
         .collectAsState(initial = emptyList())
 
     val unreadNotifsCount = remember(notifications) { notifications.count { !it.isRead } }
-    val readConversationsSnapshot = com.zoutiw.plaspam.data.mock.MockChatData.readConversationState.size
+    val readConversationsSnapshot = com.zoutiw.plaspam.data.local.PlaspamChatStateStore.readConversationState.size
     val unreadMessagesCount = remember(conversations, readConversationsSnapshot) {
-        com.zoutiw.plaspam.data.mock.MockChatData.getEffectiveConversations(conversations).sumOf { it.unreadCount }
+        com.zoutiw.plaspam.data.local.PlaspamChatStateStore.applyReadState(conversations).sumOf { it.unreadCount }
     }
 
     // Dedicated Full-Screen Live Rooms Screen
@@ -447,7 +449,7 @@ fun GwowMainApp(
             onOpenUserProfile = { userId ->
                 activeLiveRoomId = null
                 selectedAuthorId = userId
-                currentDestination = GwowDestination.PROFILE
+                currentDestination = PlaspamDestination.PROFILE
             },
             modifier = Modifier.fillMaxSize()
         )
@@ -460,9 +462,11 @@ fun GwowMainApp(
             currentUser = currentUser,
             onBack = { isPayoutSetupOpen = false },
             onSavePaymentMethod = { methodType, details ->
-                savedPaymentMethod = "$methodType ($details)"
+                val formattedMethod = "$methodType ($details)"
+                savedPaymentMethod = formattedMethod
+                settingsManager?.setPayoutMethod(currentUser.id, formattedMethod)
                 coroutineScope.launch {
-                    repository.notifyPayoutProcessed("$methodType ($details)")
+                    repository.notifyPayoutProcessed(formattedMethod)
                 }
             },
             modifier = Modifier.fillMaxSize()
@@ -490,6 +494,7 @@ fun GwowMainApp(
             onToggleVisibility = { post -> },
             onOpenPayoutSetup = { isPayoutSetupOpen = true },
             savedPaymentMethod = savedPaymentMethod,
+            liveSessions = liveSessions,
             modifier = Modifier.fillMaxSize()
         )
         return
@@ -556,7 +561,7 @@ fun GwowMainApp(
                 when (recPost.type) {
                     com.zoutiw.plaspam.data.model.PostType.KNOWLEDGE -> {
                         playbackViewModel.minimizeToMiniPlayer()
-                        currentDestination = GwowDestination.KNOWLEDGE
+                        currentDestination = PlaspamDestination.KNOWLEDGE
                     }
                     else -> {
                         playbackViewModel.playPost(recPost, startInWatchMode = true)
@@ -565,12 +570,12 @@ fun GwowMainApp(
             },
             onOpenKnowledge = {
                 playbackViewModel.minimizeToMiniPlayer()
-                currentDestination = GwowDestination.KNOWLEDGE
+                currentDestination = PlaspamDestination.KNOWLEDGE
             },
             onOpenAuthorProfile = { authorId ->
                 playbackViewModel.setInWatchMode(false)
                 selectedAuthorId = authorId
-                currentDestination = GwowDestination.PROFILE
+                currentDestination = PlaspamDestination.PROFILE
             }
         )
 
@@ -587,7 +592,7 @@ fun GwowMainApp(
                     activeSharePost = null
                     playbackViewModel.minimizeToMiniPlayer()
                     activeConversationId = convId
-                    currentDestination = GwowDestination.MESSAGES
+                    currentDestination = PlaspamDestination.MESSAGES
                 },
                 onShareToStatus = { title, content ->
                     val parsedStyle = com.zoutiw.plaspam.ui.components.parseStudioTextPostStyle(sharePost.mediaUrl)
@@ -621,7 +626,7 @@ fun GwowMainApp(
         viewingStatusId
     ) {
         if (
-            currentDestination != GwowDestination.FEED ||
+            currentDestination != PlaspamDestination.FEED ||
             isSettingsOpen ||
             isSearchActive ||
             isLiveRoomsOpen ||
@@ -635,17 +640,17 @@ fun GwowMainApp(
     // Standard Scaffold with TopBar only (Floating BottomNav placed inside Box overlay)
     Scaffold(
         topBar = {
-            if (currentDestination != GwowDestination.MESSAGES && currentDestination != GwowDestination.PROFILE && !isSettingsOpen && !isPrivacySettingsOpen) {
+            if (currentDestination != PlaspamDestination.MESSAGES && currentDestination != PlaspamDestination.PROFILE && !isSettingsOpen && !isPrivacySettingsOpen) {
                 AnimatedVisibility(
-                    visible = isBarsVisible || currentDestination != GwowDestination.FEED,
+                    visible = isBarsVisible || currentDestination != PlaspamDestination.FEED,
                     enter = slideInVertically(initialOffsetY = { -it }, animationSpec = tween(200)) + fadeIn(animationSpec = tween(150)),
                     exit = slideOutVertically(targetOffsetY = { -it }, animationSpec = tween(200)) + fadeOut(animationSpec = tween(150))
                 ) {
-                    GwowTopBar(
+                    PlaspamTopBar(
                         unreadNotificationsCount = unreadNotifsCount,
                         onOpenNotifications = {
                             isSearchActive = false
-                            currentDestination = GwowDestination.NOTIFICATIONS
+                            currentDestination = PlaspamDestination.NOTIFICATIONS
                         },
                         searchQuery = searchQuery,
                         onSearchQueryChange = { searchQuery = it },
@@ -658,13 +663,13 @@ fun GwowMainApp(
             }
         }
     ) { innerPadding ->
-        val isTopBarVisible = currentDestination != GwowDestination.MESSAGES && currentDestination != GwowDestination.PROFILE && !isSettingsOpen && !isPrivacySettingsOpen
+        val isTopBarVisible = currentDestination != PlaspamDestination.MESSAGES && currentDestination != PlaspamDestination.PROFILE && !isSettingsOpen && !isPrivacySettingsOpen
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = if (isTopBarVisible) innerPadding.calculateTopPadding() else 0.dp)
         ) {
-            // Main Destination Views or YouTube Search View
+            // Main Destination Views or Plaspam Search View
             if (isPrivacySettingsOpen) {
                 PrivacySettingsScreen(
                     privacySettings = authState.privacySettings,
@@ -748,7 +753,7 @@ fun GwowMainApp(
                                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                             ) {} // Consume clicks inside search content so it doesn't dismiss when tapping content
                     ) {
-                        YouTubeSearchContent(
+                        PlaspamSearchContent(
                             posts = visiblePosts,
                             searchQuery = searchQuery,
                             onSearchQueryChange = { searchQuery = it },
@@ -757,17 +762,17 @@ fun GwowMainApp(
                                 if (p.type == com.zoutiw.plaspam.data.model.PostType.VIDEO) {
                                     playbackViewModel.playPost(p, startInWatchMode = true)
                                 } else {
-                                    currentDestination = GwowDestination.FEED
+                                    currentDestination = PlaspamDestination.FEED
                                 }
                             },
                             onSelectKnowledge = { _ ->
                                 isSearchActive = false
-                                currentDestination = GwowDestination.KNOWLEDGE
+                                currentDestination = PlaspamDestination.KNOWLEDGE
                             },
                             onSelectAuthor = { authorId ->
                                 isSearchActive = false
                                 selectedAuthorId = authorId
-                                currentDestination = GwowDestination.PROFILE
+                                currentDestination = PlaspamDestination.PROFILE
                             },
                             onOpenVoiceSearch = { showVoiceSearchDialog = true },
                             modifier = Modifier.fillMaxSize()
@@ -784,7 +789,7 @@ fun GwowMainApp(
                     modifier = Modifier.fillMaxSize()
                 ) { destination ->
                     when (destination) {
-                GwowDestination.FEED -> {
+                PlaspamDestination.FEED -> {
                     FeedScreen(
                         posts = visiblePosts,
                         commentsMap = commentsMap,
@@ -804,11 +809,11 @@ fun GwowMainApp(
                         },
                         onOpenKnowledge = { p ->
                             coroutineScope.launch { repository.recordInteraction(p.id, 3.0f) }
-                            currentDestination = GwowDestination.KNOWLEDGE
+                            currentDestination = PlaspamDestination.KNOWLEDGE
                         },
                         onOpenAuthorProfile = { authorId ->
                             selectedAuthorId = authorId
-                            currentDestination = GwowDestination.PROFILE
+                            currentDestination = PlaspamDestination.PROFILE
                         },
                         onAddComment = { postId, text, parentId ->
                             coroutineScope.launch { repository.addComment(postId, text, parentId) }
@@ -898,7 +903,7 @@ fun GwowMainApp(
                     )
                 }
 
-                GwowDestination.KNOWLEDGE -> {
+                PlaspamDestination.KNOWLEDGE -> {
                     KnowledgeScreen(
                         posts = visiblePosts,
                         onPurchaseKnowledge = { post ->
@@ -912,7 +917,7 @@ fun GwowMainApp(
                     )
                 }
 
-                GwowDestination.MESSAGES -> {
+                PlaspamDestination.MESSAGES -> {
                     MessagingScreen(
                         conversations = conversations,
                         statuses = statuses,
@@ -984,12 +989,12 @@ fun GwowMainApp(
                         onOpenAuthorProfile = { authorId ->
                             activeConversationId = null
                             selectedAuthorId = authorId
-                            currentDestination = GwowDestination.PROFILE
+                            currentDestination = PlaspamDestination.PROFILE
                         }
                     )
                 }
 
-                GwowDestination.NOTIFICATIONS -> {
+                PlaspamDestination.NOTIFICATIONS -> {
                     NotificationsScreen(
                         notifications = notifications,
                         onSelectNotification = { notif ->
@@ -998,21 +1003,21 @@ fun GwowMainApp(
                             }
                             when (notif.type) {
                                 NotificationType.MESSAGE -> {
-                                    currentDestination = GwowDestination.MESSAGES
+                                    currentDestination = PlaspamDestination.MESSAGES
                                 }
                                 NotificationType.PURCHASE -> {
-                                    currentDestination = GwowDestination.KNOWLEDGE
+                                    currentDestination = PlaspamDestination.KNOWLEDGE
                                 }
                                 NotificationType.LIKE, NotificationType.COMMENT -> {
                                     val target = posts.find { it.id == notif.targetId }
                                     if (target != null && target.type == com.zoutiw.plaspam.data.model.PostType.VIDEO) {
                                         playbackViewModel.playPost(target, startInWatchMode = true)
                                     } else {
-                                        currentDestination = GwowDestination.FEED
+                                        currentDestination = PlaspamDestination.FEED
                                     }
                                 }
                                 NotificationType.FOLLOW -> {
-                                    currentDestination = GwowDestination.PROFILE
+                                    currentDestination = PlaspamDestination.PROFILE
                                 }
                             }
                         },
@@ -1024,13 +1029,12 @@ fun GwowMainApp(
                     )
                 }
 
-                GwowDestination.PROFILE -> {
+                PlaspamDestination.PROFILE -> {
                     val targetUser = if (selectedAuthorId != null) {
                         if (selectedAuthorId == currentUser.id) currentUser
                         else posts.find { it.author.id == selectedAuthorId }?.author
                              ?: statuses.find { it.author.id == selectedAuthorId }?.author
                              ?: conversations.find { it.participant.id == selectedAuthorId }?.participant
-                             ?: com.zoutiw.plaspam.data.mock.MockChatData.sampleUsers.find { it.id == selectedAuthorId }
                              ?: currentUser
                     } else {
                         currentUser
@@ -1040,6 +1044,7 @@ fun GwowMainApp(
                     ProfileScreen(
                         user = targetUser,
                         allPosts = posts,
+                        liveSessions = liveSessions,
                         isBiometricEnabled = isOwn && authState.isBiometricEnabled,
                         onToggleBiometric = { enabled -> if (isOwn) authViewModel.toggleBiometricEnabled(enabled) },
                         onLockSession = { if (isOwn) authViewModel.lockSessionLocally() },
@@ -1056,7 +1061,7 @@ fun GwowMainApp(
                             if (selectedAuthorId != null) {
                                 selectedAuthorId = null
                             } else {
-                                currentDestination = GwowDestination.FEED
+                                currentDestination = PlaspamDestination.FEED
                             }
                         },
                         onUpdateProfile = { name, username, bio, interests ->
@@ -1100,11 +1105,11 @@ fun GwowMainApp(
                             playbackViewModel.playPost(p, startInWatchMode = true)
                         },
                         onOpenKnowledge = {
-                            currentDestination = GwowDestination.KNOWLEDGE
+                            currentDestination = PlaspamDestination.KNOWLEDGE
                         },
                         onOpenAuthorProfile = { authorId ->
                             selectedAuthorId = authorId
-                            currentDestination = GwowDestination.PROFILE
+                            currentDestination = PlaspamDestination.PROFILE
                         },
                         onEditPost = { post, title, content ->
                             if (isOwn) {
@@ -1167,27 +1172,27 @@ fun GwowMainApp(
             // Modern Floating Overlay Bottom Navigation Bar (Hidden when viewing status, in chat, settings, privacy settings, camera overlay, or edit profile sheet active)
             if (activeConversationId == null && !isSettingsOpen && !isPrivacySettingsOpen && viewingStatusId == null && !isChatCameraOverlayActive && !isEditProfileSheetOpen) {
                 AnimatedVisibility(
-                    visible = isBarsVisible || currentDestination != GwowDestination.FEED,
+                    visible = isBarsVisible || currentDestination != PlaspamDestination.FEED,
                     enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(200)) + fadeIn(animationSpec = tween(150)),
                     exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(200)) + fadeOut(animationSpec = tween(150)),
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
-                    GwowBottomNav(
+                    PlaspamBottomNav(
                         currentDestination = currentDestination,
                         onNavigate = { dest ->
                             currentDestination = dest
                             isSettingsOpen = false
                             isSearchActive = false
                             searchQuery = ""
-                            if (dest == GwowDestination.PROFILE) {
+                            if (dest == PlaspamDestination.PROFILE) {
                                 selectedAuthorId = null
                             }
-                            if (dest != GwowDestination.MESSAGES) {
+                            if (dest != PlaspamDestination.MESSAGES) {
                                 activeConversationId = null
                             }
                         },
                         onOpenCreateKnowledge = {
-                            currentDestination = GwowDestination.FEED
+                            currentDestination = PlaspamDestination.FEED
                             isSettingsOpen = false
                             activeConversationId = null
                             showCreateKnowledgeInFeed = true
@@ -1200,7 +1205,7 @@ fun GwowMainApp(
             }
         }
 
-        // Fullscreen Status / TikTok Story Viewer with smooth animated entrance and exit
+        // Fullscreen Status / Vertical Story Viewer with smooth animated entrance and exit
         AnimatedVisibility(
             visible = viewingStatusId != null,
             enter = slideInVertically(
@@ -1213,7 +1218,7 @@ fun GwowMainApp(
             ) + fadeOut(animationSpec = tween(200))
         ) {
             if (viewingStatusId != null) {
-                StatusTikTokFeedScreen(
+                PlaspamStatusFeedScreen(
                     statuses = statuses,
                     initialStatusId = viewingStatusId,
                     onDismiss = { viewingStatusId = null },
@@ -1241,7 +1246,7 @@ fun GwowMainApp(
                     onOpenAuthorProfile = { authorId ->
                         viewingStatusId = null
                         selectedAuthorId = authorId
-                        currentDestination = GwowDestination.PROFILE
+                        currentDestination = PlaspamDestination.PROFILE
                     },
                     enableInternalShareSheet = false,
                     modifier = Modifier.fillMaxSize()
@@ -1261,7 +1266,7 @@ fun GwowMainApp(
                 onNavigateToChat = { convId ->
                     activeSharePost = null
                     activeConversationId = convId
-                    currentDestination = GwowDestination.MESSAGES
+                    currentDestination = PlaspamDestination.MESSAGES
                 },
                 onShareToStatus = { title, content ->
                     val parsedStyle = com.zoutiw.plaspam.ui.components.parseStudioTextPostStyle(sharePost.mediaUrl)

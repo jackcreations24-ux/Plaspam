@@ -69,7 +69,7 @@ fun CompactEmojiPicker(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Gwow3DEmojiPickerBottomSheet(
+fun Plaspam3DEmojiPickerBottomSheet(
     onDismissRequest: () -> Unit,
     onEmojiSelected: (EmojiItem) -> Unit,
     onStickerSelected: ((EmojiItem) -> Unit)? = null,
@@ -85,9 +85,9 @@ fun Gwow3DEmojiPickerBottomSheet(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = { BottomSheetDefaults.DragHandle() },
         containerColor = MaterialTheme.colorScheme.surface,
-        modifier = modifier.testTag("gwow_3d_emoji_bottom_sheet")
+        modifier = modifier.testTag("plaspam_3d_emoji_bottom_sheet")
     ) {
-        Gwow3DEmojiPicker(
+        Plaspam3DEmojiPicker(
             onEmojiSelected = { emoji ->
                 onEmojiSelected(emoji)
             },

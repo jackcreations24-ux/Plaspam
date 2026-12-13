@@ -23,7 +23,7 @@ import com.zoutiw.plaspam.ui.components.PostReactionStore
 import com.zoutiw.plaspam.ui.components.SonicAudioAnnouncementStore
 import com.zoutiw.plaspam.ui.components.VideoThumbnailGenerator
 import com.zoutiw.plaspam.ui.screens.FeedScreen
-import com.zoutiw.plaspam.ui.screens.StatusTikTokFeedScreen
+import com.zoutiw.plaspam.ui.screens.PlaspamStatusFeedScreen
 import com.zoutiw.plaspam.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,14 +46,14 @@ class FeedScreenTest {
     fun setUp() {
         PostReactionStore.clearAllForTesting()
         SonicAudioAnnouncementStore.resetForTesting()
-        com.zoutiw.plaspam.data.mock.MockChatData.clearReadConversationsForTesting()
+        com.zoutiw.plaspam.data.local.PlaspamChatStateStore.clearReadConversationsForTesting()
     }
 
     private val sampleAuthor = User(
         id = "author_1",
         name = "Jean-Claude B.",
         username = "jeanclaudeb",
-        avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400",
+        avatarUrl = "https://cdn.plaspam.app/avatars/jean_claude.jpg",
         bio = "Dev Expert"
     )
 
@@ -65,8 +65,8 @@ class FeedScreenTest {
             type = PostType.KNOWLEDGE,
             title = "Masterclass AI & Web3",
             content = "Aprann bati aplikasyon desantralize ak AI modèn.",
-            mediaUrl = "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800",
-            thumbnailUrl = "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800",
+            mediaUrl = "https://cdn.plaspam.app/media/masterclass_ai.jpg",
+            thumbnailUrl = "https://cdn.plaspam.app/media/masterclass_ai.jpg",
             priceUsd = 24.99,
             isPurchased = false,
             knowledgeDetails = KnowledgeContent(
@@ -85,8 +85,8 @@ class FeedScreenTest {
             type = PostType.IMAGE,
             title = "Bèl jounen nan vil Okap",
             content = "Foto sa a pran bò lanmè a jodi a.",
-            mediaUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
-            thumbnailUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+            mediaUrl = "https://cdn.plaspam.app/media/okap_beach.jpg",
+            thumbnailUrl = "https://cdn.plaspam.app/media/okap_beach.jpg",
             priceUsd = 0.0
         )
 
@@ -211,7 +211,7 @@ class FeedScreenTest {
             type = PostType.AUDIO,
             title = "Estrateji Negosyasyon & Kreye Sous Revni Dijital",
             content = "Sesyon odyo 20 minit pou aprann kijan pou monetise konpetans dijital ou.",
-            mediaUrl = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+            mediaUrl = "https://cdn.plaspam.app/audio/podcast_session_2.mp3",
             durationMs = 400_000L,
             likesCount = 0,
             commentsCount = 22,
@@ -277,8 +277,8 @@ class FeedScreenTest {
             type = PostType.IMAGE,
             title = "Plaspam 3D Glassmorphism UI",
             content = "Tès sou chajman shimmer skeleton nan feed la.",
-            mediaUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
-            thumbnailUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+            mediaUrl = "https://cdn.plaspam.app/media/glassmorphism_ui.jpg",
+            thumbnailUrl = "https://cdn.plaspam.app/media/glassmorphism_ui.jpg",
             priceUsd = 0.0
         )
 
@@ -317,7 +317,7 @@ class FeedScreenTest {
 
     @Test
     fun createAudioPost_withBannerCover_displaysCoverInComposerAndPublishesCorrectly() {
-        val sampleBannerUrl = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=900"
+        val sampleBannerUrl = "https://cdn.plaspam.app/media/audio_banner.jpg"
         var publishedType: PostType? = null
         var publishedMediaUrl = ""
         var publishedTitle = ""
@@ -401,21 +401,21 @@ class FeedScreenTest {
     }
 
     @Test
-    fun statusTikTokFeed_displaysLoadingSpinnerWhileMediaIsLoading() {
+    fun plaspamStatusFeed_displaysLoadingSpinnerWhileMediaIsLoading() {
         var isLoadingMedia by mutableStateOf(true)
         val statusItem = StatusItem(
             id = "stat_spinner_test_1",
             author = sampleAuthor,
             title = "Estati Medya",
             content = "Deskripsyon anba agoch nan feed estati a",
-            mediaUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+            mediaUrl = "https://cdn.plaspam.app/media/status_media.jpg",
             mediaType = "IMAGE",
             timestamp = System.currentTimeMillis()
         )
 
         composeTestRule.setContent {
             MyApplicationTheme {
-                StatusTikTokFeedScreen(
+                PlaspamStatusFeedScreen(
                     statuses = listOf(statusItem),
                     initialStatusId = statusItem.id,
                     onDismiss = {},
@@ -438,7 +438,7 @@ class FeedScreenTest {
     }
 
     @Test
-    fun statusTikTokFeed_userdataNoCategory_weToutInline_truncates100Chars_andSupportsLongPressReactions() {
+    fun plaspamStatusFeed_userdataNoCategory_weToutInline_truncates100Chars_andSupportsLongPressReactions() {
         val longDescription = "Sa a se yon deskripsyon estati ki depase san karaktè pou nou ka verifye ti bouton twa pwen pou li plis nan feed estati a byen pwòp."
         assertTrue(longDescription.length > 100)
 
@@ -447,7 +447,7 @@ class FeedScreenTest {
             author = sampleAuthor,
             title = "Estati Tès",
             content = longDescription,
-            mediaUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+            mediaUrl = "https://cdn.plaspam.app/media/status_test_photo.jpg",
             mediaType = "IMAGE",
             categoryBadge = "Ide Itil",
             privacyAudience = "Tout kontak",
@@ -460,7 +460,7 @@ class FeedScreenTest {
 
         composeTestRule.setContent {
             MyApplicationTheme {
-                StatusTikTokFeedScreen(
+                PlaspamStatusFeedScreen(
                     statuses = listOf(statusItem),
                     initialStatusId = statusItem.id,
                     onDismiss = {},
@@ -504,12 +504,12 @@ class FeedScreenTest {
         // 4. Normal click on Like button increments the Like counter without changing or duplicating the 3D reaction
         composeTestRule.onNodeWithTag("status_likes_count")
             .assertIsDisplayed()
-            .assertTextEquals("15")
+            .assertTextEquals("0")
         composeTestRule.onNodeWithTag("status_like_btn").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("status_likes_count")
             .assertIsDisplayed()
-            .assertTextEquals("16")
+            .assertTextEquals("1")
 
         // Frameless 3D reaction emoji at bottom-left of reactor avatar remains "Ri" (not overwritten by normal Like click)
         composeTestRule.onNodeWithTag("status_last_reactor_box").assertIsDisplayed()

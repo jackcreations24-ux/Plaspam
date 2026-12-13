@@ -294,7 +294,7 @@ class PlaspamRepositoryRobolectricTest {
             conversationId = convId,
             senderId = "usr_guest",
             text = encodedFwd,
-            mediaUrl = "https://images.unsplash.com/photo-1522071820081-009f0129c71c",
+            mediaUrl = "https://cdn.plaspam.app/media/team.jpg",
             mediaType = "IMAGE",
             timestamp = 3000L,
             isOutgoing = true

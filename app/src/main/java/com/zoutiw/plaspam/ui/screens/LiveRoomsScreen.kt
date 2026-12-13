@@ -68,7 +68,7 @@ import com.zoutiw.plaspam.data.model.LiveRoomSession
 import com.zoutiw.plaspam.data.model.User
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
-import com.zoutiw.plaspam.ui.theme.GwowCategoryRegistry
+import com.zoutiw.plaspam.ui.theme.PlaspamCategoryRegistry
 
 @Composable
 fun BlinkingLiveDot(
@@ -217,7 +217,7 @@ fun LiveRoomsScreen(
                         ) {
                             if (category != "Tout") {
                                 Image(
-                                    painter = painterResource(id = GwowCategoryRegistry.getDrawableForCategory(category)),
+                                    painter = painterResource(id = PlaspamCategoryRegistry.getDrawableForCategory(category)),
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     contentScale = ContentScale.Fit
@@ -343,7 +343,7 @@ fun LiveRoomFeedCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AsyncImage(
-                    model = session.host.avatarUrl.ifBlank { "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80" },
+                    model = session.host.avatarUrl,
                     contentDescription = session.host.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -403,7 +403,7 @@ fun LiveRoomFeedCard(
                     .aspectRatio(16f / 9f)
             ) {
                 AsyncImage(
-                    model = session.thumbnailUrl.ifBlank { "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80" },
+                    model = session.thumbnailUrl,
                     contentDescription = session.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

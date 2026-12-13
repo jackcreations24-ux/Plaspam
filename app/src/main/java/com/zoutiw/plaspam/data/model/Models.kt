@@ -294,9 +294,9 @@ data class LiveGuestInvitation(
 data class LiveBattleJudge(
     val user: User,
     val roleLabel: String = "VIP Jij",
-    val scoreForA: Int = 8,
-    val scoreForB: Int = 8,
-    val hasScored: Boolean = true
+    val scoreForA: Int = 0,
+    val scoreForB: Int = 0,
+    val hasScored: Boolean = false
 )
 
 data class LiveBattleGiftContributor(
@@ -314,7 +314,7 @@ data class LivePKBattleState(
     val hostScore: Int = 0,
     val opponentScore: Int = 0,
     val remainingSeconds: Int = 180,
-    val winningStreak: Int = 3,
+    val winningStreak: Int = 0,
     val isCoHostBattle: Boolean = false,
     val organizerHost: User? = null,
     val contenderA: User? = null,
@@ -404,13 +404,13 @@ data class LiveRoomSession(
     val thumbnailUrl: String = "",
     val isHostBroadcast: Boolean = false,
     val isLive: Boolean = true,
-    val startedAtMs: Long = System.currentTimeMillis() - 420_000L,
-    val viewerCount: Int = 1280,
-    val peakViewerCount: Int = 1840,
-    val likesCount: Int = 14800,
-    val totalDiamondsEarned: Int = 26500,
-    val roomGoalTitle: String = "Crystal Crown Goal",
-    val roomGoalTargetCoins: Int = 50000,
+    val startedAtMs: Long = System.currentTimeMillis(),
+    val viewerCount: Int = 0,
+    val peakViewerCount: Int = 0,
+    val likesCount: Int = 0,
+    val totalDiamondsEarned: Int = 0,
+    val roomGoalTitle: String = "",
+    val roomGoalTargetCoins: Int = 0,
     val activeEffect: LiveStreamEffect = LiveStreamEffect.NONE,
     val isSlowModeEnabled: Boolean = false,
     val isGiftSoundEnabled: Boolean = true,

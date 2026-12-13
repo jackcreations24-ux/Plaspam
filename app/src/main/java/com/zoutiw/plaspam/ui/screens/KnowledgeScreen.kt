@@ -65,14 +65,14 @@ import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.ui.components.DigitalWatermarkOverlay
-import com.zoutiw.plaspam.ui.theme.GwowAmber
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamAmber
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
 import androidx.compose.foundation.BorderStroke
-import com.zoutiw.plaspam.ui.theme.GwowCategoryBadge
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamCategoryBadge
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -162,7 +162,7 @@ fun KnowledgeScreen(
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwowWhiteGlassCard(cornerRadius = 18.dp, elevation = 4.dp)
+                                .plaspamWhiteGlassCard(cornerRadius = 18.dp, elevation = 4.dp)
                                 .clickable { selectedKnowledgePost = post }
                                 .testTag("knowledge_card_${post.id}"),
                             shape = RoundedCornerShape(18.dp),
@@ -178,13 +178,13 @@ fun KnowledgeScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    GwowCategoryBadge(
+                                    PlaspamCategoryBadge(
                                         category = post.knowledgeDetails?.resourceType ?: "Konesans"
                                     )
 
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = if (post.isPurchased) GwowEmerald.copy(alpha = 0.15f) else GwowAmber.copy(alpha = 0.15f)
+                                        color = if (post.isPurchased) PlaspamEmerald.copy(alpha = 0.15f) else PlaspamAmber.copy(alpha = 0.15f)
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -193,7 +193,7 @@ fun KnowledgeScreen(
                                             Icon(
                                                 imageVector = if (post.isPurchased) Icons.Default.LockOpen else Icons.Default.Lock,
                                                 contentDescription = null,
-                                                tint = if (post.isPurchased) GwowEmerald else GwowAmber,
+                                                tint = if (post.isPurchased) PlaspamEmerald else PlaspamAmber,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
@@ -201,7 +201,7 @@ fun KnowledgeScreen(
                                                 text = if (post.isPurchased) "Debloke" else "$${String.format("%.2f", post.priceUsd)} USD",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (post.isPurchased) GwowEmerald else GwowAmber
+                                                color = if (post.isPurchased) PlaspamEmerald else PlaspamAmber
                                             )
                                         }
                                     }
@@ -253,7 +253,7 @@ fun KnowledgeScreen(
                                         onClick = { selectedKnowledgePost = post },
                                         shape = RoundedCornerShape(16.dp),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (post.isPurchased) GwowEmerald else MaterialTheme.colorScheme.primary
+                                            containerColor = if (post.isPurchased) PlaspamEmerald else MaterialTheme.colorScheme.primary
                                         ),
                                         modifier = Modifier.height(36.dp)
                                     ) {
@@ -307,7 +307,7 @@ fun KnowledgeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GwowCategoryBadge(
+                        PlaspamCategoryBadge(
                             category = post.knowledgeDetails?.resourceType ?: "Pwodwi Konesans"
                         )
                         IconButton(onClick = { selectedKnowledgePost = null }) {
@@ -376,7 +376,7 @@ fun KnowledgeScreen(
                                     Text(text = mod.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                                     Text(text = mod.durationOrLength, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Icon(imageVector = Icons.Default.Lock, contentDescription = "Fèmen", tint = GwowAmber, modifier = Modifier.size(16.dp))
+                                Icon(imageVector = Icons.Default.Lock, contentDescription = "Fèmen", tint = PlaspamAmber, modifier = Modifier.size(16.dp))
                             }
                         }
 
@@ -406,19 +406,19 @@ fun KnowledgeScreen(
                         // UNLOCKED STATE: With Automatic Digital Watermark & Full Reader
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = GwowEmerald.copy(alpha = 0.12f),
+                            color = PlaspamEmerald.copy(alpha = 0.12f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = GwowEmerald)
+                                Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = PlaspamEmerald)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Aksè konplè debloke. Licans ou verifye sou rezo Gwow a.",
+                                    text = "Aksè konplè debloke. Lisans ou verifye sou rezo Plaspam nan.",
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                    color = GwowEmerald
+                                    color = PlaspamEmerald
                                 )
                             }
                         }
@@ -443,7 +443,7 @@ fun KnowledgeScreen(
                             }
                             // Watermark layer
                             DigitalWatermarkOverlay(
-                                watermarkId = post.knowledgeDetails?.buyerWatermarkId ?: "GWOW-LIC-8921",
+                                watermarkId = post.knowledgeDetails?.buyerWatermarkId ?: "PLASPAM-LIC-8921",
                                 modifier = Modifier.matchParentSize()
                             )
                         }
@@ -547,7 +547,7 @@ fun KnowledgeScreen(
                             .height(50.dp)
                             .testTag("publish_knowledge_btn")
                     ) {
-                        Text("Pibliye & Mete an Vant sou Gwow", fontWeight = FontWeight.Bold)
+                        Text("Pibliye & Mete an Vant sou Plaspam", fontWeight = FontWeight.Bold)
                     }
 
                     Spacer(modifier = Modifier.height(26.dp))

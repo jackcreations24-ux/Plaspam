@@ -111,12 +111,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.data.mock.MockChatData
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -377,16 +377,16 @@ fun WhatsAppAttachmentPanel(
             .shadow(
                 elevation = 10.dp,
                 shape = panelShape,
-                ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                spotColor = GwowGlassTokens.SoftIndigoShadow
+                ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                spotColor = PlaspamGlassTokens.SoftIndigoShadow
             )
             .clip(panelShape)
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White.copy(alpha = 0.94f),
-                        GwowGlassTokens.SecondaryPearl.copy(alpha = 0.90f),
-                        GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.92f)
+                        PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.90f),
+                        PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.92f)
                     )
                 ),
                 shape = panelShape
@@ -396,7 +396,7 @@ fun WhatsAppAttachmentPanel(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White,
-                        GwowGlassTokens.CoolBorder,
+                        PlaspamGlassTokens.CoolBorder,
                         Color(0xFFC7D2FE).copy(alpha = 0.65f)
                     )
                 ),
@@ -454,7 +454,7 @@ fun WhatsAppAttachmentPanel(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 15.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary
+                    color = PlaspamGlassTokens.TextPrimary
                 )
             }
 
@@ -607,7 +607,7 @@ fun WhatsAppAttachmentCircle(
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold
             ),
-            color = GwowGlassTokens.TextPrimary,
+            color = PlaspamGlassTokens.TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -687,7 +687,7 @@ fun WhatsAppLocationShareDialog(
                 .fillMaxWidth(0.94f)
                 .wrapContentHeight()
                 .padding(16.dp)
-                .gwowWhiteGlassCard(cornerRadius = 26.dp, elevation = 12.dp)
+                .plaspamWhiteGlassCard(cornerRadius = 26.dp, elevation = 12.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -702,7 +702,7 @@ fun WhatsAppLocationShareDialog(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp, tint = Color(0xFFD1FAE5)),
+                            .plaspam3DGlassOrb(elevation = 4.dp, tint = Color(0xFFD1FAE5)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -717,18 +717,18 @@ fun WhatsAppLocationShareDialog(
                         Text(
                             text = "Pataje Lokalizasyon",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                         Text(
                             text = if (isLoadingLocation) "Ap chèche lokalizasyon..." else "Lokalizasyon apwoksimatif • ~${locationInfo.accuracyMeters.toInt()}m",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (isLoadingLocation) GwowGlassTokens.PrimaryIndigo else Color(0xFF059669)
+                            color = if (isLoadingLocation) PlaspamGlassTokens.PrimaryIndigo else Color(0xFF059669)
                         )
                     }
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .gwow3DGlassOrb(elevation = 3.dp)
+                            .plaspam3DGlassOrb(elevation = 3.dp)
                             .clickable {
                                 rotationAngle += 360f
                                 refreshLocation()
@@ -741,21 +741,21 @@ fun WhatsAppLocationShareDialog(
                             modifier = Modifier
                                 .size(18.dp)
                                 .rotate(rotationAngle),
-                            tint = GwowGlassTokens.PrimaryIndigo
+                            tint = PlaspamGlassTokens.PrimaryIndigo
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .gwow3DGlassOrb(elevation = 3.dp)
+                            .plaspam3DGlassOrb(elevation = 3.dp)
                             .clickable(onClick = onDismiss),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fèmen",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -776,7 +776,7 @@ fun WhatsAppLocationShareDialog(
                         )
                         .border(
                             width = 1.dp,
-                            color = GwowGlassTokens.CoolBorder,
+                            color = PlaspamGlassTokens.CoolBorder,
                             shape = RoundedCornerShape(18.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -820,7 +820,7 @@ fun WhatsAppLocationShareDialog(
                         Icon(
                             imageVector = Icons.Default.Place,
                             contentDescription = null,
-                            tint = GwowGlassTokens.HighlightPink,
+                            tint = PlaspamGlassTokens.HighlightPink,
                             modifier = Modifier.size(36.dp)
                         )
                         Surface(
@@ -856,10 +856,10 @@ fun WhatsAppLocationShareDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(46.dp)
-                        .gwow3DGlossyPill(
+                        .plaspam3DGlossyPill(
                             cornerRadius = 16.dp,
                             elevation = 6.dp,
-                            gradient = GwowGlassTokens.BrandVioletGradient
+                            gradient = PlaspamGlassTokens.BrandVioletGradient
                         )
                         .clickable {
                             onShareLocation(
@@ -896,7 +896,7 @@ fun WhatsAppLocationShareDialog(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
                     ),
-                    color = GwowGlassTokens.TextSecondary
+                    color = PlaspamGlassTokens.TextSecondary
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -912,7 +912,7 @@ fun WhatsAppLocationShareDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwow3DFrostedWhitePill(cornerRadius = 14.dp, elevation = 2.dp)
+                                .plaspam3DFrostedWhitePill(cornerRadius = 14.dp, elevation = 2.dp)
                                 .clickable {
                                     onShareLocation(
                                         locationInfo.latitude,
@@ -927,7 +927,7 @@ fun WhatsAppLocationShareDialog(
                             Icon(
                                 imageVector = Icons.Default.Place,
                                 contentDescription = null,
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -937,7 +937,7 @@ fun WhatsAppLocationShareDialog(
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 ),
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -951,7 +951,7 @@ fun WhatsAppLocationShareDialog(
 
 /**
  * WhatsApp-Style Contact Sharing Dialog
- * Allows launching Android Contact Picker or picking from device/Gwow contacts.
+ * Allows launching Android Contact Picker or picking from device/Plaspam contacts.
  */
 @Composable
 fun WhatsAppContactShareDialog(
@@ -964,7 +964,7 @@ fun WhatsAppContactShareDialog(
     var customPhone by remember { mutableStateOf("") }
     var showManualAdd by remember { mutableStateOf(false) }
 
-    val contacts = remember { MockChatData.samplePhoneContacts }
+    val contacts = remember { emptyList<PlaspamChatStateStore.PhoneContact>() }
     val filteredContacts = remember(searchQuery) {
         if (searchQuery.isBlank()) contacts
         else contacts.filter {

@@ -64,6 +64,7 @@ object VideoThumbnailGenerator {
             clean.endsWith(".webm") ||
             clean.endsWith(".3gp") ||
             clean.contains("/video/") ||
+            clean.contains("plaspam_picked_vid_") ||
             clean.contains("gwow_picked_vid_") ||
             clean.contains("chat_cam_vid_")
     }
@@ -148,7 +149,7 @@ object VideoThumbnailGenerator {
 
     private fun getDiskCacheFile(context: Context, cacheKey: String): File {
         val hashHex = cacheKey.hashCode().toUInt().toString(16)
-        return File(context.cacheDir, "gwow_vthumb_$hashHex.jpg")
+        return File(context.cacheDir, "plaspam_vthumb_$hashHex.jpg")
     }
 
     /**

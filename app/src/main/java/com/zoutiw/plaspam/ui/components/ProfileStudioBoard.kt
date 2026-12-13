@@ -60,8 +60,70 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.zoutiw.plaspam.data.model.LiveRoomSession
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.User
+import java.util.Locale
+
+private data class StudioLiveMetricsSummary(
+    val totalLives: Int,
+    val totalHoursText: String,
+    val totalViewersText: String,
+    val peakConcurrentText: String,
+    val avgWatchText: String,
+    val engagementRateText: String,
+    val totalDiamonds: Int,
+    val liveGiftsUsdText: String,
+    val totalLiveUsdText: String
+)
+
+private fun computeStudioLiveMetrics(
+    currentUserId: String,
+    liveSessions: List<LiveRoomSession>
+): StudioLiveMetricsSummary {
+    val userLives = liveSessions.filter { it.host.id == currentUserId }
+    val totalLives = userLives.size
+    val totalViewers = userLives.sumOf { it.viewerCount.coerceAtLeast(it.peakViewerCount).coerceAtLeast(0) }
+    val peakConcurrent = userLives.maxOfOrNull { it.peakViewerCount.coerceAtLeast(0) } ?: 0
+    val totalLikes = userLives.sumOf { it.likesCount.coerceAtLeast(0) }
+    val totalDiamonds = userLives.sumOf { it.totalDiamondsEarned.coerceAtLeast(0) }
+    val nowMs = System.currentTimeMillis()
+    val totalHours = if (userLives.isEmpty()) {
+        0.0
+    } else {
+        userLives.sumOf { session ->
+            if (session.startedAtMs > 0L) {
+                ((nowMs - session.startedAtMs).coerceAtLeast(0L)) / 3_600_000.0
+            } else {
+                0.0
+            }
+        }
+    }
+    val engagementRate = if (totalViewers > 0) {
+        (totalLikes * 100.0 / totalViewers).coerceAtMost(100.0)
+    } else {
+        0.0
+    }
+    val diamondUsdRate = 0.125
+    val totalLiveUsd = totalDiamonds * diamondUsdRate
+    return StudioLiveMetricsSummary(
+        totalLives = totalLives,
+        totalHoursText = String.format(Locale.US, "%.1fh", totalHours),
+        totalViewersText = formatCompactStudioNumber(totalViewers),
+        peakConcurrentText = String.format(Locale.US, "%,d", peakConcurrent),
+        avgWatchText = if (totalLives == 0) "0 min" else "${((totalHours * 60) / totalLives).toInt().coerceAtLeast(0)} min",
+        engagementRateText = if (totalViewers == 0) "0%" else String.format(Locale.US, "%.1f%%", engagementRate),
+        totalDiamonds = totalDiamonds,
+        liveGiftsUsdText = String.format(Locale.US, "$%,.2f USD", totalLiveUsd),
+        totalLiveUsdText = String.format(Locale.US, "$%,.2f USD", totalLiveUsd)
+    )
+}
+
+private fun formatCompactStudioNumber(count: Int): String = when {
+    count >= 1_000_000 -> String.format(Locale.US, "%.1fM", count / 1_000_000.0)
+    count >= 1_000 -> String.format(Locale.US, "%.1fK", count / 1_000.0)
+    else -> count.toString()
+}
 
 /**
  * Studio Board component for the User Profile.
@@ -76,9 +138,13 @@ fun ProfileStudioBoard(
     onDeletePost: (Post) -> Unit,
     onToggleVisibility: (Post) -> Unit,
     onOpenPayouts: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    liveSessions: List<LiveRoomSession> = emptyList()
 ) {
     var selectedStudioTab by remember { mutableStateOf(0) } // 0 = Kontni & Kontwòl, 1 = Monetizasyon
+    val liveMetrics = remember(currentUser.id, liveSessions) {
+        computeStudioLiveMetrics(currentUser.id, liveSessions)
+    }
 
     Column(
         modifier = modifier
@@ -125,7 +191,7 @@ fun ProfileStudioBoard(
                         }
                         Column {
                             Text(
-                                text = "Gwow Studio Board",
+                                text = "Plaspam Studio Board",
                                 color = LiveImperialGold,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 16.sp
@@ -175,7 +241,7 @@ fun ProfileStudioBoard(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Live General Performance Card
-                StudioLivePerformanceCard()
+                StudioLivePerformanceCard(metrics = liveMetrics)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -227,7 +293,7 @@ fun ProfileStudioBoard(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Detailed Live Revenue Breakdown Card
-                StudioLiveMonetizationBreakdownCard()
+                StudioLiveMonetizationBreakdownCard(metrics = liveMetrics)
 
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -267,7 +333,7 @@ fun ProfileStudioBoard(
                         ) {
                             Column {
                                 Text(
-                                    text = "$1,425.80 USD",
+                                    text = liveMetrics.totalLiveUsdText,
                                     color = Color.White,
                                     fontWeight = FontWeight.Black,
                                     fontSize = 22.sp
@@ -280,7 +346,7 @@ fun ProfileStudioBoard(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "12,450 💎",
+                                    text = "${String.format(Locale.US, "%,d", liveMetrics.totalDiamonds)} 💎",
                                     color = LiveImperialGold,
                                     fontWeight = FontWeight.Black,
                                     fontSize = 22.sp
@@ -338,7 +404,7 @@ fun ProfileStudioBoard(
                             fontSize = 13.sp
                         )
                         Text(
-                            text = "Ou gen 3 kontra sponsor aktif sou chèn ou an. Pwochen verifikasyon revni ap fèt nan 5 jou.",
+                            text = "Okenn kontra sponsor aktif poko anrejistre sou chèn ou an. Kontinye pibliye kontni reyèl pou debloke patenarya yo.",
                             color = Color.White.copy(alpha = 0.7f),
                             fontSize = 12.sp
                         )
@@ -350,7 +416,7 @@ fun ProfileStudioBoard(
 }
 
 @Composable
-fun StudioLivePerformanceCard() {
+private fun StudioLivePerformanceCard(metrics: StudioLiveMetricsSummary) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF191128)),
@@ -379,25 +445,25 @@ fun StudioLivePerformanceCard() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StatItem(label = "Total Live", value = "14", modifier = Modifier.weight(1f))
-                StatItem(label = "Lè Streaming", value = "38.5h", modifier = Modifier.weight(1f))
-                StatItem(label = "Total Vizitè", value = "24.8K", modifier = Modifier.weight(1f))
+                StatItem(label = "Total Live", value = metrics.totalLives.toString(), modifier = Modifier.weight(1f))
+                StatItem(label = "Lè Streaming", value = metrics.totalHoursText, modifier = Modifier.weight(1f))
+                StatItem(label = "Total Vizitè", value = metrics.totalViewersText, modifier = Modifier.weight(1f))
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                StatItem(label = "Peak Concurrent", value = "1,890", modifier = Modifier.weight(1f))
-                StatItem(label = "Mwayèn Tan Gade", value = "18 min", modifier = Modifier.weight(1f))
-                StatItem(label = "Angajman", value = "94.2%", modifier = Modifier.weight(1f))
+                StatItem(label = "Peak Concurrent", value = metrics.peakConcurrentText, modifier = Modifier.weight(1f))
+                StatItem(label = "Mwayèn Tan Gade", value = metrics.avgWatchText, modifier = Modifier.weight(1f))
+                StatItem(label = "Angajman", value = metrics.engagementRateText, modifier = Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-fun StudioLiveMonetizationBreakdownCard() {
+private fun StudioLiveMonetizationBreakdownCard(metrics: StudioLiveMetricsSummary) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF1B112D)),
@@ -423,9 +489,21 @@ fun StudioLiveMonetizationBreakdownCard() {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RevenueBreakdownRow(category = "Kado Live & Sòt Kado Vityèl", amountUsd = "$980.40 USD", diamonds = "7,850 💎")
-                RevenueBreakdownRow(category = "Badj Abòman Live (Subscriber Badges)", amountUsd = "$325.00 USD", diamonds = "2,600 💎")
-                RevenueBreakdownRow(category = "PK Battle Bonus & Jiris Rewards", amountUsd = "$120.40 USD", diamonds = "960 💎")
+                RevenueBreakdownRow(
+                    category = "Kado Live & Sòt Kado Vityèl",
+                    amountUsd = metrics.liveGiftsUsdText,
+                    diamonds = "${String.format(Locale.US, "%,d", metrics.totalDiamonds)} 💎"
+                )
+                RevenueBreakdownRow(
+                    category = "Badj Abòman Live (Subscriber Badges)",
+                    amountUsd = "$0.00 USD",
+                    diamonds = "0 💎"
+                )
+                RevenueBreakdownRow(
+                    category = "PK Battle Bonus & Jiris Rewards",
+                    amountUsd = "$0.00 USD",
+                    diamonds = "0 💎"
+                )
             }
 
             HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
@@ -436,7 +514,12 @@ fun StudioLiveMonetizationBreakdownCard() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = "Total Revni Live Kimilatif", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(text = "$1,425.80 USD (11,410 💎)", color = LiveImperialGold, fontWeight = FontWeight.Black, fontSize = 14.sp)
+                Text(
+                    text = "${metrics.totalLiveUsdText} (${String.format(Locale.US, "%,d", metrics.totalDiamonds)} 💎)",
+                    color = LiveImperialGold,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 14.sp
+                )
             }
         }
     }

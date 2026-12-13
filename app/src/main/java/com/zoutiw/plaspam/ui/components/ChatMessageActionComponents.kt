@@ -132,13 +132,13 @@ import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.repository.EmojiRepository
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.GwowRose
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import java.security.MessageDigest
 
 data class ForwardedMessageMeta(
@@ -314,13 +314,13 @@ fun ChatLongPressContextualHeader(
             onClick = onClearSelection,
             modifier = Modifier
                 .size(38.dp)
-                .gwow3DGlassOrb(elevation = 4.dp)
+                .plaspam3DGlassOrb(elevation = 4.dp)
                 .testTag("chat_selection_close_btn")
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Anile seleksyon",
-                tint = GwowGlassTokens.TextPrimary,
+                tint = PlaspamGlassTokens.TextPrimary,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -335,13 +335,13 @@ fun ChatLongPressContextualHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .gwow3DGlossyPill(
+                    .plaspam3DGlossyPill(
                         cornerRadius = 14.dp,
                         elevation = 4.dp,
                         gradient = Brush.linearGradient(
                             colors = listOf(
                                 bgPreset.accentColor,
-                                GwowGlassTokens.SecondaryViolet
+                                PlaspamGlassTokens.SecondaryViolet
                             )
                         )
                     )
@@ -386,7 +386,7 @@ fun ChatLongPressContextualHeader(
             onClick = onReplyClick,
             modifier = Modifier
                 .size(38.dp)
-                .gwow3DGlassOrb(elevation = 4.dp)
+                .plaspam3DGlassOrb(elevation = 4.dp)
                 .testTag("chat_action_reply_btn")
         ) {
             CurvedTurnArrowIcon(
@@ -403,13 +403,13 @@ fun ChatLongPressContextualHeader(
             onClick = onToggleFavoriteClick,
             modifier = Modifier
                 .size(38.dp)
-                .gwow3DGlassOrb(elevation = 4.dp, isActive = isFavorited)
+                .plaspam3DGlassOrb(elevation = 4.dp, isActive = isFavorited)
                 .testTag("chat_action_favorite_btn")
         ) {
             Icon(
                 imageVector = if (isFavorited) Icons.Default.Star else Icons.Default.StarBorder,
                 contentDescription = if (isFavorited) "Retire nan favori" else "Ajoute nan favori",
-                tint = if (isFavorited) Color(0xFFF59E0B) else GwowGlassTokens.TextPrimary,
+                tint = if (isFavorited) Color(0xFFF59E0B) else PlaspamGlassTokens.TextPrimary,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -421,13 +421,13 @@ fun ChatLongPressContextualHeader(
             onClick = onDeleteClick,
             modifier = Modifier
                 .size(38.dp)
-                .gwow3DGlassOrb(elevation = 4.dp)
+                .plaspam3DGlassOrb(elevation = 4.dp)
                 .testTag("chat_action_delete_btn")
         ) {
             Icon(
                 imageVector = Icons.Default.DeleteOutline,
                 contentDescription = "Efase mesaj",
-                tint = GwowRose,
+                tint = PlaspamRose,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -439,12 +439,12 @@ fun ChatLongPressContextualHeader(
             onClick = onShareForwardClick,
             modifier = Modifier
                 .size(38.dp)
-                .gwow3DGlassOrb(elevation = 4.dp)
+                .plaspam3DGlassOrb(elevation = 4.dp)
                 .testTag("chat_action_forward_share_btn")
         ) {
             CurvedTurnArrowIcon(
                 turnLeft = false,
-                tint = GwowGlassTokens.PrimaryIndigo,
+                tint = PlaspamGlassTokens.PrimaryIndigo,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -457,13 +457,13 @@ fun ChatLongPressContextualHeader(
                 onClick = { showSelectionMoreMenu = true },
                 modifier = Modifier
                     .size(38.dp)
-                    .gwow3DGlassOrb(elevation = 4.dp, isActive = showSelectionMoreMenu)
+                    .plaspam3DGlassOrb(elevation = 4.dp, isActive = showSelectionMoreMenu)
                     .testTag("chat_selection_more_menu_btn")
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = "Plis opsyon mesaj",
-                    tint = if (showSelectionMoreMenu) bgPreset.accentColor else GwowGlassTokens.TextPrimary,
+                    tint = if (showSelectionMoreMenu) bgPreset.accentColor else PlaspamGlassTokens.TextPrimary,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -481,7 +481,7 @@ fun ChatLongPressContextualHeader(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White,
-                            GwowGlassTokens.CoolBorder,
+                            PlaspamGlassTokens.CoolBorder,
                             bgPreset.accentColor.copy(alpha = 0.45f)
                         )
                     )
@@ -492,7 +492,7 @@ fun ChatLongPressContextualHeader(
                         brush = Brush.verticalGradient(
                             colors = listOf(
                                 Color.White.copy(alpha = 0.97f),
-                                GwowGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
+                                PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
                             )
                         ),
                         shape = menuShape
@@ -510,7 +510,7 @@ fun ChatLongPressContextualHeader(
                                 colors = listOf(
                                     Color.Transparent,
                                     bgPreset.accentColor.copy(alpha = 0.40f),
-                                    GwowGlassTokens.SecondaryViolet.copy(alpha = 0.40f),
+                                    PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.40f),
                                     Color.Transparent
                                 )
                             )
@@ -531,14 +531,14 @@ fun ChatLongPressContextualHeader(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp
                             ),
-                            color = if (isLocked) Color(0xFFD97706) else GwowGlassTokens.TextPrimary
+                            color = if (isLocked) Color(0xFFD97706) else PlaspamGlassTokens.TextPrimary
                         )
                     },
                     leadingIcon = {
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
-                                .gwow3DGlassOrb(elevation = 2.dp, isActive = isLocked),
+                                .plaspam3DGlassOrb(elevation = 2.dp, isActive = isLocked),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -553,7 +553,7 @@ fun ChatLongPressContextualHeader(
                         showSelectionMoreMenu = false
                         onToggleLockClick()
                     },
-                    colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.TextPrimary),
+                    colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.TextPrimary),
                     modifier = Modifier
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                         .clip(RoundedCornerShape(14.dp))
@@ -569,20 +569,20 @@ fun ChatLongPressContextualHeader(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp
                             ),
-                            color = GwowGlassTokens.PrimaryIndigo
+                            color = PlaspamGlassTokens.PrimaryIndigo
                         )
                     },
                     leadingIcon = {
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
-                                .gwow3DGlassOrb(elevation = 2.dp),
+                                .plaspam3DGlassOrb(elevation = 2.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.QrCode2,
                                 contentDescription = null,
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -591,7 +591,7 @@ fun ChatLongPressContextualHeader(
                         showSelectionMoreMenu = false
                         onOpenQrCodeScreen()
                     },
-                    colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.PrimaryIndigo),
+                    colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.PrimaryIndigo),
                     modifier = Modifier
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                         .clip(RoundedCornerShape(14.dp))
@@ -601,7 +601,7 @@ fun ChatLongPressContextualHeader(
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     thickness = 0.6.dp,
-                    color = GwowGlassTokens.CoolBorder.copy(alpha = 0.7f)
+                    color = PlaspamGlassTokens.CoolBorder.copy(alpha = 0.7f)
                 )
 
                 // Option 3: Share / Forward to General Contacts
@@ -613,14 +613,14 @@ fun ChatLongPressContextualHeader(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     },
                     leadingIcon = {
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
-                                .gwow3DGlassOrb(elevation = 2.dp),
+                                .plaspam3DGlassOrb(elevation = 2.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -635,7 +635,7 @@ fun ChatLongPressContextualHeader(
                         showSelectionMoreMenu = false
                         onShareForwardClick()
                     },
-                    colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.TextPrimary),
+                    colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.TextPrimary),
                     modifier = Modifier
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                         .clip(RoundedCornerShape(14.dp))
@@ -664,7 +664,7 @@ fun ChatReplyComposerBanner(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 4.dp)
-            .gwowWhiteGlassCard(cornerRadius = 18.dp, elevation = 6.dp)
+            .plaspamWhiteGlassCard(cornerRadius = 18.dp, elevation = 6.dp)
             .border(
                 width = 1.dp,
                 color = bgPreset.accentColor.copy(alpha = 0.38f),
@@ -716,7 +716,7 @@ fun ChatReplyComposerBanner(
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.5.sp
                     ),
-                    color = GwowGlassTokens.TextSecondary,
+                    color = PlaspamGlassTokens.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -751,7 +751,7 @@ fun ChatReplyComposerBanner(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(GwowGlassTokens.TextSecondary.copy(alpha = 0.12f))
+                    .background(PlaspamGlassTokens.TextSecondary.copy(alpha = 0.12f))
                     .clickable { onCancelReply() }
                     .testTag("chat_reply_banner_cancel_btn"),
                 contentAlignment = Alignment.Center
@@ -759,7 +759,7 @@ fun ChatReplyComposerBanner(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Anile repons",
-                    tint = GwowGlassTokens.TextSecondary,
+                    tint = PlaspamGlassTokens.TextSecondary,
                     modifier = Modifier.size(15.dp)
                 )
             }
@@ -874,7 +874,7 @@ fun ChatForwardedBubbleBadge(
 
 /**
  * Modal Bottom Sheet allowing users to forward/share a long-pressed message to one or more users
- * in the General Contacts List (`gwowContacts` + active conversation participants), maintaining
+ * in the General Contacts List (`plaspamContacts` + active conversation participants), maintaining
  * the original text styling, media (photos/videos/audio/documents), and background properties.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -943,7 +943,7 @@ fun ChatForwardMessageContactsModal(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp, isActive = true),
+                            .plaspam3DGlassOrb(elevation = 4.dp, isActive = true),
                         contentAlignment = Alignment.Center
                     ) {
                         CurvedTurnArrowIcon(
@@ -963,7 +963,7 @@ fun ChatForwardMessageContactsModal(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 16.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                         Text(
                             text = "Konsève estil tèks, medya ak tèm (${sourcePreset.label})",
@@ -971,7 +971,7 @@ fun ChatForwardMessageContactsModal(
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 11.5.sp
                             ),
-                            color = GwowGlassTokens.TextSecondary
+                            color = PlaspamGlassTokens.TextSecondary
                         )
                     }
                 }
@@ -980,13 +980,13 @@ fun ChatForwardMessageContactsModal(
                     onClick = onDismiss,
                     modifier = Modifier
                         .size(34.dp)
-                        .gwow3DGlassOrb(elevation = 2.dp)
+                        .plaspam3DGlassOrb(elevation = 2.dp)
                         .testTag("chat_forward_modal_close_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fèmen",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -1105,8 +1105,8 @@ fun ChatForwardMessageContactsModal(
                     .fillMaxWidth()
                     .height(42.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(GwowGlassTokens.SubtleIceSurface)
-                    .border(1.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(16.dp))
+                    .background(PlaspamGlassTokens.SubtleIceSurface)
+                    .border(1.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1125,7 +1125,7 @@ fun ChatForwardMessageContactsModal(
                         Text(
                             text = "Chèche yon kontak nan lis jeneral la...",
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                            color = GwowGlassTokens.TextSecondary.copy(alpha = 0.75f)
+                            color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.75f)
                         )
                     }
                     BasicTextField(
@@ -1135,7 +1135,7 @@ fun ChatForwardMessageContactsModal(
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         ),
                         cursorBrush = SolidColor(sourcePreset.accentColor),
                         modifier = Modifier
@@ -1147,7 +1147,7 @@ fun ChatForwardMessageContactsModal(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Efase",
-                        tint = GwowGlassTokens.TextSecondary,
+                        tint = PlaspamGlassTokens.TextSecondary,
                         modifier = Modifier
                             .size(16.dp)
                             .clickable { searchQuery = "" }
@@ -1178,11 +1178,11 @@ fun ChatForwardMessageContactsModal(
                         color = if (isSelected) {
                             sourcePreset.accentColor.copy(alpha = 0.12f)
                         } else {
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.55f)
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.55f)
                         },
                         border = BorderStroke(
                             width = if (isSelected) 1.4.dp else 0.8.dp,
-                            color = if (isSelected) sourcePreset.accentColor else GwowGlassTokens.CoolBorder
+                            color = if (isSelected) sourcePreset.accentColor else PlaspamGlassTokens.CoolBorder
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1208,7 +1208,7 @@ fun ChatForwardMessageContactsModal(
                                 Box(
                                     modifier = Modifier
                                         .size(11.dp)
-                                        .background(GwowEmerald, CircleShape)
+                                        .background(PlaspamEmerald, CircleShape)
                                         .border(1.8.dp, Color.White, CircleShape)
                                         .align(Alignment.BottomEnd)
                                 )
@@ -1222,7 +1222,7 @@ fun ChatForwardMessageContactsModal(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 14.sp
                                         ),
-                                        color = GwowGlassTokens.TextPrimary,
+                                        color = PlaspamGlassTokens.TextPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -1231,7 +1231,7 @@ fun ChatForwardMessageContactsModal(
                                         Icon(
                                             imageVector = Icons.Default.Verified,
                                             contentDescription = "Verifye",
-                                            tint = GwowGlassTokens.PrimaryIndigo,
+                                            tint = PlaspamGlassTokens.PrimaryIndigo,
                                             modifier = Modifier.size(14.dp)
                                         )
                                     }
@@ -1241,7 +1241,7 @@ fun ChatForwardMessageContactsModal(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 11.5.sp
                                     ),
-                                    color = GwowGlassTokens.TextSecondary,
+                                    color = PlaspamGlassTokens.TextSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1257,7 +1257,7 @@ fun ChatForwardMessageContactsModal(
                                     )
                                     .border(
                                         width = 1.5.dp,
-                                        color = if (isSelected) sourcePreset.accentColor else GwowGlassTokens.CoolBorder,
+                                        color = if (isSelected) sourcePreset.accentColor else PlaspamGlassTokens.CoolBorder,
                                         shape = CircleShape
                                     ),
                                 contentAlignment = Alignment.Center
@@ -1291,14 +1291,14 @@ fun ChatForwardMessageContactsModal(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .gwow3DGlossyPill(
+                        .plaspam3DGlossyPill(
                             cornerRadius = 18.dp,
                             elevation = if (selectedUsers.isNotEmpty()) 6.dp else 1.dp,
                             gradient = if (selectedUsers.isNotEmpty()) {
                                 Brush.linearGradient(
                                     colors = listOf(
                                         sourcePreset.accentColor,
-                                        GwowGlassTokens.PrimaryIndigo
+                                        PlaspamGlassTokens.PrimaryIndigo
                                     )
                                 )
                             } else {
@@ -1365,18 +1365,17 @@ fun ChatConversationQrScreen(
     var showRulesDialog by remember { mutableStateOf(false) }
 
     val participantName = conversation?.participant?.name ?: "Itilizatè Plaspam"
-    val participantUsername = conversation?.participant?.username ?: "gwow_user"
-    val participantAvatar = conversation?.participant?.avatarUrl
-        ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
-    val convId = conversation?.id ?: "conv_gwow_secure"
+    val participantUsername = conversation?.participant?.username ?: "itilizate"
+    val participantAvatar = conversation?.participant?.avatarUrl.orEmpty()
+    val convId = conversation?.id ?: "conv_plaspam"
 
     val verificationHash = remember(convId, participantUsername) {
         try {
             val digest = MessageDigest.getInstance("SHA-256")
-                .digest("$convId|$participantUsername|GWOW_E2E_V1".toByteArray())
+                .digest("$convId|$participantUsername|PLASPAM_E2E_V1".toByteArray())
             digest.take(10).joinToString("") { "%02X".format(it) }.chunked(4).joinToString("-")
         } catch (_: Exception) {
-            "GWOW-8F4A-92C1-E70B-3D19"
+            "PLASPAM-8F4A-92C1-E70B-3D19"
         }
     }
 
@@ -1406,7 +1405,7 @@ fun ChatConversationQrScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(GwowGlassTokens.PrimaryWhite)
+            .background(PlaspamGlassTokens.PrimaryWhite)
             .testTag("chat_qr_code_screen")
     ) {
         // 1. 3D Glassmorphism QR Screen Header with Share Button
@@ -1425,7 +1424,7 @@ fun ChatConversationQrScreen(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.97f),
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
                         )
                     ),
                     shape = headerShape
@@ -1435,7 +1434,7 @@ fun ChatConversationQrScreen(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White,
-                            GwowGlassTokens.CoolBorder,
+                            PlaspamGlassTokens.CoolBorder,
                             bgPreset.accentColor.copy(alpha = 0.45f)
                         )
                     ),
@@ -1454,13 +1453,13 @@ fun ChatConversationQrScreen(
                     onClick = onBack,
                     modifier = Modifier
                         .size(38.dp)
-                        .gwow3DGlassOrb(elevation = 4.dp)
+                        .plaspam3DGlassOrb(elevation = 4.dp)
                         .testTag("chat_qr_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Tounen nan konvèsasyon",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -1475,7 +1474,7 @@ fun ChatConversationQrScreen(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 15.5.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                     Text(
                         text = "Verifikasyon & Sekirite Plaspam",
@@ -1492,7 +1491,7 @@ fun ChatConversationQrScreen(
                     onClick = triggerShareQrDetails,
                     modifier = Modifier
                         .size(38.dp)
-                        .gwow3DGlassOrb(elevation = 4.dp, isActive = true)
+                        .plaspam3DGlassOrb(elevation = 4.dp, isActive = true)
                         .testTag("chat_qr_header_share_btn")
                 ) {
                     Icon(
@@ -1580,7 +1579,7 @@ fun ChatConversationQrScreen(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 14.5.sp
                                     ),
-                                    color = if (bgPreset.isDark) Color.White else GwowGlassTokens.TextPrimary
+                                    color = if (bgPreset.isDark) Color.White else PlaspamGlassTokens.TextPrimary
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
@@ -1593,7 +1592,7 @@ fun ChatConversationQrScreen(
                             Text(
                                 text = "@$participantUsername • Sesyon Prive Sètifye",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = if (bgPreset.isDark) Color.White.copy(alpha = 0.82f) else GwowGlassTokens.TextSecondary
+                                color = if (bgPreset.isDark) Color.White.copy(alpha = 0.82f) else PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -1668,7 +1667,7 @@ fun ChatConversationQrScreen(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 12.sp
                                 ),
-                                color = if (bgPreset.isDark) Color.White else GwowGlassTokens.TextPrimary
+                                color = if (bgPreset.isDark) Color.White else PlaspamGlassTokens.TextPrimary
                             )
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
@@ -1686,7 +1685,7 @@ fun ChatConversationQrScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 380.dp)
-                    .gwowWhiteGlassCard(cornerRadius = 22.dp, elevation = 6.dp)
+                    .plaspamWhiteGlassCard(cornerRadius = 22.dp, elevation = 6.dp)
                     .padding(16.dp)
                     .testTag("chat_qr_formal_description")
             ) {
@@ -1700,7 +1699,7 @@ fun ChatConversationQrScreen(
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
-                                .gwow3DGlassOrb(elevation = 2.dp, isActive = true),
+                                .plaspam3DGlassOrb(elevation = 2.dp, isActive = true),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -1716,7 +1715,7 @@ fun ChatConversationQrScreen(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     }
 
@@ -1727,12 +1726,12 @@ fun ChatConversationQrScreen(
                             lineHeight = 19.sp,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = GwowGlassTokens.TextSecondary
+                        color = PlaspamGlassTokens.TextSecondary
                     )
 
                     HorizontalDivider(
                         thickness = 0.7.dp,
-                        color = GwowGlassTokens.CoolBorder.copy(alpha = 0.8f)
+                        color = PlaspamGlassTokens.CoolBorder.copy(alpha = 0.8f)
                     )
 
                     // Interactive Platform Rules Link ("ak link regleman platfòm lan")
@@ -1778,7 +1777,7 @@ fun ChatConversationQrScreen(
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 11.sp
                                         ),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }
@@ -1834,7 +1833,7 @@ fun ChatConversationQrScreen(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 16.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                         }
                         IconButton(
@@ -1844,7 +1843,7 @@ fun ChatConversationQrScreen(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Fèmen",
-                                tint = GwowGlassTokens.TextSecondary,
+                                tint = PlaspamGlassTokens.TextSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -1859,7 +1858,7 @@ fun ChatConversationQrScreen(
                             fontSize = 13.sp,
                             lineHeight = 19.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
 
                     Row(
@@ -1868,11 +1867,11 @@ fun ChatConversationQrScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 14.dp,
                                     elevation = 4.dp,
                                     gradient = Brush.linearGradient(
-                                        colors = listOf(bgPreset.accentColor, GwowGlassTokens.PrimaryIndigo)
+                                        colors = listOf(bgPreset.accentColor, PlaspamGlassTokens.PrimaryIndigo)
                                     )
                                 )
                                 .clickable { showRulesDialog = false }
@@ -2260,15 +2259,15 @@ fun ChatClearAllMessagesConfirmDialog(
                 .shadow(
                     elevation = 16.dp,
                     shape = cardShape,
-                    ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                    spotColor = GwowGlassTokens.SoftIndigoShadow
+                    ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                    spotColor = PlaspamGlassTokens.SoftIndigoShadow
                 )
                 .clip(cardShape)
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.98f),
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.95f)
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.95f)
                         )
                     ),
                     shape = cardShape
@@ -2279,7 +2278,7 @@ fun ChatClearAllMessagesConfirmDialog(
                         colors = listOf(
                             Color.White,
                             bgPreset.accentColor.copy(alpha = 0.45f),
-                            GwowRose.copy(alpha = 0.35f)
+                            PlaspamRose.copy(alpha = 0.35f)
                         )
                     ),
                     shape = cardShape
@@ -2294,13 +2293,13 @@ fun ChatClearAllMessagesConfirmDialog(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .gwow3DGlassOrb(elevation = 4.dp, tint = Color(0xFFFCE7F3)),
+                        .plaspam3DGlassOrb(elevation = 4.dp, tint = Color(0xFFFCE7F3)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
                         contentDescription = null,
-                        tint = GwowRose,
+                        tint = PlaspamRose,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -2311,7 +2310,7 @@ fun ChatClearAllMessagesConfirmDialog(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 17.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary,
+                    color = PlaspamGlassTokens.TextPrimary,
                     textAlign = TextAlign.Center
                 )
 
@@ -2322,7 +2321,7 @@ fun ChatClearAllMessagesConfirmDialog(
                         fontSize = 13.sp,
                         lineHeight = 18.sp
                     ),
-                    color = GwowGlassTokens.TextSecondary,
+                    color = PlaspamGlassTokens.TextSecondary,
                     textAlign = TextAlign.Center
                 )
 
@@ -2394,8 +2393,8 @@ fun ChatClearAllMessagesConfirmDialog(
                             .weight(1f)
                             .height(42.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(GwowGlassTokens.SubtleIceSurface)
-                            .border(1.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
+                            .background(PlaspamGlassTokens.SubtleIceSurface)
+                            .border(1.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
                             .clickable { onDismiss() }
                             .testTag("chat_cancel_clear_all_btn"),
                         contentAlignment = Alignment.Center
@@ -2406,7 +2405,7 @@ fun ChatClearAllMessagesConfirmDialog(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     }
 
@@ -2414,11 +2413,11 @@ fun ChatClearAllMessagesConfirmDialog(
                         modifier = Modifier
                             .weight(1f)
                             .height(42.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 14.dp,
                                 elevation = 4.dp,
                                 gradient = Brush.linearGradient(
-                                    colors = listOf(GwowRose, Color(0xFFEC4899))
+                                    colors = listOf(PlaspamRose, Color(0xFFEC4899))
                                 )
                             )
                             .clickable {
@@ -2499,7 +2498,7 @@ fun ChatMuteNotificationsModal(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.98f),
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.95f)
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.95f)
                         )
                     ),
                     shape = cardShape
@@ -2510,7 +2509,7 @@ fun ChatMuteNotificationsModal(
                         colors = listOf(
                             Color.White,
                             bgPreset.accentColor.copy(alpha = 0.45f),
-                            GwowGlassTokens.CoolBorder
+                            PlaspamGlassTokens.CoolBorder
                         )
                     ),
                     shape = cardShape
@@ -2536,7 +2535,7 @@ fun ChatMuteNotificationsModal(
                         Box(
                             modifier = Modifier
                                 .size(42.dp)
-                                .gwow3DGlassOrb(
+                                .plaspam3DGlassOrb(
                                     elevation = 4.dp,
                                     isActive = true,
                                     tint = if (phoneSyncState.effectiveMuted) {
@@ -2570,7 +2569,7 @@ fun ChatMuteNotificationsModal(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 16.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Text(
                                 text = "Konvèsasyon ak $partnerName",
@@ -2578,7 +2577,7 @@ fun ChatMuteNotificationsModal(
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 11.5.sp
                                 ),
-                                color = GwowGlassTokens.TextSecondary,
+                                color = PlaspamGlassTokens.TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -2589,13 +2588,13 @@ fun ChatMuteNotificationsModal(
                         onClick = onDismiss,
                         modifier = Modifier
                             .size(32.dp)
-                            .gwow3DGlassOrb(elevation = 2.dp)
+                            .plaspam3DGlassOrb(elevation = 2.dp)
                             .testTag("chat_mute_modal_close_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fèmen",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -2611,7 +2610,7 @@ fun ChatMuteNotificationsModal(
                             brush = Brush.horizontalGradient(
                                 colors = listOf(
                                     bgPreset.accentColor.copy(alpha = 0.10f),
-                                    GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.90f)
+                                    PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f)
                                 )
                             )
                         )
@@ -2646,7 +2645,7 @@ fun ChatMuteNotificationsModal(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 12.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                         }
 
@@ -2684,7 +2683,7 @@ fun ChatMuteNotificationsModal(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.5.sp
                         ),
-                        color = GwowGlassTokens.TextSecondary
+                        color = PlaspamGlassTokens.TextSecondary
                     )
 
                     Row(
@@ -2699,7 +2698,7 @@ fun ChatMuteNotificationsModal(
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 11.sp
                             ),
-                            color = GwowGlassTokens.TextSecondary
+                            color = PlaspamGlassTokens.TextSecondary
                         )
 
                         Row(
@@ -2739,7 +2738,7 @@ fun ChatMuteNotificationsModal(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
 
                     durationOptions.forEach { (code, title, subtitle) ->
@@ -2750,11 +2749,11 @@ fun ChatMuteNotificationsModal(
                             color = if (isSelected) {
                                 bgPreset.accentColor.copy(alpha = 0.12f)
                             } else {
-                                GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.7f)
+                                PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.7f)
                             },
                             border = BorderStroke(
                                 width = if (isSelected) 1.4.dp else 0.8.dp,
-                                color = if (isSelected) bgPreset.accentColor else GwowGlassTokens.CoolBorder
+                                color = if (isSelected) bgPreset.accentColor else PlaspamGlassTokens.CoolBorder
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2774,14 +2773,14 @@ fun ChatMuteNotificationsModal(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 13.5.sp
                                         ),
-                                        color = if (isSelected) bgPreset.accentColor else GwowGlassTokens.TextPrimary
+                                        color = if (isSelected) bgPreset.accentColor else PlaspamGlassTokens.TextPrimary
                                     )
                                     Text(
                                         text = subtitle,
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = 11.sp
                                         ),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
 
@@ -2792,7 +2791,7 @@ fun ChatMuteNotificationsModal(
                                         .background(if (isSelected) bgPreset.accentColor else Color.White)
                                         .border(
                                             width = 1.5.dp,
-                                            color = if (isSelected) bgPreset.accentColor else GwowGlassTokens.CoolBorder,
+                                            color = if (isSelected) bgPreset.accentColor else PlaspamGlassTokens.CoolBorder,
                                             shape = CircleShape
                                         ),
                                     contentAlignment = Alignment.Center
@@ -2817,8 +2816,8 @@ fun ChatMuteNotificationsModal(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(GwowGlassTokens.SecondaryPearl.copy(alpha = 0.65f))
-                            .border(0.8.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
+                            .background(PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.65f))
+                            .border(0.8.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
                             .clickable { showSilentVisual = !showSilentVisual }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                             .testTag("chat_mute_silent_visual_toggle"),
@@ -2843,12 +2842,12 @@ fun ChatMuteNotificationsModal(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp
                                     ),
-                                    color = GwowGlassTokens.TextPrimary
+                                    color = PlaspamGlassTokens.TextPrimary
                                 )
                                 Text(
                                     text = "Parèt nan ba telefòn nan san son ni pop-up",
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                    color = GwowGlassTokens.TextSecondary
+                                    color = PlaspamGlassTokens.TextSecondary
                                 )
                             }
                         }
@@ -2876,8 +2875,8 @@ fun ChatMuteNotificationsModal(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(GwowGlassTokens.SecondaryPearl.copy(alpha = 0.65f))
-                            .border(0.8.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
+                            .background(PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.65f))
+                            .border(0.8.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
                             .clickable { vibrateEnabled = !vibrateEnabled }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                             .testTag("chat_mute_vibrate_toggle"),
@@ -2902,12 +2901,12 @@ fun ChatMuteNotificationsModal(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp
                                     ),
-                                    color = GwowGlassTokens.TextPrimary
+                                    color = PlaspamGlassTokens.TextPrimary
                                 )
                                 Text(
                                     text = " Senkronize vibrasyon sou kanal Android la",
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                    color = GwowGlassTokens.TextSecondary
+                                    color = PlaspamGlassTokens.TextSecondary
                                 )
                             }
                         }
@@ -2979,8 +2978,8 @@ fun ChatMuteNotificationsModal(
                             .weight(1f)
                             .height(42.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(GwowGlassTokens.SubtleIceSurface)
-                            .border(1.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
+                            .background(PlaspamGlassTokens.SubtleIceSurface)
+                            .border(1.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
                             .clickable { onDismiss() }
                             .testTag("chat_cancel_mute_btn"),
                         contentAlignment = Alignment.Center
@@ -2991,7 +2990,7 @@ fun ChatMuteNotificationsModal(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     }
 
@@ -2999,13 +2998,13 @@ fun ChatMuteNotificationsModal(
                         modifier = Modifier
                             .weight(1f)
                             .height(42.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 14.dp,
                                 elevation = 4.dp,
                                 gradient = Brush.linearGradient(
                                     colors = listOf(
                                         bgPreset.accentColor,
-                                        GwowGlassTokens.PrimaryIndigo
+                                        PlaspamGlassTokens.PrimaryIndigo
                                     )
                                 )
                             )
@@ -3076,15 +3075,13 @@ fun ChatContactInfoModalSheet(
     val participant = conversation?.participant
     val defaultName = participant?.name ?: "Kontak Plaspam"
     val effectiveName = contactCustomInfo.effectiveDisplayName(defaultName)
-    val username = participant?.username ?: "gwow_user"
-    val avatarUrl = participant?.avatarUrl
-        ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
+    val username = participant?.username ?: "itilizate"
+    val avatarUrl = participant?.avatarUrl.orEmpty()
     val bioText = participant?.bio?.ifBlank { "Manm Plaspam • Disponib pou diskisyon prive" }
         ?: "Manm Plaspam • Disponib pou diskisyon prive"
     val contactPhone = remember(participant?.id, bioText) {
         val phoneRegex = Regex("\\+?\\d[\\d\\s-]{6,}")
-        phoneRegex.find(bioText)?.value?.trim()
-            ?: ("+509 " + (34000000 + (kotlin.math.abs((participant?.id ?: "gwow").hashCode()) % 5999999)))
+        phoneRegex.find(bioText)?.value?.trim().orEmpty()
     }
 
     var isFollowingLocal by remember(participant?.id) {
@@ -3141,16 +3138,16 @@ fun ChatContactInfoModalSheet(
                 .shadow(
                     elevation = 16.dp,
                     shape = sheetShape,
-                    ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                    spotColor = GwowGlassTokens.SoftIndigoShadow
+                    ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                    spotColor = PlaspamGlassTokens.SoftIndigoShadow
                 )
                 .clip(sheetShape)
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.98f),
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.96f),
-                            GwowGlassTokens.PrimaryWhite
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.96f),
+                            PlaspamGlassTokens.PrimaryWhite
                         )
                     ),
                     shape = sheetShape
@@ -3161,7 +3158,7 @@ fun ChatContactInfoModalSheet(
                         colors = listOf(
                             Color.White,
                             bgPreset.accentColor.copy(alpha = 0.28f),
-                            GwowGlassTokens.SecondaryViolet.copy(alpha = 0.18f)
+                            PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.18f)
                         )
                     ),
                     shape = sheetShape
@@ -3180,14 +3177,16 @@ fun ChatContactInfoModalSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(140.dp)
-                        .background(GwowGlassTokens.SubtleIceSurface)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.85f),
+                                    PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.75f),
+                                    PlaspamGlassTokens.SubtleIceSurface
+                                )
+                            )
+                        )
                 ) {
-                    AsyncImage(
-                        model = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=900&q=80",
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -3248,13 +3247,13 @@ fun ChatContactInfoModalSheet(
                             .align(Alignment.TopEnd)
                             .padding(12.dp)
                             .size(34.dp)
-                            .gwow3DGlassOrb(elevation = 5.dp)
+                            .plaspam3DGlassOrb(elevation = 5.dp)
                             .testTag("chat_contact_info_close_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fèmen",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -3274,8 +3273,8 @@ fun ChatContactInfoModalSheet(
                             .shadow(
                                 elevation = 10.dp,
                                 shape = CircleShape,
-                                ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                                spotColor = GwowGlassTokens.SoftIndigoShadow
+                                ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                                spotColor = PlaspamGlassTokens.SoftIndigoShadow
                             )
                             .clip(CircleShape)
                             .border(
@@ -3284,12 +3283,12 @@ fun ChatContactInfoModalSheet(
                                     colors = listOf(
                                         Color.White,
                                         bgPreset.accentColor.copy(alpha = 0.55f),
-                                        GwowGlassTokens.SecondaryViolet.copy(alpha = 0.55f)
+                                        PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.55f)
                                     )
                                 ),
                                 shape = CircleShape
                             )
-                            .background(GwowGlassTokens.SecondaryPearl)
+                            .background(PlaspamGlassTokens.SecondaryPearl)
                             .clickable { viewingAvatarFull = true }
                             .testTag("chat_contact_info_avatar"),
                         contentAlignment = Alignment.Center
@@ -3306,7 +3305,7 @@ fun ChatContactInfoModalSheet(
                             modifier = Modifier
                                 .size(16.dp)
                                 .background(
-                                    if (contactCustomInfo.isBlocked) Color(0xFFEF4444) else GwowEmerald,
+                                    if (contactCustomInfo.isBlocked) Color(0xFFEF4444) else PlaspamEmerald,
                                     CircleShape
                                 )
                                 .border(2.5.dp, Color.White, CircleShape)
@@ -3327,7 +3326,7 @@ fun ChatContactInfoModalSheet(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 20.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary,
+                            color = PlaspamGlassTokens.TextPrimary,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.testTag("chat_contact_info_name")
                         )
@@ -3336,7 +3335,7 @@ fun ChatContactInfoModalSheet(
                             Icon(
                                 imageVector = Icons.Default.Verified,
                                 contentDescription = "Verifye",
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -3369,18 +3368,18 @@ fun ChatContactInfoModalSheet(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             ),
-                            color = GwowGlassTokens.PrimaryIndigo
+                            color = PlaspamGlassTokens.PrimaryIndigo
                         )
                         Text(
                             text = "•",
-                            color = GwowGlassTokens.TextSecondary
+                            color = PlaspamGlassTokens.TextSecondary
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(GwowGlassTokens.SubtleIceSurface)
+                                .background(PlaspamGlassTokens.SubtleIceSurface)
                                 .clickable {
                                     try {
                                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -3396,12 +3395,12 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.5.sp
                                 ),
-                                color = GwowGlassTokens.PrimaryIndigo
+                                color = PlaspamGlassTokens.PrimaryIndigo
                             )
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
                                 contentDescription = "Kopye nimewo",
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(11.dp)
                             )
                         }
@@ -3416,7 +3415,7 @@ fun ChatContactInfoModalSheet(
                                 fontSize = 12.8.sp,
                                 lineHeight = 17.sp
                             ),
-                            color = GwowGlassTokens.TextSecondary,
+                            color = PlaspamGlassTokens.TextSecondary,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 12.dp)
                         )
@@ -3438,7 +3437,7 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                         }
                     }
@@ -3469,7 +3468,7 @@ fun ChatContactInfoModalSheet(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .gwowWhiteGlassCard(
+                            .plaspamWhiteGlassCard(
                                 cornerRadius = 18.dp,
                                 elevation = 4.dp
                             )
@@ -3508,10 +3507,10 @@ fun ChatContactInfoModalSheet(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(40.dp)
-                                    .gwow3DGlossyPill(
+                                    .plaspam3DGlossyPill(
                                         cornerRadius = 14.dp,
                                         elevation = 5.dp,
-                                        gradient = GwowGlassTokens.BrandVioletGradient
+                                        gradient = PlaspamGlassTokens.BrandVioletGradient
                                     )
                                     .clickable {
                                         onDismiss()
@@ -3541,7 +3540,7 @@ fun ChatContactInfoModalSheet(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(40.dp)
-                                .gwow3DFrostedWhitePill(
+                                .plaspam3DFrostedWhitePill(
                                     cornerRadius = 14.dp,
                                     elevation = 4.dp
                                 )
@@ -3562,7 +3561,7 @@ fun ChatContactInfoModalSheet(
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = null,
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -3570,7 +3569,7 @@ fun ChatContactInfoModalSheet(
                                     text = "Wè Pwofil Konplè",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    color = GwowGlassTokens.PrimaryIndigo
+                                    color = PlaspamGlassTokens.PrimaryIndigo
                                 )
                             }
                         }
@@ -3581,15 +3580,15 @@ fun ChatContactInfoModalSheet(
                                 .height(40.dp)
                                 .then(
                                     if (isFollowingLocal) {
-                                        Modifier.gwow3DFrostedWhitePill(
+                                        Modifier.plaspam3DFrostedWhitePill(
                                             cornerRadius = 14.dp,
                                             elevation = 3.dp
                                         )
                                     } else {
-                                        Modifier.gwow3DGlossyPill(
+                                        Modifier.plaspam3DGlossyPill(
                                             cornerRadius = 14.dp,
                                             elevation = 5.dp,
-                                            gradient = GwowGlassTokens.GlossyLivePinkGradient
+                                            gradient = PlaspamGlassTokens.GlossyLivePinkGradient
                                         )
                                     }
                                 )
@@ -3608,7 +3607,7 @@ fun ChatContactInfoModalSheet(
                                 text = if (isFollowingLocal) "Ap Swiv" else "Swiv",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
-                                color = if (isFollowingLocal) GwowGlassTokens.TextPrimary else Color.White
+                                color = if (isFollowingLocal) PlaspamGlassTokens.TextPrimary else Color.White
                             )
                         }
                     }
@@ -3619,7 +3618,7 @@ fun ChatContactInfoModalSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .gwowWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
+                            .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
                             .padding(vertical = 10.dp, horizontal = 6.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
@@ -3627,7 +3626,7 @@ fun ChatContactInfoModalSheet(
                         ContactQuickActionButton(
                             icon = Icons.Default.Call,
                             label = "Odyo",
-                            tint = GwowGlassTokens.SecondaryViolet,
+                            tint = PlaspamGlassTokens.SecondaryViolet,
                             testTag = "chat_contact_info_call_btn",
                             onClick = {
                                 onDismiss()
@@ -3637,7 +3636,7 @@ fun ChatContactInfoModalSheet(
                         ContactQuickActionButton(
                             icon = Icons.Default.Videocam,
                             label = "Videyo",
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             testTag = "chat_contact_info_video_btn",
                             onClick = {
                                 onDismiss()
@@ -3657,7 +3656,7 @@ fun ChatContactInfoModalSheet(
                         ContactQuickActionButton(
                             icon = if (isMutedNow) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                             label = if (isMutedNow) "An silans" else "Silansye",
-                            tint = if (isMutedNow) Color(0xFFD97706) else GwowGlassTokens.PrimaryIndigo,
+                            tint = if (isMutedNow) Color(0xFFD97706) else PlaspamGlassTokens.PrimaryIndigo,
                             isActive = isMutedNow,
                             testTag = "chat_contact_info_mute_btn",
                             onClick = {
@@ -3690,7 +3689,7 @@ fun ChatContactInfoModalSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .gwowWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
+                    .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -3716,12 +3715,12 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 13.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Text(
                                 text = "Pèsonalize kijan kontak sa a parèt nan chat ou",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.8.sp),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -3757,15 +3756,15 @@ fun ChatContactInfoModalSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(GwowGlassTokens.SubtleIceSurface)
-                                .border(1.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
+                                .background(PlaspamGlassTokens.SubtleIceSurface)
+                                .border(1.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             if (draftNickname.isEmpty()) {
                                 Text(
                                     text = "Ti non pou kontak la (egz: Bestie, Kliyan VIP)...",
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                                    color = GwowGlassTokens.TextSecondary.copy(alpha = 0.7f)
+                                    color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.7f)
                                 )
                             }
                             BasicTextField(
@@ -3775,7 +3774,7 @@ fun ChatContactInfoModalSheet(
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp,
-                                    color = GwowGlassTokens.TextPrimary
+                                    color = PlaspamGlassTokens.TextPrimary
                                 ),
                                 cursorBrush = SolidColor(bgPreset.accentColor),
                                 modifier = Modifier
@@ -3789,15 +3788,15 @@ fun ChatContactInfoModalSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(GwowGlassTokens.SubtleIceSurface)
-                                .border(1.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
+                                .background(PlaspamGlassTokens.SubtleIceSurface)
+                                .border(1.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             if (draftNote.isEmpty()) {
                                 Text(
                                     text = "Ajoute yon nòt pèsonèl sou kontak sa a...",
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                                    color = GwowGlassTokens.TextSecondary.copy(alpha = 0.7f)
+                                    color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.7f)
                                 )
                             }
                             BasicTextField(
@@ -3807,7 +3806,7 @@ fun ChatContactInfoModalSheet(
                                 maxLines = 3,
                                 textStyle = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 12.5.sp,
-                                    color = GwowGlassTokens.TextPrimary
+                                    color = PlaspamGlassTokens.TextPrimary
                                 ),
                                 cursorBrush = SolidColor(bgPreset.accentColor),
                                 modifier = Modifier
@@ -3828,7 +3827,7 @@ fun ChatContactInfoModalSheet(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.5.sp
                                     ),
-                                    color = GwowGlassTokens.HighlightPink,
+                                    color = PlaspamGlassTokens.HighlightPink,
                                     modifier = Modifier
                                         .clickable {
                                             draftNickname = ""
@@ -3842,11 +3841,11 @@ fun ChatContactInfoModalSheet(
                             Box(
                                 modifier = Modifier
                                     .height(36.dp)
-                                    .gwow3DGlossyPill(
+                                    .plaspam3DGlossyPill(
                                         cornerRadius = 12.dp,
                                         elevation = 3.dp,
                                         gradient = Brush.linearGradient(
-                                            colors = listOf(bgPreset.accentColor, GwowGlassTokens.PrimaryIndigo)
+                                            colors = listOf(bgPreset.accentColor, PlaspamGlassTokens.PrimaryIndigo)
                                         )
                                     )
                                     .clickable {
@@ -3875,7 +3874,7 @@ fun ChatContactInfoModalSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .gwowWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
+                    .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -3890,7 +3889,7 @@ fun ChatContactInfoModalSheet(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                     Text(
                         text = "${mediaMessages.size + docAudioMessages.size + linkMessages.size} eleman",
@@ -3921,11 +3920,11 @@ fun ChatContactInfoModalSheet(
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
                                     if (selected) bgPreset.accentColor.copy(alpha = 0.15f)
-                                    else GwowGlassTokens.SubtleIceSurface
+                                    else PlaspamGlassTokens.SubtleIceSurface
                                 )
                                 .border(
                                     width = if (selected) 1.2.dp else 0.8.dp,
-                                    color = if (selected) bgPreset.accentColor else GwowGlassTokens.CoolBorder,
+                                    color = if (selected) bgPreset.accentColor else PlaspamGlassTokens.CoolBorder,
                                     shape = RoundedCornerShape(10.dp)
                                 )
                                 .clickable { selectedMediaTab = idx },
@@ -3937,7 +3936,7 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                     fontSize = 10.5.sp
                                 ),
-                                color = if (selected) bgPreset.accentColor else GwowGlassTokens.TextSecondary,
+                                color = if (selected) bgPreset.accentColor else PlaspamGlassTokens.TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -3951,7 +3950,7 @@ fun ChatContactInfoModalSheet(
                             Text(
                                 text = "Okenn foto oswa videyo poko pataje nan konvèsasyon sa a.",
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = GwowGlassTokens.TextSecondary,
+                                color = PlaspamGlassTokens.TextSecondary,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         } else {
@@ -3964,8 +3963,8 @@ fun ChatContactInfoModalSheet(
                                         modifier = Modifier
                                             .size(78.dp)
                                             .clip(RoundedCornerShape(14.dp))
-                                            .background(GwowGlassTokens.SubtleIceSurface)
-                                            .border(1.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
+                                            .background(PlaspamGlassTokens.SubtleIceSurface)
+                                            .border(1.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
                                             .clickable {
                                                 onDismiss()
                                                 onOpenMediaViewer(msg.mediaUrl ?: "", msg.mediaType ?: "IMAGE")
@@ -4003,7 +4002,7 @@ fun ChatContactInfoModalSheet(
                             Text(
                                 text = "Okenn dokiman oswa nòt vwa poko pataje nan konvèsasyon sa a.",
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = GwowGlassTokens.TextSecondary,
+                                color = PlaspamGlassTokens.TextSecondary,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         } else {
@@ -4013,8 +4012,8 @@ fun ChatContactInfoModalSheet(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(GwowGlassTokens.SubtleIceSurface)
-                                            .border(0.8.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
+                                            .background(PlaspamGlassTokens.SubtleIceSurface)
+                                            .border(0.8.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
                                             .clickable {
                                                 onDismiss()
                                                 onJumpToMessage(msg.id)
@@ -4038,14 +4037,14 @@ fun ChatContactInfoModalSheet(
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 12.sp
                                                 ),
-                                                color = GwowGlassTokens.TextPrimary,
+                                                color = PlaspamGlassTokens.TextPrimary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = formatContactInfoMessageTime(msg.timestamp),
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                                color = GwowGlassTokens.TextSecondary
+                                                color = PlaspamGlassTokens.TextSecondary
                                             )
                                         }
                                     }
@@ -4058,7 +4057,7 @@ fun ChatContactInfoModalSheet(
                             Text(
                                 text = "Okenn lyen entènèt poko pataje nan konvèsasyon sa a.",
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = GwowGlassTokens.TextSecondary,
+                                color = PlaspamGlassTokens.TextSecondary,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         } else {
@@ -4069,8 +4068,8 @@ fun ChatContactInfoModalSheet(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(GwowGlassTokens.SubtleIceSurface)
-                                            .border(0.8.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
+                                            .background(PlaspamGlassTokens.SubtleIceSurface)
+                                            .border(0.8.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
                                             .clickable {
                                                 onDismiss()
                                                 onJumpToMessage(msg.id)
@@ -4100,7 +4099,7 @@ fun ChatContactInfoModalSheet(
                                             Text(
                                                 text = formatContactInfoMessageTime(msg.timestamp),
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                                color = GwowGlassTokens.TextSecondary
+                                                color = PlaspamGlassTokens.TextSecondary
                                             )
                                         }
                                     }
@@ -4116,7 +4115,7 @@ fun ChatContactInfoModalSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gwowWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
+                        .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -4126,7 +4125,7 @@ fun ChatContactInfoModalSheet(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
 
                     val combinedSpecial = (favoriteMessages + lockedMessages).distinctBy { it.id }.take(5)
@@ -4139,8 +4138,8 @@ fun ChatContactInfoModalSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(GwowGlassTokens.SubtleIceSurface)
-                                .border(0.8.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
+                                .background(PlaspamGlassTokens.SubtleIceSurface)
+                                .border(0.8.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(12.dp))
                                 .clickable {
                                     onDismiss()
                                     onJumpToMessage(msg.id)
@@ -4161,7 +4160,7 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
@@ -4175,7 +4174,7 @@ fun ChatContactInfoModalSheet(
                             Text(
                                 text = formatContactInfoMessageTime(msg.timestamp),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -4186,7 +4185,7 @@ fun ChatContactInfoModalSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .gwowWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
+                    .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -4197,8 +4196,8 @@ fun ChatContactInfoModalSheet(
                         onOpenQrCodeScreen()
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.7f),
-                    border = BorderStroke(0.8.dp, GwowGlassTokens.CoolBorder),
+                    color = PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.7f),
+                    border = BorderStroke(0.8.dp, PlaspamGlassTokens.CoolBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -4221,12 +4220,12 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 12.8.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Text(
                                 text = "Mesaj ak apèl yo chifre. Peze pou verifye Kòd QR sekirite a.",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -4239,8 +4238,8 @@ fun ChatContactInfoModalSheet(
                         onOpenChangeBackground()
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.7f),
-                    border = BorderStroke(0.8.dp, GwowGlassTokens.CoolBorder),
+                    color = PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.7f),
+                    border = BorderStroke(0.8.dp, PlaspamGlassTokens.CoolBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -4253,7 +4252,7 @@ fun ChatContactInfoModalSheet(
                         Icon(
                             imageVector = Icons.Default.Image,
                             contentDescription = null,
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(18.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -4263,7 +4262,7 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.8.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Text(
                                 text = "Tèm aktif: ${bgPreset.label}",
@@ -4281,8 +4280,8 @@ fun ChatContactInfoModalSheet(
                         onShareContactToChatOrExternal(effectiveName, contactPhone, avatarUrl)
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.7f),
-                    border = BorderStroke(0.8.dp, GwowGlassTokens.CoolBorder),
+                    color = PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.7f),
+                    border = BorderStroke(0.8.dp, PlaspamGlassTokens.CoolBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("chat_contact_info_share_contact_btn")
@@ -4297,7 +4296,7 @@ fun ChatContactInfoModalSheet(
                         Icon(
                             imageVector = Icons.Default.Share,
                             contentDescription = null,
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -4306,14 +4305,14 @@ fun ChatContactInfoModalSheet(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.8.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     }
                 }
 
                 HorizontalDivider(
                     thickness = 0.6.dp,
-                    color = GwowGlassTokens.CoolBorder.copy(alpha = 0.7f),
+                    color = PlaspamGlassTokens.CoolBorder.copy(alpha = 0.7f),
                     modifier = Modifier.padding(vertical = 2.dp)
                 )
 
@@ -4367,7 +4366,7 @@ fun ChatContactInfoModalSheet(
                     },
                     shape = RoundedCornerShape(14.dp),
                     color = Color(0xFFFFF1F2),
-                    border = BorderStroke(0.9.dp, GwowGlassTokens.HighlightPink.copy(alpha = 0.4f)),
+                    border = BorderStroke(0.9.dp, PlaspamGlassTokens.HighlightPink.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -4380,7 +4379,7 @@ fun ChatContactInfoModalSheet(
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
                             contentDescription = null,
-                            tint = GwowGlassTokens.HighlightPink,
+                            tint = PlaspamGlassTokens.HighlightPink,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -4389,7 +4388,7 @@ fun ChatContactInfoModalSheet(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.8.sp
                             ),
-                            color = GwowGlassTokens.HighlightPink
+                            color = PlaspamGlassTokens.HighlightPink
                         )
                     }
                 }
@@ -4482,12 +4481,12 @@ private fun ContactProfileStatItem(label: String, count: String) {
         Text(
             text = count,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = GwowGlassTokens.TextPrimary
+            color = PlaspamGlassTokens.TextPrimary
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = GwowGlassTokens.TextSecondary
+            color = PlaspamGlassTokens.TextSecondary
         )
     }
 }
@@ -4513,7 +4512,7 @@ private fun ContactQuickActionButton(
         Box(
             modifier = Modifier
                 .size(42.dp)
-                .gwow3DGlassOrb(elevation = 4.dp, isActive = isActive),
+                .plaspam3DGlassOrb(elevation = 4.dp, isActive = isActive),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -4529,7 +4528,7 @@ private fun ContactQuickActionButton(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp
             ),
-            color = GwowGlassTokens.TextPrimary,
+            color = PlaspamGlassTokens.TextPrimary,
             maxLines = 1
         )
     }
@@ -4560,8 +4559,8 @@ fun ChatDeleteConversationConfirmDialog(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White,
-                        GwowGlassTokens.HighlightPink.copy(alpha = 0.55f),
-                        GwowGlassTokens.CoolBorder
+                        PlaspamGlassTokens.HighlightPink.copy(alpha = 0.55f),
+                        PlaspamGlassTokens.CoolBorder
                     )
                 )
             ),
@@ -4577,7 +4576,7 @@ fun ChatDeleteConversationConfirmDialog(
                             colors = listOf(
                                 Color.White,
                                 Color(0xFFFFF1F2).copy(alpha = 0.85f),
-                                GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.90f)
+                                PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f)
                             )
                         )
                     )
@@ -4591,7 +4590,7 @@ fun ChatDeleteConversationConfirmDialog(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .gwow3DGlassOrb(
+                            .plaspam3DGlassOrb(
                                 elevation = 4.dp,
                                 isActive = true,
                                 tint = Color(0xFFFEE2E2)
@@ -4612,7 +4611,7 @@ fun ChatDeleteConversationConfirmDialog(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 16.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                         Text(
                             text = "Diskisyon ak $partnerName ($totalVisibleMessages mesaj)",
@@ -4620,7 +4619,7 @@ fun ChatDeleteConversationConfirmDialog(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp
                             ),
-                            color = GwowGlassTokens.TextSecondary
+                            color = PlaspamGlassTokens.TextSecondary
                         )
                     }
                 }
@@ -4631,7 +4630,7 @@ fun ChatDeleteConversationConfirmDialog(
                         fontSize = 13.sp,
                         lineHeight = 18.5.sp
                     ),
-                    color = GwowGlassTokens.TextSecondary
+                    color = PlaspamGlassTokens.TextSecondary
                 )
 
                 Row(
@@ -4639,7 +4638,7 @@ fun ChatDeleteConversationConfirmDialog(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color.White.copy(alpha = 0.85f))
-                        .border(0.8.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
+                        .border(0.8.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
                         .clickable { resetBackgroundToo = !resetBackgroundToo }
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                         .testTag("chat_delete_conv_reset_bg_toggle"),
@@ -4652,7 +4651,7 @@ fun ChatDeleteConversationConfirmDialog(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary,
+                        color = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     Box(
@@ -4683,8 +4682,8 @@ fun ChatDeleteConversationConfirmDialog(
                             .weight(1f)
                             .height(42.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(GwowGlassTokens.SubtleIceSurface)
-                            .border(1.dp, GwowGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
+                            .background(PlaspamGlassTokens.SubtleIceSurface)
+                            .border(1.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
                             .clickable { onDismiss() }
                             .testTag("chat_cancel_delete_conv_btn"),
                         contentAlignment = Alignment.Center
@@ -4695,7 +4694,7 @@ fun ChatDeleteConversationConfirmDialog(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     }
 
@@ -4703,13 +4702,13 @@ fun ChatDeleteConversationConfirmDialog(
                         modifier = Modifier
                             .weight(1f)
                             .height(42.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 14.dp,
                                 elevation = 4.dp,
                                 gradient = Brush.linearGradient(
                                     colors = listOf(
                                         Color(0xFFEF4444),
-                                        GwowGlassTokens.HighlightPink
+                                        PlaspamGlassTokens.HighlightPink
                                     )
                                 )
                             )

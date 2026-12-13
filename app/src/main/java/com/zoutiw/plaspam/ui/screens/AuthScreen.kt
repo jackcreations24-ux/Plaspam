@@ -144,16 +144,16 @@ import com.zoutiw.plaspam.data.model.AccountStatus
 import com.zoutiw.plaspam.data.model.CountryDialCode
 import com.zoutiw.plaspam.data.model.PhoneNumberValidator
 import com.zoutiw.plaspam.data.model.SUPPORTED_COUNTRIES
-import com.zoutiw.plaspam.ui.theme.GwowAmber
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
-import com.zoutiw.plaspam.ui.theme.GwowRose
-import com.zoutiw.plaspam.ui.theme.GwowSecondaryAccent
-import com.zoutiw.plaspam.ui.theme.GwowSubtleSurface
-import com.zoutiw.plaspam.ui.theme.GwowWhiteBackground
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.PlaspamAmber
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
+import com.zoutiw.plaspam.ui.theme.PlaspamSecondaryAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamSubtleSurface
+import com.zoutiw.plaspam.ui.theme.PlaspamWhiteBackground
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 
 internal data class WelcomeLanguageOption(
     val code: String,
@@ -544,13 +544,13 @@ fun AuthScreen(
                     Icon(
                         imageVector = Icons.Default.ErrorOutline,
                         contentDescription = "Erè",
-                        tint = GwowRose,
+                        tint = PlaspamRose,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = state.errorMessage.orEmpty(),
-                        color = GwowRose,
+                        color = PlaspamRose,
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.testTag("auth_error_text")
                     )
@@ -1030,8 +1030,8 @@ private fun WelcomeAnimatedIllustration(modifier: Modifier = Modifier) {
     )
 
     val primaryColor = MaterialTheme.colorScheme.primary
-    val secondaryColor = GwowEmerald
-    val accentColor = GwowAmber
+    val secondaryColor = PlaspamEmerald
+    val accentColor = PlaspamAmber
 
     Box(
         modifier = modifier,
@@ -1676,7 +1676,7 @@ private fun CountryPickerBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = GwowGlassTokens.PrimaryBackground,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         tonalElevation = 0.dp,
         dragHandle = {
             Box(
@@ -1701,7 +1701,7 @@ private fun CountryPickerBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.86f)
-                .background(GwowGlassTokens.PrimaryBackground)
+                .background(PlaspamGlassTokens.PrimaryBackground)
                 .navigationBarsPadding()
                 .testTag("country_picker_dialog")
         ) {
@@ -1719,20 +1719,20 @@ private fun CountryPickerBottomSheet(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary
+                    color = PlaspamGlassTokens.TextPrimary
                 )
 
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .gwow3DGlassOrb(elevation = 4.dp)
+                        .plaspam3DGlassOrb(elevation = 4.dp)
                         .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fèmen",
-                        tint = GwowGlassTokens.TextSecondary,
+                        tint = PlaspamGlassTokens.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -1743,7 +1743,7 @@ private fun CountryPickerBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp, vertical = 6.dp)
-                    .gwow3DFrostedWhitePill(cornerRadius = 18.dp, elevation = 3.dp)
+                    .plaspam3DFrostedWhitePill(cornerRadius = 18.dp, elevation = 3.dp)
             ) {
                 TextField(
                     value = searchQuery,
@@ -1751,14 +1751,14 @@ private fun CountryPickerBottomSheet(
                     placeholder = {
                         Text(
                             text = "Chèche yon peyi",
-                            color = GwowGlassTokens.TextSecondary.copy(alpha = 0.75f)
+                            color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.75f)
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = null,
-                            tint = GwowIndigoPrimary
+                            tint = PlaspamIndigoPrimary
                         )
                     },
                     trailingIcon = {
@@ -1767,7 +1767,7 @@ private fun CountryPickerBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Efase",
-                                    tint = GwowGlassTokens.TextSecondary
+                                    tint = PlaspamGlassTokens.TextSecondary
                                 )
                             }
                         }
@@ -1821,9 +1821,9 @@ private fun CountryPickerBottomSheet(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 ),
                                 color = if (isSelected) {
-                                    GwowIndigoPrimary
+                                    PlaspamIndigoPrimary
                                 } else {
-                                    GwowGlassTokens.TextPrimary
+                                    PlaspamGlassTokens.TextPrimary
                                 },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1840,16 +1840,16 @@ private fun CountryPickerBottomSheet(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                 ),
                                 color = if (isSelected) {
-                                    GwowIndigoPrimary
+                                    PlaspamIndigoPrimary
                                 } else {
-                                    GwowGlassTokens.TextSecondary
+                                    PlaspamGlassTokens.TextSecondary
                                 }
                             )
                             if (isSelected) {
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = GwowIndigoPrimary,
+                                    tint = PlaspamIndigoPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -1892,7 +1892,7 @@ internal fun LanguagePickerBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = GwowGlassTokens.PrimaryBackground,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         tonalElevation = 0.dp,
         dragHandle = {
             Box(
@@ -1917,7 +1917,7 @@ internal fun LanguagePickerBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.84f)
-                .background(GwowGlassTokens.PrimaryBackground)
+                .background(PlaspamGlassTokens.PrimaryBackground)
                 .navigationBarsPadding()
                 .testTag("language_picker_sheet")
         ) {
@@ -1934,20 +1934,20 @@ internal fun LanguagePickerBottomSheet(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 20.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary
+                    color = PlaspamGlassTokens.TextPrimary
                 )
 
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .gwow3DGlassOrb(elevation = 4.dp)
+                        .plaspam3DGlassOrb(elevation = 4.dp)
                         .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fèmen",
-                        tint = GwowGlassTokens.TextSecondary,
+                        tint = PlaspamGlassTokens.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -1957,7 +1957,7 @@ internal fun LanguagePickerBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp, vertical = 6.dp)
-                    .gwow3DFrostedWhitePill(cornerRadius = 18.dp, elevation = 3.dp)
+                    .plaspam3DFrostedWhitePill(cornerRadius = 18.dp, elevation = 3.dp)
             ) {
                 TextField(
                     value = searchQuery,
@@ -1965,14 +1965,14 @@ internal fun LanguagePickerBottomSheet(
                     placeholder = {
                         Text(
                             text = "Chèche yon lang",
-                            color = GwowGlassTokens.TextSecondary.copy(alpha = 0.75f)
+                            color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.75f)
                         )
                     },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = null,
-                            tint = GwowIndigoPrimary
+                            tint = PlaspamIndigoPrimary
                         )
                     },
                     trailingIcon = {
@@ -1981,7 +1981,7 @@ internal fun LanguagePickerBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Efase",
-                                    tint = GwowGlassTokens.TextSecondary
+                                    tint = PlaspamGlassTokens.TextSecondary
                                 )
                             }
                         }
@@ -2024,15 +2024,15 @@ internal fun LanguagePickerBottomSheet(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 ),
                                 color = if (isSelected) {
-                                    GwowIndigoPrimary
+                                    PlaspamIndigoPrimary
                                 } else {
-                                    GwowGlassTokens.TextPrimary
+                                    PlaspamGlassTokens.TextPrimary
                                 }
                             )
                             Text(
                                 text = lang.subtitle,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
 
@@ -2040,7 +2040,7 @@ internal fun LanguagePickerBottomSheet(
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = GwowIndigoPrimary,
+                                tint = PlaspamIndigoPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -2130,7 +2130,7 @@ private fun OtpVerificationStepView(
                         val char = state.otpInput.getOrNull(index)?.toString().orEmpty()
                         val isFocused = state.otpInput.length == index
                         val lineColor = when {
-                            state.isOtpLockedOut -> GwowRose
+                            state.isOtpLockedOut -> PlaspamRose
                             isFocused -> MaterialTheme.colorScheme.primary
                             char.isNotEmpty() -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
                             else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
@@ -2165,7 +2165,7 @@ private fun OtpVerificationStepView(
             Text(
                 text = "Tantativ: ${state.otpAttemptCount}/5",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (state.isOtpLockedOut) GwowRose else GwowAmber
+                color = if (state.isOtpLockedOut) PlaspamRose else PlaspamAmber
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -2243,9 +2243,9 @@ private fun UsernameSetupStepView(
     onLogout: () -> Unit
 ) {
     val statusColor = when (state.usernameAvailability) {
-        UsernameAvailabilityState.AVAILABLE -> GwowEmerald
-        UsernameAvailabilityState.TAKEN, UsernameAvailabilityState.INVALID -> GwowRose
-        UsernameAvailabilityState.CHECKING -> GwowAmber
+        UsernameAvailabilityState.AVAILABLE -> PlaspamEmerald
+        UsernameAvailabilityState.TAKEN, UsernameAvailabilityState.INVALID -> PlaspamRose
+        UsernameAvailabilityState.CHECKING -> PlaspamAmber
         UsernameAvailabilityState.IDLE -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
@@ -2313,12 +2313,12 @@ private fun UsernameSetupStepView(
                     UsernameAvailabilityState.AVAILABLE -> Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = "Disponib",
-                        tint = GwowEmerald
+                        tint = PlaspamEmerald
                     )
                     UsernameAvailabilityState.TAKEN, UsernameAvailabilityState.INVALID -> Icon(
                         imageVector = Icons.Default.ErrorOutline,
                         contentDescription = "Pa valab",
-                        tint = GwowRose
+                        tint = PlaspamRose
                     )
                     UsernameAvailabilityState.IDLE -> {}
                 }
@@ -2444,14 +2444,14 @@ private fun ProfileSetupStepView(
             Box(
                 modifier = Modifier
                     .size(96.dp)
-                    .gwow3DGlassOrb(elevation = 6.dp, isActive = true)
+                    .plaspam3DGlassOrb(elevation = 6.dp, isActive = true)
                     .border(
                         width = 3.dp,
                         brush = Brush.linearGradient(
                             colors = listOf(
                                 Color.White,
-                                GwowGlassTokens.PrimaryIndigo,
-                                GwowGlassTokens.SecondaryViolet
+                                PlaspamGlassTokens.PrimaryIndigo,
+                                PlaspamGlassTokens.SecondaryViolet
                             )
                         ),
                         shape = CircleShape
@@ -2502,7 +2502,7 @@ private fun ProfileSetupStepView(
             ) {
                 Box(
                     modifier = Modifier
-                        .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                        .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                         .clickable { showPhotoSetupSheet = true }
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                         .testTag("open_photo_setup_options_btn"),
@@ -2515,14 +2515,14 @@ private fun ProfileSetupStepView(
                         Icon(
                             imageVector = Icons.Default.CameraAlt,
                             contentDescription = null,
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = "Konfigire Foto Pwofil",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = GwowGlassTokens.PrimaryIndigo
+                                color = PlaspamGlassTokens.PrimaryIndigo
                             )
                         )
                     }
@@ -2530,7 +2530,7 @@ private fun ProfileSetupStepView(
 
                 Box(
                     modifier = Modifier
-                        .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                        .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                         .clickable {
                             photoPickerLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -2544,7 +2544,7 @@ private fun ProfileSetupStepView(
                         text = "Galri",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.SemiBold,
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     )
                 }
@@ -2861,7 +2861,7 @@ private fun ContactDiscoveryStepView(
                                     Icon(
                                         imageVector = Icons.Default.VerifiedUser,
                                         contentDescription = "Verifye",
-                                        tint = GwowEmerald,
+                                        tint = PlaspamEmerald,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -2936,7 +2936,7 @@ private fun ContactDiscoveryStepView(
             Text(
                 text = permissionDeniedMessage.orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
-                color = GwowAmber,
+                color = PlaspamAmber,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
@@ -3025,13 +3025,13 @@ private fun AccountRestrictedStepView(
             modifier = Modifier
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(GwowRose.copy(alpha = 0.14f)),
+                .background(PlaspamRose.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Block,
                 contentDescription = null,
-                tint = GwowRose,
+                tint = PlaspamRose,
                 modifier = Modifier.size(34.dp)
             )
         }
@@ -3041,7 +3041,7 @@ private fun AccountRestrictedStepView(
         Text(
             text = statusTitle,
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-            color = GwowRose,
+            color = PlaspamRose,
             textAlign = TextAlign.Center
         )
 
@@ -3058,7 +3058,7 @@ private fun AccountRestrictedStepView(
 
         Button(
             onClick = onLogout,
-            colors = ButtonDefaults.buttonColors(containerColor = GwowRose),
+            colors = ButtonDefaults.buttonColors(containerColor = PlaspamRose),
             shape = RoundedCornerShape(26.dp),
             modifier = Modifier
                 .fillMaxWidth()

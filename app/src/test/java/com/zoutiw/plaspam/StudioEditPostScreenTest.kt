@@ -14,7 +14,7 @@ import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.ui.screens.StudioEditPostScreen
-import com.zoutiw.plaspam.ui.theme.GwowTheme
+import com.zoutiw.plaspam.ui.theme.PlaspamTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,9 +31,9 @@ class StudioEditPostScreenTest {
 
     private val testUser = User(
         id = "usr_kreyate_101",
-        username = "alexandre.dev",
-        name = "Alexandre Dupont",
-        avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300",
+        username = "kreyate.plaspam",
+        name = "Kreyatè Plaspam",
+        avatarUrl = "https://cdn.plaspam.app/avatars/kreyate_test.jpg",
         bio = "Devlopè Full Stack & Kreyatè Kontni"
     )
 
@@ -43,14 +43,14 @@ class StudioEditPostScreenTest {
         type = PostType.IMAGE,
         title = "Kijan pou kòmanse ak Jetpack Compose",
         content = "Gid konplè sou bèl UI 3D ak Compose nan Android.",
-        thumbnailUrl = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800",
+        thumbnailUrl = "https://cdn.plaspam.app/media/compose_guide_cover.jpg",
         tags = listOf("Compose", "Android", "UI")
     )
 
     @Test
     fun studioEditPostScreen_displaysLiveFeedPreviewAndSections() {
         composeTestRule.setContent {
-            GwowTheme {
+            PlaspamTheme {
                 StudioEditPostScreen(
                     post = initialPost,
                     currentUser = testUser,
@@ -85,7 +85,7 @@ class StudioEditPostScreenTest {
         var saveInvoked = false
 
         composeTestRule.setContent {
-            GwowTheme {
+            PlaspamTheme {
                 StudioEditPostScreen(
                     post = initialPost,
                     currentUser = testUser,

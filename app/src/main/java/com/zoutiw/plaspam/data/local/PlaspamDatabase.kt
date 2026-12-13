@@ -172,6 +172,30 @@ interface PlaspamDao {
 
     @Query("UPDATE notifications SET isRead = 1 WHERE id = :id")
     suspend fun markNotificationRead(id: String)
+
+    @Query(
+        "DELETE FROM posts WHERE authorId IN ('usr_sarah_102', 'usr_marcus_205', 'gwow_user') " +
+            "OR authorId LIKE 'mock_%' " +
+            "OR mediaUrl LIKE '%unsplash.com%' " +
+            "OR mediaUrl LIKE '%commondatastorage.googleapis.com%' " +
+            "OR thumbnailUrl LIKE '%unsplash.com%'"
+    )
+    suspend fun deleteLegacyDemoPosts()
+
+    @Query(
+        "DELETE FROM messages WHERE senderId IN ('usr_sarah_102', 'usr_marcus_205', 'gwow_user') " +
+            "OR senderId LIKE 'mock_%' " +
+            "OR conversationId = 'conv_gwow_secure' " +
+            "OR mediaUrl LIKE '%unsplash.com%' " +
+            "OR mediaUrl LIKE '%commondatastorage.googleapis.com%'"
+    )
+    suspend fun deleteLegacyDemoMessages()
+
+    @Query(
+        "DELETE FROM notifications WHERE targetId IN ('usr_sarah_102', 'usr_marcus_205', 'gwow_user', 'conv_gwow_secure') " +
+            "OR targetId LIKE 'mock_%'"
+    )
+    suspend fun deleteLegacyDemoNotifications()
 }
 
 @Database(

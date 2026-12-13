@@ -5,8 +5,6 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.LaunchedEffect
-
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -43,7 +41,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,9 +75,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
 
-enum class YouTubeSearchFilter(val label: String) {
+enum class PlaspamSearchFilter(val label: String) {
     ALL("Tout"),
     VIDEOS("Videyo"),
     KNOWLEDGE("Konesans"),
@@ -88,7 +86,7 @@ enum class YouTubeSearchFilter(val label: String) {
 }
 
 /**
- * YouTube-Level Interactive Voice Search Dialog
+ * Plaspam Interactive Voice Search Dialog
  */
 @Composable
 fun VoiceSearchDialog(
@@ -247,10 +245,10 @@ fun VoiceSearchDialog(
 }
 
 /**
- * YouTube-Level Search Experience Body (Chips, History, Trending, Live Video Cards, Channels)
+ * Plaspam Official Search Experience Body (Chips, History, Trending, Live Video Cards, Channels)
  */
 @Composable
-fun YouTubeSearchContent(
+fun PlaspamSearchContent(
     posts: List<Post>,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
@@ -260,7 +258,7 @@ fun YouTubeSearchContent(
     onOpenVoiceSearch: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedFilter by remember { mutableStateOf(YouTubeSearchFilter.ALL) }
+    var selectedFilter by remember { mutableStateOf(PlaspamSearchFilter.ALL) }
     val recentSearches = remember {
         mutableStateListOf(
             "Finans ak envestisman",
@@ -299,18 +297,18 @@ fun YouTubeSearchContent(
                         }
 
                 val matchesCategory = when (selectedFilter) {
-                    YouTubeSearchFilter.ALL -> true
-                    YouTubeSearchFilter.VIDEOS -> p.type == PostType.VIDEO
-                    YouTubeSearchFilter.KNOWLEDGE -> p.type == PostType.KNOWLEDGE
-                    YouTubeSearchFilter.CREATORS -> true // We extract authors
-                    YouTubeSearchFilter.TEXT -> p.type == PostType.TEXT
+                    PlaspamSearchFilter.ALL -> true
+                    PlaspamSearchFilter.VIDEOS -> p.type == PostType.VIDEO
+                    PlaspamSearchFilter.KNOWLEDGE -> p.type == PostType.KNOWLEDGE
+                    PlaspamSearchFilter.CREATORS -> true // We extract authors
+                    PlaspamSearchFilter.TEXT -> p.type == PostType.TEXT
                 }
                 matchesQuery && matchesCategory
             }
         }
     }
 
-    // Matched Creators (Channels) for YouTube feel
+    // Matched Creators (Channels) for Plaspam Search
     val matchedCreators = remember(posts, trimmedQuery) {
         if (trimmedQuery.isEmpty()) emptyList()
         else posts.map { it.author }
@@ -327,7 +325,7 @@ fun YouTubeSearchContent(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // YouTube Filter Chips Row
+        // Plaspam Filter Chips Row
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -335,7 +333,7 @@ fun YouTubeSearchContent(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            YouTubeSearchFilter.values().forEach { filter ->
+            PlaspamSearchFilter.values().forEach { filter ->
                 val isSelected = selectedFilter == filter
                 FilterChip(
                     selected = isSelected,
@@ -366,7 +364,7 @@ fun YouTubeSearchContent(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag("youtube_search_idle_list"),
+                    .testTag("plaspam_search_idle_list"),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -480,11 +478,11 @@ fun YouTubeSearchContent(
                 }
             }
         } else {
-            // Results State: YouTube Cards, Channels, Knowledge
+            // Results State: Plaspam Cards, Channels, Knowledge
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag("youtube_search_results_list"),
+                    .testTag("plaspam_search_results_list"),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 110.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -498,10 +496,10 @@ fun YouTubeSearchContent(
                     )
                 }
 
-                // YouTube Creator / Channel Cards (if matching authors)
-                if (matchedCreators.isNotEmpty() && (selectedFilter == YouTubeSearchFilter.ALL || selectedFilter == YouTubeSearchFilter.CREATORS)) {
+                // Plaspam Creator / Channel Cards (if matching authors)
+                if (matchedCreators.isNotEmpty() && (selectedFilter == PlaspamSearchFilter.ALL || selectedFilter == PlaspamSearchFilter.CREATORS)) {
                     items(matchedCreators, key = { "creator_${it.id}" }) { creator ->
-                        YouTubeChannelResultCard(
+                        PlaspamChannelResultCard(
                             creator = creator,
                             onClick = { onSelectAuthor(creator.id) }
                         )
@@ -513,19 +511,19 @@ fun YouTubeSearchContent(
                     items(filteredPosts, key = { it.id }) { post ->
                         when (post.type) {
                             PostType.VIDEO -> {
-                                YouTubeVideoResultCard(
+                                PlaspamVideoResultCard(
                                     post = post,
                                     onClick = { onSelectPost(post) }
                                 )
                             }
                             PostType.KNOWLEDGE -> {
-                                YouTubeKnowledgeResultCard(
+                                PlaspamKnowledgeResultCard(
                                     post = post,
                                     onClick = { onSelectKnowledge(post) }
                                 )
                             }
                             else -> {
-                                YouTubeGeneralResultCard(
+                                PlaspamGeneralResultCard(
                                     post = post,
                                     onClick = { onSelectPost(post) }
                                 )
@@ -571,10 +569,10 @@ fun YouTubeSearchContent(
 }
 
 /**
- * Authentic YouTube-Style Video Result Card (16:9 Thumbnail, Duration Pill, Creator Details)
+ * Official Plaspam Video Result Card (16:9 Thumbnail, Duration Pill, Creator Details)
  */
 @Composable
-fun YouTubeVideoResultCard(
+fun PlaspamVideoResultCard(
     post: Post,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -588,7 +586,7 @@ fun YouTubeVideoResultCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
-            .testTag("youtube_video_card_${post.id}")
+            .testTag("plaspam_video_card_${post.id}")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // 16:9 Video Thumbnail Preview
@@ -622,7 +620,7 @@ fun YouTubeVideoResultCard(
                     )
                 }
 
-                // YouTube Duration Badge (Bottom Right)
+                // Plaspam Duration Badge (Bottom Right)
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -632,7 +630,7 @@ fun YouTubeVideoResultCard(
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = formatYouTubeDuration(post.durationMs),
+                        text = formatPlaspamDuration(post.durationMs),
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -640,7 +638,7 @@ fun YouTubeVideoResultCard(
                 }
             }
 
-            // YouTube Metadata Section
+            // Plaspam Video Metadata Section
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -707,10 +705,10 @@ fun YouTubeVideoResultCard(
 }
 
 /**
- * YouTube-Style Channel / Creator Result Card
+ * Plaspam Channel / Creator Result Card
  */
 @Composable
-fun YouTubeChannelResultCard(
+fun PlaspamChannelResultCard(
     creator: com.zoutiw.plaspam.data.model.User,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -786,10 +784,10 @@ fun YouTubeChannelResultCard(
 }
 
 /**
- * YouTube-Style Knowledge / Masterclass Result Card
+ * Plaspam Knowledge / Masterclass Result Card
  */
 @Composable
-fun YouTubeKnowledgeResultCard(
+fun PlaspamKnowledgeResultCard(
     post: Post,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -831,12 +829,12 @@ fun YouTubeKnowledgeResultCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .background(GwowEmerald.copy(alpha = 0.15f))
+                            .background(PlaspamEmerald.copy(alpha = 0.15f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = if (post.priceUsd > 0) "$${post.priceUsd}" else "Gratis",
-                            color = GwowEmerald,
+                            color = PlaspamEmerald,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -875,7 +873,7 @@ fun YouTubeKnowledgeResultCard(
  * General Post / Article Result Card
  */
 @Composable
-fun YouTubeGeneralResultCard(
+fun PlaspamGeneralResultCard(
     post: Post,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -927,7 +925,7 @@ fun YouTubeGeneralResultCard(
 }
 
 // Private Helpers
-private fun formatYouTubeDuration(durationMs: Long): String {
+private fun formatPlaspamDuration(durationMs: Long): String {
     if (durationMs <= 0) return "03:45"
     val totalSeconds = durationMs / 1000
     val minutes = totalSeconds / 60

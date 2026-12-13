@@ -32,7 +32,16 @@ class EmojiRepository(
     val recentEmojiIds: StateFlow<List<String>> = _recentEmojiIds.asStateFlow()
 
     private val prefs: SharedPreferences?
-        get() = appContext?.getSharedPreferences("gwow_emoji_prefs", Context.MODE_PRIVATE)
+        get() {
+            val ctx = appContext ?: return null
+            val target = ctx.getSharedPreferences("plaspam_emoji_prefs", Context.MODE_PRIVATE)
+            com.zoutiw.plaspam.data.local.PlaspamLegacyPrefsMigrator.migrateIfNeeded(
+                context = ctx,
+                legacyPrefsName = "gwow_emoji_prefs",
+                targetPrefs = target
+            )
+            return target
+        }
 
     init {
         if (appContext != null) {

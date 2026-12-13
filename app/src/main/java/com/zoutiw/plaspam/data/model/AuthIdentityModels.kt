@@ -614,7 +614,7 @@ object UsernameValidator {
                 "Sèlman lèt (a-z), chif (0-9), ak tirè anba (_) ki otorize."
             )
             !isSuperAdmin && isProtectedBrandOrDeceptive(normalized) -> UsernameValidationResult.Invalid(
-                "Non itilizatè '@$normalized' rezève (Plaspam / GrowApp / pre-fix oswa sur-fix ofisyèl). Sèl Super Admin ki gen dwa kreye yon non itilizatè konsa."
+                "Non itilizatè '@$normalized' rezève (Plaspam / pre-fix oswa sur-fix ofisyèl). Sèl Super Admin ki gen dwa kreye yon non itilizatè konsa."
             )
             else -> UsernameValidationResult.Valid(username = cleaned, normalizedUsername = normalized)
         }

@@ -45,7 +45,7 @@ fun DigitalWatermarkOverlay(
                 .rotate(-25f)
         ) {
             Text(
-                text = "GWOW VERIFIED KNOWLEDGE",
+                text = "PLASPAM VERIFIED KNOWLEDGE",
                 color = Color.White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

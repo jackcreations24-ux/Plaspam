@@ -58,7 +58,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.R
 import com.zoutiw.plaspam.data.model.Post
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
 import kotlin.math.roundToInt
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -144,7 +144,7 @@ fun MiniPlayerFloating(
                                     factory = { ctx ->
                                         val playerView = try {
                                             LayoutInflater.from(ctx)
-                                                .inflate(R.layout.gwow_texture_player_view, null) as PlayerView
+                                                .inflate(R.layout.plaspam_texture_player_view, null) as PlayerView
                                         } catch (_: Exception) {
                                             PlayerView(ctx)
                                         }
@@ -230,7 +230,7 @@ fun MiniPlayerFloating(
                             modifier = Modifier
                                 .size(44.dp)
                                 .background(
-                                    GwowIndigoPrimary.copy(alpha = 0.12f),
+                                    PlaspamIndigoPrimary.copy(alpha = 0.12f),
                                     CircleShape
                                 )
                                 .testTag("miniplayer_play_pause")
@@ -238,7 +238,7 @@ fun MiniPlayerFloating(
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = if (isPlaying) "Pòz" else "Jwe",
-                                tint = GwowIndigoPrimary,
+                                tint = PlaspamIndigoPrimary,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -268,7 +268,7 @@ fun MiniPlayerFloating(
                             .fillMaxWidth()
                             .height(2.5.dp)
                             .align(Alignment.BottomCenter),
-                        color = GwowIndigoPrimary,
+                        color = PlaspamIndigoPrimary,
                         trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                     )
                 }

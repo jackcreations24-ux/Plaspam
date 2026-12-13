@@ -51,11 +51,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoutiw.plaspam.data.model.NotificationItem
 import com.zoutiw.plaspam.data.model.NotificationType
-import com.zoutiw.plaspam.ui.theme.GwowAmber
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
-import com.zoutiw.plaspam.ui.theme.GwowRose
+import com.zoutiw.plaspam.ui.theme.PlaspamAmber
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
 
 enum class NotifFilter(val label: String) {
     ALL("Tout"),
@@ -182,11 +182,11 @@ fun NotificationsScreen(
                         ) {
                             // Type Icon Badge
                             val (icon, tint) = when (item.type) {
-                                NotificationType.LIKE -> Icons.Default.Favorite to GwowRose
+                                NotificationType.LIKE -> Icons.Default.Favorite to PlaspamRose
                                 NotificationType.COMMENT -> Icons.Default.ChatBubble to MaterialTheme.colorScheme.primary
-                                NotificationType.PURCHASE -> Icons.Default.ShoppingCart to GwowEmerald
-                                NotificationType.FOLLOW -> Icons.Default.PersonAdd to GwowCyanAccent
-                                NotificationType.MESSAGE -> Icons.Default.Mail to GwowIndigoPrimary
+                                NotificationType.PURCHASE -> Icons.Default.ShoppingCart to PlaspamEmerald
+                                NotificationType.FOLLOW -> Icons.Default.PersonAdd to PlaspamCyanAccent
+                                NotificationType.MESSAGE -> Icons.Default.Mail to PlaspamIndigoPrimary
                             }
 
                             Box(

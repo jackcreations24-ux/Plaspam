@@ -42,7 +42,16 @@ class VirtualGiftRepository(
     val transactions: StateFlow<List<VirtualGiftTransaction>> = _transactions.asStateFlow()
 
     private val prefs: SharedPreferences?
-        get() = appContext?.getSharedPreferences("gwow_virtual_gifts_prefs", Context.MODE_PRIVATE)
+        get() {
+            val ctx = appContext ?: return null
+            val target = ctx.getSharedPreferences("plaspam_virtual_gifts_prefs", Context.MODE_PRIVATE)
+            com.zoutiw.plaspam.data.local.PlaspamLegacyPrefsMigrator.migrateIfNeeded(
+                context = ctx,
+                legacyPrefsName = "gwow_virtual_gifts_prefs",
+                targetPrefs = target
+            )
+            return target
+        }
 
     init {
         if (appContext == null) {
@@ -116,7 +125,6 @@ class VirtualGiftRepository(
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
                     val id = obj.getString("id")
-                    if (id.lowercase().contains("gwow")) continue
                     val slug = obj.optString("slug", id.removePrefix("gift_"))
                     val name = obj.getString("name")
                     val subtitle = obj.optString("subtitle", name)
@@ -154,7 +162,7 @@ class VirtualGiftRepository(
                         )
                     )
                 }
-                _gifts.value = parsed.filter { !it.id.lowercase().contains("gwow") && !it.name.lowercase().contains("gwow") }
+                _gifts.value = parsed
                 isManifestLoaded.set(true)
             }
         } catch (_: Exception) {
@@ -314,7 +322,7 @@ class VirtualGiftRepository(
         )
 
         fun createMaster28GiftCatalog(): List<VirtualGiftItem> {
-            val rawList = listOf(
+            return listOf(
                 VirtualGiftItem(
                     id = "gift_ruby_money_bag",
                     slug = "ruby_money_bag",
@@ -1127,10 +1135,7 @@ class VirtualGiftRepository(
                     isFullScreenShowcase = true,
                     keywords = listOf("neural", "mind", "ai", "brain", "konesans", "jeni", "vip")
                 )
-            ).filter { item ->
-                !item.id.lowercase().contains("gwow") && !item.name.lowercase().contains("gwow")
-            }
-            return rawList
+            )
         }
     }
 }

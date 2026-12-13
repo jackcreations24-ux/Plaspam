@@ -94,14 +94,14 @@ import com.zoutiw.plaspam.data.model.ActivityStatusAudience
 import com.zoutiw.plaspam.data.model.PhoneNumberValidator
 import com.zoutiw.plaspam.data.model.ProfileVisibilityAudience
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.LocalAppLanguage
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -151,12 +151,12 @@ fun PrivacySettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("privacy_settings_screen"),
-        containerColor = GwowGlassTokens.PrimaryBackground,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(GwowGlassTokens.PrimaryBackground)
+                    .background(PlaspamGlassTokens.PrimaryBackground)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -170,7 +170,7 @@ fun PrivacySettingsScreen(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(42.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp)
+                            .plaspam3DGlassOrb(elevation = 4.dp)
                             .clickable { onBack() }
                             .testTag("privacy_settings_back_btn"),
                         contentAlignment = Alignment.Center
@@ -178,7 +178,7 @@ fun PrivacySettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = AppStrings.get("settings_back", appLanguage),
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -189,20 +189,20 @@ fun PrivacySettingsScreen(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 18.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .gwow3DGlassOrb(elevation = 3.dp, isActive = true),
+                        .plaspam3DGlassOrb(elevation = 3.dp, isActive = true),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Shield,
                         contentDescription = null,
-                        tint = GwowGlassTokens.PrimaryIndigo,
+                        tint = PlaspamGlassTokens.PrimaryIndigo,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -212,7 +212,7 @@ fun PrivacySettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GwowGlassTokens.PrimaryBackground)
+                .background(PlaspamGlassTokens.PrimaryBackground)
                 .padding(innerPadding)
                 .navigationBarsPadding()
                 .testTag("privacy_settings_list"),
@@ -226,10 +226,10 @@ fun PrivacySettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gwowWhiteGlassCard(
+                        .plaspamWhiteGlassCard(
                             cornerRadius = 22.dp,
                             elevation = 6.dp,
-                            surfaceColor = GwowGlassTokens.SubtleIceSurface
+                            surfaceColor = PlaspamGlassTokens.SubtleIceSurface
                         )
                         .padding(16.dp)
                         .testTag("privacy_summary_card")
@@ -247,10 +247,10 @@ fun PrivacySettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .gwow3DGlossyPill(
+                                        .plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 4.dp,
-                                            gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                            gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -268,19 +268,19 @@ fun PrivacySettingsScreen(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 14.sp
                                         ),
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     )
                                     Text(
                                         text = " jan lòt itilizatè wè pwofil ou kounye a",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }
 
                             Box(
                                 modifier = Modifier
-                                    .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                                    .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                                     .testTag("privacy_account_mode_badge")
                             ) {
@@ -290,7 +290,7 @@ fun PrivacySettingsScreen(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 11.sp
                                     ),
-                                    color = if (isPrivateProfile) GwowGlassTokens.SecondaryViolet else GwowEmerald
+                                    color = if (isPrivateProfile) PlaspamGlassTokens.SecondaryViolet else PlaspamEmerald
                                 )
                             }
                         }
@@ -351,7 +351,7 @@ fun PrivacySettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gwowWhiteGlassCard(cornerRadius = 20.dp, elevation = 5.dp)
+                        .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 5.dp)
                         .padding(16.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -386,7 +386,7 @@ fun PrivacySettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(GwowGlassTokens.SubtleIceSurface)
+                                .background(PlaspamGlassTokens.SubtleIceSurface)
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -396,7 +396,7 @@ fun PrivacySettingsScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -436,7 +436,7 @@ fun PrivacySettingsScreen(
                             }
                         }
 
-                        HorizontalDivider(color = GwowGlassTokens.CoolBorder)
+                        HorizontalDivider(color = PlaspamGlassTokens.CoolBorder)
 
                         // --- B. PHONE NUMBER VISIBILITY ---
                         PrivacyToggleRow(
@@ -469,7 +469,7 @@ fun PrivacySettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(GwowGlassTokens.SubtleIceSurface)
+                                .background(PlaspamGlassTokens.SubtleIceSurface)
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -479,7 +479,7 @@ fun PrivacySettingsScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -552,7 +552,7 @@ fun PrivacySettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gwowWhiteGlassCard(cornerRadius = 20.dp, elevation = 5.dp)
+                        .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 5.dp)
                         .padding(16.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -597,7 +597,7 @@ fun PrivacySettingsScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
 
                             ActivityStatusAudience.entries.forEach { audience ->
@@ -679,7 +679,7 @@ fun PrivacySettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gwowWhiteGlassCard(cornerRadius = 20.dp, elevation = 5.dp)
+                        .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 5.dp)
                         .padding(16.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -756,13 +756,13 @@ fun PrivacySettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(38.dp)
-                                        .gwow3DGlassOrb(elevation = 3.dp),
+                                        .plaspam3DGlassOrb(elevation = 3.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ContactPhone,
                                         contentDescription = null,
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -773,12 +773,12 @@ fun PrivacySettingsScreen(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         ),
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     )
                                     Text(
                                         text = "Mete ajou nimewo telefòn ki asosye ak kont ou ($effectivePhoneDisplay)",
                                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }
@@ -802,7 +802,7 @@ fun PrivacySettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 3.dp)
+                            .plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 3.dp)
                             .clickable {
                                 val strictPrivacy = UserPrivacySettings(
                                     discoverableByPhone = false,
@@ -832,7 +832,7 @@ fun PrivacySettingsScreen(
                             Icon(
                                 imageVector = Icons.Default.Restore,
                                 contentDescription = null,
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
@@ -841,7 +841,7 @@ fun PrivacySettingsScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.5.sp
                                 ),
-                                color = GwowGlassTokens.PrimaryIndigo
+                                color = PlaspamGlassTokens.PrimaryIndigo
                             )
                         }
                     }
@@ -851,10 +851,10 @@ fun PrivacySettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 16.dp,
                                 elevation = 6.dp,
-                                gradient = GwowGlassTokens.GlossyVioletPinkGradient,
+                                gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                 shadowColor = Color(0x447C3AED)
                             )
                             .clickable {
@@ -900,7 +900,7 @@ fun PrivacySettingsScreen(
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = GwowGlassTokens.PrimaryIndigo,
+                    tint = PlaspamGlassTokens.PrimaryIndigo,
                     modifier = Modifier.size(28.dp)
                 )
             },
@@ -928,7 +928,7 @@ fun PrivacySettingsScreen(
                         ).show()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = GwowGlassTokens.PrimaryIndigo,
+                        containerColor = PlaspamGlassTokens.PrimaryIndigo,
                         contentColor = Color.White
                     ),
                     modifier = Modifier.testTag("privacy_private_confirm_btn")
@@ -1037,12 +1037,12 @@ private fun ChangePhoneNumberDialog(
 ) {
     val focusManager = LocalFocusManager.current
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = GwowGlassTokens.PrimaryIndigo,
-        unfocusedBorderColor = GwowGlassTokens.CoolBorder,
+        focusedBorderColor = PlaspamGlassTokens.PrimaryIndigo,
+        unfocusedBorderColor = PlaspamGlassTokens.CoolBorder,
         errorBorderColor = MaterialTheme.colorScheme.error,
-        focusedLabelColor = GwowGlassTokens.PrimaryIndigo,
-        unfocusedContainerColor = GwowGlassTokens.SubtleIceSurface,
-        focusedContainerColor = GwowGlassTokens.PrimaryWhite
+        focusedLabelColor = PlaspamGlassTokens.PrimaryIndigo,
+        unfocusedContainerColor = PlaspamGlassTokens.SubtleIceSurface,
+        focusedContainerColor = PlaspamGlassTokens.PrimaryWhite
     )
 
     Dialog(
@@ -1078,10 +1078,10 @@ private fun ChangePhoneNumberDialog(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 4.dp,
-                                    gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                    gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1108,7 +1108,7 @@ private fun ChangePhoneNumberDialog(
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Medium
                                     ),
-                                    color = GwowGlassTokens.TextSecondary
+                                    color = PlaspamGlassTokens.TextSecondary
                                 )
                             }
                         }
@@ -1120,7 +1120,7 @@ private fun ChangePhoneNumberDialog(
                             fontSize = 12.5.sp,
                             lineHeight = 18.sp
                         ),
-                        color = GwowGlassTokens.TextSecondary,
+                        color = PlaspamGlassTokens.TextSecondary,
                         modifier = Modifier.testTag("change_phone_prompt_text")
                     )
 
@@ -1135,7 +1135,7 @@ private fun ChangePhoneNumberDialog(
                             Icon(
                                 imageVector = Icons.Default.Phone,
                                 contentDescription = null,
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
@@ -1162,7 +1162,7 @@ private fun ChangePhoneNumberDialog(
                             Icon(
                                 imageVector = Icons.Default.ContactPhone,
                                 contentDescription = null,
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
@@ -1240,7 +1240,7 @@ private fun ChangePhoneNumberDialog(
                             enabled = !isUpdating && oldPhoneInput.isNotBlank() && newPhoneInput.isNotBlank(),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = GwowGlassTokens.PrimaryIndigo,
+                                containerColor = PlaspamGlassTokens.PrimaryIndigo,
                                 contentColor = Color.White
                             ),
                             modifier = Modifier
@@ -1276,12 +1276,12 @@ private fun PrivacySectionHeader(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 15.sp
             ),
-            color = GwowGlassTokens.PrimaryIndigo
+            color = PlaspamGlassTokens.PrimaryIndigo
         )
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-            color = GwowGlassTokens.TextSecondary
+            color = PlaspamGlassTokens.TextSecondary
         )
     }
 }
@@ -1296,13 +1296,13 @@ private fun PrivacyStatusPreviewPill(
     Surface(
         shape = RoundedCornerShape(50),
         color = if (isVisibleToOthers) {
-            GwowEmerald.copy(alpha = 0.12f)
+            PlaspamEmerald.copy(alpha = 0.12f)
         } else {
-            GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.08f)
+            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.08f)
         },
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
-            color = if (isVisibleToOthers) GwowEmerald.copy(alpha = 0.4f) else GwowGlassTokens.CoolBorder
+            color = if (isVisibleToOthers) PlaspamEmerald.copy(alpha = 0.4f) else PlaspamGlassTokens.CoolBorder
         ),
         modifier = Modifier.testTag(testTag)
     ) {
@@ -1314,7 +1314,7 @@ private fun PrivacyStatusPreviewPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isVisibleToOthers) GwowEmerald else GwowGlassTokens.PrimaryIndigo,
+                tint = if (isVisibleToOthers) PlaspamEmerald else PlaspamGlassTokens.PrimaryIndigo,
                 modifier = Modifier.size(13.dp)
             )
             Text(
@@ -1323,7 +1323,7 @@ private fun PrivacyStatusPreviewPill(
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
                 ),
-                color = GwowGlassTokens.TextPrimary,
+                color = PlaspamGlassTokens.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1358,13 +1358,13 @@ private fun PrivacyToggleRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .gwow3DGlassOrb(elevation = 3.dp, isActive = checked),
+                    .plaspam3DGlassOrb(elevation = 3.dp, isActive = checked),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (checked) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextSecondary,
+                    tint = if (checked) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextSecondary,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -1375,7 +1375,7 @@ private fun PrivacyToggleRow(
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary
+                    color = PlaspamGlassTokens.TextPrimary
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -1384,7 +1384,7 @@ private fun PrivacyToggleRow(
                         fontSize = 12.sp,
                         lineHeight = 16.sp
                     ),
-                    color = GwowGlassTokens.TextSecondary
+                    color = PlaspamGlassTokens.TextSecondary
                 )
             }
         }
@@ -1394,7 +1394,7 @@ private fun PrivacyToggleRow(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = GwowGlassTokens.PrimaryIndigo,
+                checkedTrackColor = PlaspamGlassTokens.PrimaryIndigo,
                 uncheckedThumbColor = Color.White,
                 uncheckedTrackColor = Color(0xFFCBD5E1)
             )
@@ -1416,14 +1416,14 @@ private fun AudienceChoiceChip(
             .height(38.dp)
             .then(
                 if (selected) {
-                    Modifier.gwow3DGlossyPill(
+                    Modifier.plaspam3DGlossyPill(
                         cornerRadius = 50.dp,
                         elevation = 4.dp,
-                        gradient = GwowGlassTokens.GlossyVioletPinkGradient,
+                        gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                         shadowColor = Color(0x337C3AED)
                     )
                 } else {
-                    Modifier.gwow3DFrostedWhitePill(
+                    Modifier.plaspam3DFrostedWhitePill(
                         cornerRadius = 50.dp,
                         elevation = 2.dp
                     )
@@ -1440,7 +1440,7 @@ private fun AudienceChoiceChip(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 11.5.sp
             ),
-            color = if (selected) Color.White else GwowGlassTokens.TextPrimary,
+            color = if (selected) Color.White else PlaspamGlassTokens.TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1461,12 +1461,12 @@ private fun ActivityAudienceOptionCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(
-                if (selected) GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.08f)
-                else GwowGlassTokens.SubtleIceSurface
+                if (selected) PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.08f)
+                else PlaspamGlassTokens.SubtleIceSurface
             )
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.CoolBorder,
+                color = if (selected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.CoolBorder,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable { onClick() }
@@ -1486,7 +1486,7 @@ private fun ActivityAudienceOptionCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (selected) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextSecondary,
+                    tint = if (selected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
                 Column {
@@ -1496,12 +1496,12 @@ private fun ActivityAudienceOptionCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.5.sp
                         ),
-                        color = if (selected) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary
+                        color = if (selected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-                        color = GwowGlassTokens.TextSecondary
+                        color = PlaspamGlassTokens.TextSecondary
                     )
                 }
             }
@@ -1510,7 +1510,7 @@ private fun ActivityAudienceOptionCard(
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = "Chwazi",
-                    tint = GwowGlassTokens.PrimaryIndigo,
+                    tint = PlaspamGlassTokens.PrimaryIndigo,
                     modifier = Modifier.size(20.dp)
                 )
             }

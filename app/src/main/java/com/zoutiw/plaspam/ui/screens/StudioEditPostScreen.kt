@@ -91,10 +91,10 @@ import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.ui.components.formatCount
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
 
 /**
  * Audience options for post visibility permissions.
@@ -106,7 +106,7 @@ enum class PostAudience(val title: String, val subtitle: String) {
 }
 
 /**
- * Full-screen page for editing a Post from the Gwow Studio Board.
+ * Full-screen page for editing a Post from the Plaspam Studio Board.
  *
  * Implements:
  * - Edge-to-edge Feed Post Card ("fè kat la kole nan 2 bò ekran an ak tout kontni lijan sa ye nan feed la")
@@ -140,11 +140,7 @@ fun StudioEditPostScreen(
     var content by remember(post.id) { mutableStateOf(post.content) }
     var thumbnailUrl by remember(post.id) {
         mutableStateOf(
-            post.thumbnailUrl.ifEmpty {
-                post.mediaUrl.ifEmpty {
-                    "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80"
-                }
-            }
+            post.thumbnailUrl.ifEmpty { post.mediaUrl }
         )
     }
     var isMonetized by remember(post.id) { mutableStateOf(post.priceUsd > 0.0) }
@@ -203,7 +199,7 @@ fun StudioEditPostScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(GwowGlassTokens.PrimaryWhite)
+            .background(PlaspamGlassTokens.PrimaryWhite)
             .testTag("studio_edit_post_screen")
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -211,7 +207,7 @@ fun StudioEditPostScreen(
             // 1. CLEAN TOP APP BAR (Back Orb, "Edite Piblikasyon", Save Pill)
             // ==============================================================
             Surface(
-                color = GwowGlassTokens.PrimaryWhite,
+                color = PlaspamGlassTokens.PrimaryWhite,
                 shadowElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -234,7 +230,7 @@ fun StudioEditPostScreen(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .size(38.dp)
-                                    .gwow3DGlassOrb()
+                                    .plaspam3DGlassOrb()
                                     .clickable {
                                         if (hasUnsavedChanges) {
                                             showDiscardDialog = true
@@ -248,7 +244,7 @@ fun StudioEditPostScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Retounen",
-                                    tint = GwowGlassTokens.TextPrimary,
+                                    tint = PlaspamGlassTokens.TextPrimary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -257,17 +253,17 @@ fun StudioEditPostScreen(
                                 text = "Edite Piblikasyon",
                                 fontWeight = FontWeight.Black,
                                 fontSize = 18.sp,
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                         }
 
                         // Save Button (3D Glossy Pill)
                         Box(
                             modifier = Modifier
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 20.dp,
                                     elevation = 4.dp,
-                                    gradient = GwowGlassTokens.BrandVioletGradient
+                                    gradient = PlaspamGlassTokens.BrandVioletGradient
                                 )
                                 .clickable {
                                     val finalPrice = if (isMonetized) priceUsd else 0.0
@@ -345,7 +341,7 @@ fun StudioEditPostScreen(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     AsyncImage(
-                                        model = currentUser.avatarUrl.ifEmpty { "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300" },
+                                        model = currentUser.avatarUrl,
                                         contentDescription = "Avatar ${currentUser.name}",
                                         modifier = Modifier
                                             .size(42.dp)
@@ -361,7 +357,7 @@ fun StudioEditPostScreen(
                                                 text = currentUser.name,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 14.5.sp,
-                                                color = GwowGlassTokens.TextPrimary
+                                                color = PlaspamGlassTokens.TextPrimary
                                             )
                                             Icon(
                                                 imageVector = Icons.Default.Verified,
@@ -377,18 +373,18 @@ fun StudioEditPostScreen(
                                             Text(
                                                 text = "@${currentUser.username} • Kounye a •",
                                                 fontSize = 11.5.sp,
-                                                color = GwowGlassTokens.TextSecondary
+                                                color = PlaspamGlassTokens.TextSecondary
                                             )
                                             Icon(
                                                 imageVector = Icons.Default.Visibility,
                                                 contentDescription = "Kantite moun ki wè pòs la",
-                                                tint = GwowGlassTokens.TextSecondary.copy(alpha = 0.78f),
+                                                tint = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.78f),
                                                 modifier = Modifier.size(11.5.dp)
                                             )
                                             Text(
                                                 text = "${formatCount(post.viewsCount)} •",
                                                 fontSize = 11.sp,
-                                                color = GwowGlassTokens.TextSecondary
+                                                color = PlaspamGlassTokens.TextSecondary
                                             )
                                             Icon(
                                                 imageVector = when (selectedAudience) {
@@ -397,13 +393,13 @@ fun StudioEditPostScreen(
                                                     PostAudience.PRIVATE -> Icons.Default.Lock
                                                 },
                                                 contentDescription = null,
-                                                tint = GwowGlassTokens.TextSecondary,
+                                                tint = PlaspamGlassTokens.TextSecondary,
                                                 modifier = Modifier.size(12.dp)
                                             )
                                             Text(
                                                 text = selectedAudience.title,
                                                 fontSize = 11.sp,
-                                                color = GwowGlassTokens.TextSecondary
+                                                color = PlaspamGlassTokens.TextSecondary
                                             )
                                         }
                                     }
@@ -442,13 +438,13 @@ fun StudioEditPostScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(32.dp)
-                                            .gwow3DGlassOrb(elevation = 2.dp),
+                                            .plaspam3DGlassOrb(elevation = 2.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.MoreHoriz,
                                             contentDescription = null,
-                                            tint = GwowGlassTokens.TextSecondary,
+                                            tint = PlaspamGlassTokens.TextSecondary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -467,7 +463,7 @@ fun StudioEditPostScreen(
                                         text = title,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 15.5.sp,
-                                        color = GwowGlassTokens.TextPrimary,
+                                        color = PlaspamGlassTokens.TextPrimary,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -488,7 +484,7 @@ fun StudioEditPostScreen(
                                                             }
                                                         }
                                                         word.startsWith("@") && word.length > 1 -> {
-                                                            withStyle(SpanStyle(color = GwowCyanAccent, fontWeight = FontWeight.SemiBold)) {
+                                                            withStyle(SpanStyle(color = PlaspamCyanAccent, fontWeight = FontWeight.SemiBold)) {
                                                                 append(word)
                                                             }
                                                         }
@@ -504,7 +500,7 @@ fun StudioEditPostScreen(
                                     Text(
                                         text = formattedCaption,
                                         fontSize = 13.5.sp,
-                                        color = GwowGlassTokens.TextPrimary,
+                                        color = PlaspamGlassTokens.TextPrimary,
                                         lineHeight = 19.sp,
                                         maxLines = 4,
                                         overflow = TextOverflow.Ellipsis
@@ -530,7 +526,7 @@ fun StudioEditPostScreen(
                                                     text = "#$tag",
                                                     fontSize = 11.5.sp,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    color = GwowGlassTokens.PrimaryIndigo,
+                                                    color = PlaspamGlassTokens.PrimaryIndigo,
                                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp)
                                                 )
                                             }
@@ -575,7 +571,7 @@ fun StudioEditPostScreen(
                                     Icon(
                                         imageVector = Icons.Default.Edit,
                                         contentDescription = "Enpòte minyati",
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -626,13 +622,13 @@ fun StudioEditPostScreen(
                                     text = if (post.likesCount > 0) "${post.likesCount} jèm" else "",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = GwowGlassTokens.TextSecondary
+                                    color = PlaspamGlassTokens.TextSecondary
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = "${post.commentsCount} kòmantè • $sharesCount pataj",
                                         fontSize = 11.5.sp,
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }
@@ -723,7 +719,7 @@ fun StudioEditPostScreen(
                                 Text(
                                     text = "Ajoute vit:",
                                     fontSize = 11.sp,
-                                    color = GwowGlassTokens.TextSecondary,
+                                    color = PlaspamGlassTokens.TextSecondary,
                                     fontWeight = FontWeight.Medium
                                 )
                                 listOf("Plaspam", "Masterclass", "AI", "Kodaj", "Biznis", "Android").forEach { quickTag ->
@@ -743,7 +739,7 @@ fun StudioEditPostScreen(
                                             text = "+#$quickTag",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = GwowGlassTokens.PrimaryIndigo,
+                                            color = PlaspamGlassTokens.PrimaryIndigo,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                         )
                                     }
@@ -784,7 +780,7 @@ fun StudioEditPostScreen(
                                                 .size(36.dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (isSelected) GwowGlassTokens.PrimaryIndigo else Color(0xFFF1F5F9)
+                                                    if (isSelected) PlaspamGlassTokens.PrimaryIndigo else Color(0xFFF1F5F9)
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -795,7 +791,7 @@ fun StudioEditPostScreen(
                                                     PostAudience.PRIVATE -> Icons.Default.Lock
                                                 },
                                                 contentDescription = null,
-                                                tint = if (isSelected) Color.White else GwowGlassTokens.TextSecondary,
+                                                tint = if (isSelected) Color.White else PlaspamGlassTokens.TextSecondary,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -805,12 +801,12 @@ fun StudioEditPostScreen(
                                                 text = audience.title,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 13.sp,
-                                                color = GwowGlassTokens.TextPrimary
+                                                color = PlaspamGlassTokens.TextPrimary
                                             )
                                             Text(
                                                 text = audience.subtitle,
                                                 fontSize = 11.sp,
-                                                color = GwowGlassTokens.TextSecondary
+                                                color = PlaspamGlassTokens.TextSecondary
                                             )
                                         }
 
@@ -818,7 +814,7 @@ fun StudioEditPostScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Check,
                                                 contentDescription = null,
-                                                tint = GwowGlassTokens.PrimaryIndigo,
+                                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -850,12 +846,12 @@ fun StudioEditPostScreen(
                                         text = if (isMonetized) "Peman pou Gade (Peye Pou Aksè)" else "Kontni Gratis (Aksè Lib)",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     )
                                     Text(
                                         text = if (isMonetized) "Itilizatè yo dwe peye pou debloke tout kontni an" else "Nenpòt moun ka gade kontni sa a san peye",
                                         fontSize = 11.sp,
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                                 Switch(
@@ -876,7 +872,7 @@ fun StudioEditPostScreen(
                                         text = "Chwazi pwi an USD:",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     )
 
                                     // Borderless price presets
@@ -958,7 +954,7 @@ fun StudioEditPostScreen(
                                                 )
                                             }
                                             Text(
-                                                text = "Frè Gwow: 15%\n($${String.format("%.2f", platformFee)})",
+                                                text = "Frè Plaspam: 15%\n($${String.format("%.2f", platformFee)})",
                                                 fontSize = 10.sp,
                                                 color = Color(0xFF92400E),
                                                 textAlign = TextAlign.End
@@ -1006,7 +1002,7 @@ fun StudioEditPostScreen(
                                         }
                                     },
                                     shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = GwowGlassTokens.PrimaryIndigo),
+                                    colors = ButtonDefaults.buttonColors(containerColor = PlaspamGlassTokens.PrimaryIndigo),
                                     modifier = Modifier.height(52.dp)
                                 ) {
                                     Icon(imageVector = Icons.Default.Add, contentDescription = "Ajoute tag")
@@ -1034,7 +1030,7 @@ fun StudioEditPostScreen(
                                                     text = "#$tag",
                                                     fontSize = 12.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = GwowGlassTokens.PrimaryIndigo
+                                                    color = PlaspamGlassTokens.PrimaryIndigo
                                                 )
                                                 IconButton(
                                                     onClick = { tagsList.remove(tag) },
@@ -1043,7 +1039,7 @@ fun StudioEditPostScreen(
                                                     Icon(
                                                         imageVector = Icons.Default.Close,
                                                         contentDescription = "Retire $tag",
-                                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                                         modifier = Modifier.size(12.dp)
                                                     )
                                                 }
@@ -1084,7 +1080,7 @@ fun StudioEditPostScreen(
                                     else
                                         "Li retire nan feed piblik la. Sèlman ou menm ki ka jere l nan Studio Board.",
                                     fontSize = 11.sp,
-                                    color = GwowGlassTokens.TextSecondary
+                                    color = PlaspamGlassTokens.TextSecondary
                                 )
                             }
                             Switch(
@@ -1124,7 +1120,7 @@ fun StudioEditPostScreen(
                                 .weight(1f)
                                 .height(48.dp)
                         ) {
-                            Text("Anile", color = GwowGlassTokens.TextSecondary, fontWeight = FontWeight.Bold)
+                            Text("Anile", color = PlaspamGlassTokens.TextSecondary, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
@@ -1142,7 +1138,7 @@ fun StudioEditPostScreen(
                                 )
                             },
                             shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = GwowGlassTokens.PrimaryIndigo),
+                            colors = ButtonDefaults.buttonColors(containerColor = PlaspamGlassTokens.PrimaryIndigo),
                             modifier = Modifier
                                 .weight(1.5f)
                                 .height(48.dp)
@@ -1165,7 +1161,7 @@ fun StudioEditPostScreen(
                     Text(
                         "Ou gen chanjman ou poko sove sou piblikasyon sa a. Èske w vle abandone chanjman sa yo?",
                         fontSize = 13.sp,
-                        color = GwowGlassTokens.TextSecondary
+                        color = PlaspamGlassTokens.TextSecondary
                     )
                 },
                 confirmButton = {
@@ -1201,14 +1197,14 @@ private fun FeedActionItem(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = GwowGlassTokens.TextSecondary,
+            tint = PlaspamGlassTokens.TextSecondary,
             modifier = Modifier.size(18.dp)
         )
         Text(
             text = label,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
-            color = GwowGlassTokens.TextSecondary
+            color = PlaspamGlassTokens.TextSecondary
         )
     }
 }
@@ -1243,13 +1239,13 @@ private fun EditSectionCard(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.10f)),
+                        .background(PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = GwowGlassTokens.PrimaryIndigo,
+                        tint = PlaspamGlassTokens.PrimaryIndigo,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -1259,12 +1255,12 @@ private fun EditSectionCard(
                         text = title,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                     Text(
                         text = subtitle,
                         fontSize = 11.sp,
-                        color = GwowGlassTokens.TextSecondary
+                        color = PlaspamGlassTokens.TextSecondary
                     )
                 }
             }

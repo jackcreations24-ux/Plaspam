@@ -87,7 +87,7 @@ class ChatAttachmentUnitTest {
     }
 
     @Test
-    fun testShareContactFromGwowContacts_formatsPayloadAndTelUrl() {
+    fun testShareContactFromPlaspamContacts_formatsPayloadAndTelUrl() {
         val userName = "Widelene Saint-Louis"
         val userId = "user_4"
         val contactPhone = "+509 " + (30000000 + (Math.abs(userId.hashCode()) % 10000000))
@@ -117,13 +117,13 @@ class ChatAttachmentUnitTest {
 
     @Test
     fun testResolveContactForDirectChat_existingAndNewUsers() {
-        // Mock list of contacts similar to gwowContacts
+        // Mock list of contacts similar to plaspamContacts
         val mockContacts = listOf(
             com.zoutiw.plaspam.data.model.User(
                 id = "user_marie",
                 name = "Marie Love",
                 username = "marielove",
-                avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200",
+                avatarUrl = "https://cdn.plaspam.app/avatars/marie_profile.jpg",
                 bio = "Mizik ak kilti",
                 isVerified = true
             ),
@@ -131,7 +131,7 @@ class ChatAttachmentUnitTest {
                 id = "user_jean",
                 name = "Jean Baptiste",
                 username = "jeanb",
-                avatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200",
+                avatarUrl = "https://cdn.plaspam.app/avatars/jean_profile.jpg",
                 bio = "Fotograf"
             )
         )
@@ -158,7 +158,7 @@ class ChatAttachmentUnitTest {
             id = newUserId,
             name = unknownContactName,
             username = unknownContactName.lowercase().replace(" ", "."),
-            avatarUrl = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+            avatarUrl = "https://cdn.plaspam.app/avatars/pierre_profile.jpg",
             bio = "Kontak pataje: $unknownPhone"
         )
 
@@ -170,7 +170,7 @@ class ChatAttachmentUnitTest {
 
     @Test
     fun testReplyMediaPrefixEncodingAndExtraction_forImageAndVideo() {
-        val imageUrl = "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=800"
+        val imageUrl = "https://cdn.plaspam.app/media/reply_photo.jpg"
         val encodedImageReply = com.zoutiw.plaspam.ui.screens.encodeReplyMediaPrefix(
             mediaType = "IMAGE",
             mediaUrl = imageUrl,
@@ -182,7 +182,7 @@ class ChatAttachmentUnitTest {
         assertEquals(imageUrl, extractedImagePreview?.mediaUrl)
         assertEquals("Bèl foto sa a anpil!", cleanImageText)
 
-        val videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+        val videoUrl = "https://cdn.plaspam.app/media/reply_video.mp4"
         val encodedVideoReply = com.zoutiw.plaspam.ui.screens.encodeReplyMediaPrefix(
             mediaType = "VIDEO",
             mediaUrl = videoUrl,
@@ -205,12 +205,12 @@ class ChatAttachmentUnitTest {
         val withAvatar = com.zoutiw.plaspam.ui.screens.encodeContactAttachmentPayload(
             name = "Marie Love",
             phone = "+509 34 56 7890",
-            avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200"
+            avatarUrl = "https://cdn.plaspam.app/avatars/marie_profile.jpg"
         )
         val parsedWithAvatar = com.zoutiw.plaspam.ui.screens.parseContactAttachmentPayload(withAvatar, "tel:+509 34 56 7890")
         assertEquals("Marie Love", parsedWithAvatar.name)
         assertEquals("+509 34 56 7890", parsedWithAvatar.phone)
-        assertEquals("https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200", parsedWithAvatar.avatarUrl)
+        assertEquals("https://cdn.plaspam.app/avatars/marie_profile.jpg", parsedWithAvatar.avatarUrl)
 
         val withoutAvatar = com.zoutiw.plaspam.ui.screens.encodeContactAttachmentPayload(
             name = "Jean-Marc Desrosiers",

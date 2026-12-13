@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPresets
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 
 /**
  * Real-time Chat Partner Typing Indicator with breathing dots and Lottie-compatible animation,
@@ -162,8 +162,8 @@ fun ChatTypingBubbleItem(
                 .shadow(
                     elevation = 4.dp,
                     shape = CircleShape,
-                    ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                    spotColor = GwowGlassTokens.SoftIndigoShadow
+                    ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                    spotColor = PlaspamGlassTokens.SoftIndigoShadow
                 )
         ) {
             AsyncImage(
@@ -173,17 +173,17 @@ fun ChatTypingBubbleItem(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(GwowGlassTokens.SecondaryPearl)
+                    .background(PlaspamGlassTokens.SecondaryPearl)
                     .border(
                         width = 1.5.dp,
-                        brush = GwowGlassTokens.GlossyVioletPinkGradient,
+                        brush = PlaspamGlassTokens.GlossyVioletPinkGradient,
                         shape = CircleShape
                     )
             )
             Box(
                 modifier = Modifier
                     .size(9.dp)
-                    .background(GwowEmerald, CircleShape)
+                    .background(PlaspamEmerald, CircleShape)
                     .border(1.5.dp, Color.White, CircleShape)
                     .align(Alignment.BottomEnd)
             )
@@ -238,7 +238,7 @@ fun ChatTypingBubbleItem(
                             .scale(dot1Scale)
                             .alpha(dot1Alpha)
                             .size(6.5.dp)
-                            .background(GwowGlassTokens.BrandVioletGradient, CircleShape)
+                            .background(PlaspamGlassTokens.BrandVioletGradient, CircleShape)
                     )
                     Box(
                         modifier = Modifier
@@ -246,7 +246,7 @@ fun ChatTypingBubbleItem(
                             .scale(dot2Scale)
                             .alpha(dot2Alpha)
                             .size(6.5.dp)
-                            .background(GwowGlassTokens.BrandVioletGradient, CircleShape)
+                            .background(PlaspamGlassTokens.BrandVioletGradient, CircleShape)
                     )
                     Box(
                         modifier = Modifier
@@ -254,7 +254,7 @@ fun ChatTypingBubbleItem(
                             .scale(dot3Scale)
                             .alpha(dot3Alpha)
                             .size(6.5.dp)
-                            .background(GwowGlassTokens.GlossyLivePinkGradient, CircleShape)
+                            .background(PlaspamGlassTokens.GlossyLivePinkGradient, CircleShape)
                     )
                 }
             }

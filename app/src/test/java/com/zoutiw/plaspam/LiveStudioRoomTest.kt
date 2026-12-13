@@ -20,7 +20,7 @@ import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.ui.screens.LiveStudioRoomScreen
-import com.zoutiw.plaspam.ui.theme.GwowTheme
+import com.zoutiw.plaspam.ui.theme.PlaspamTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,8 +38,8 @@ class LiveStudioRoomTest {
 
     private fun createTestLiveRoom(
         repository: PlaspamRepository,
-        postId: String = "sarah_102",
-        hostId: String = "usr_sarah_102",
+        postId: String = "host_102",
+        hostId: String = "usr_host_102",
         hostUsername: String = "sarah.tech",
         hostName: String = "Sarah Jean-Louis",
         withCoHostsAndJudges: Boolean = true
@@ -64,8 +64,8 @@ class LiveStudioRoomTest {
         if (withCoHostsAndJudges) {
             val nadia = User(id = "usr_nadia_cohost", username = "nadia.d", name = "Nadia D", avatarUrl = "", bio = "Co-host")
             val kyle = User(id = "usr_kyle_cohost", username = "kyle.chen", name = "Kyle Chen", avatarUrl = "", bio = "Co-host")
-            val judge1 = User(id = "usr_judge_1", username = "jij.pierre", name = "Pierre Alix", avatarUrl = "", bio = "Judge")
-            val judge2 = User(id = "usr_judge_2", username = "jij.nadine", name = "Nadine Joseph", avatarUrl = "", bio = "Judge")
+            val judge1 = User(id = "usr_referee_1", username = "jij.pierre", name = "Pierre Alix", avatarUrl = "", bio = "Judge")
+            val judge2 = User(id = "usr_referee_2", username = "jij.nadine", name = "Nadine Joseph", avatarUrl = "", bio = "Judge")
 
             repository.inviteGuestToLiveRoom(room.id, nadia)
             repository.liveInvitationsByRoom.value[room.id]?.firstOrNull { it.targetUser.id == nadia.id }?.let {
@@ -89,9 +89,9 @@ class LiveStudioRoomTest {
         var roomClosed = false
 
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveStudioRoomScreen(
-                    roomId = "live_room_sarah_102",
+                    roomId = "live_room_host_102",
                     repository = repository,
                     onCloseRoom = { roomClosed = true },
                     onOpenUserProfile = {}
@@ -127,10 +127,10 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_action_more_button").assertIsDisplayed()
 
         // Tap heart reaction button and verify likes increment
-        val likesBefore = repository.liveSessionsFlow.value.first { it.id == "live_room_sarah_102" }.likesCount
+        val likesBefore = repository.liveSessionsFlow.value.first { it.id == "live_room_host_102" }.likesCount
         composeTestRule.onNodeWithTag("live_reaction_heart_button").performClick()
         composeTestRule.waitForIdle()
-        val likesAfter = repository.liveSessionsFlow.value.first { it.id == "live_room_sarah_102" }.likesCount
+        val likesAfter = repository.liveSessionsFlow.value.first { it.id == "live_room_host_102" }.likesCount
         assertTrue("Expected likes count to increase on reaction tap", likesAfter > likesBefore)
 
         // Open chat input: when comment input is empty, verify invite co-host button is displayed
@@ -157,7 +157,7 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_header_close_button").performClick()
         composeTestRule.waitForIdle()
         assertTrue("Room should close for viewer", roomClosed)
-        val sarahSession = repository.liveSessionsFlow.value.first { it.id == "live_room_sarah_102" }
+        val sarahSession = repository.liveSessionsFlow.value.first { it.id == "live_room_host_102" }
         assertTrue("Closing room as viewer must not terminate host broadcast", sarahSession.isLive)
     }
 
@@ -177,7 +177,7 @@ class LiveStudioRoomTest {
         var currentRoomId by mutableStateOf("live_room_david_404")
 
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveStudioRoomScreen(
                     roomId = currentRoomId,
                     repository = repository,
@@ -192,8 +192,8 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_action_pk_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("live_action_guests_button").assertDoesNotExist()
 
-        // Switch to live_room_sarah_102 which has 2 co-hosts (nadia.d & kyle.chen)
-        currentRoomId = "live_room_sarah_102"
+        // Switch to live_room_host_102 which has 2 co-hosts (nadia.d & kyle.chen)
+        currentRoomId = "live_room_host_102"
         composeTestRule.waitForIdle()
 
         // PK Battle button is now displayed because there are >= 1 co-hosts
@@ -220,31 +220,36 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_battle_judge_card_2").assertExists()
 
         // Verify combined scoring: Judges give scores + Public Gifts count toward contender total
-        val pkBefore = repository.livePKBattleByRoom.value["live_room_sarah_102"]!!
+        val pkBefore = repository.livePKBattleByRoom.value["live_room_host_102"]!!
         assertEquals(2, pkBefore.judges.size)
-        val initialTotalA = pkBefore.totalScoreA
-        val initialTotalB = pkBefore.totalScoreB
-
-        // Judge #1 gives 10/10 to Contender A and 6/10 to Contender B
         val judgeId = pkBefore.judges.first().user.id
-        repository.submitJudgeScoreForBattle("live_room_sarah_102", judgeId, 10, 6)
+        repository.submitJudgeScoreForBattle("live_room_host_102", judgeId, 5, 8)
         composeTestRule.waitForIdle()
 
-        val pkAfterJudge = repository.livePKBattleByRoom.value["live_room_sarah_102"]!!
+        val pkBaseline = repository.livePKBattleByRoom.value["live_room_host_102"]!!
+        val initialTotalA = pkBaseline.totalScoreA
+        val initialTotalB = pkBaseline.totalScoreB
+
+        // Judge #1 gives 10/10 to Contender A and 6/10 to Contender B
+        repository.submitJudgeScoreForBattle("live_room_host_102", judgeId, 10, 6)
+        composeTestRule.waitForIdle()
+
+        val pkAfterJudge = repository.livePKBattleByRoom.value["live_room_host_102"]!!
         assertTrue("Expected Contender A total score to increase from judge score", pkAfterJudge.totalScoreA > initialTotalA)
         assertTrue("Expected Contender B total score to decrease from lower judge score", pkAfterJudge.totalScoreB < initialTotalB)
 
-        // Send a public gift to Contender B (targetContenderSide = 2) and verify Contender B's total score increases
+        // Recharge coin wallet then send a public gift to Contender B (targetContenderSide = 2)
+        repository.rechargeCoinWallet(1000)
         val scoreBBeforeGift = pkAfterJudge.totalScoreB
         val giftTx = repository.sendLiveGiftVerified(
-            roomId = "live_room_sarah_102",
+            roomId = "live_room_host_102",
             giftId = "gift_magic_mic",
             comboCount = 2,
             clientRequestId = "cohost_battle_gift_b_01",
             targetContenderSide = 2
         )
         assertTrue(giftTx is LiveCoinTransactionResult.Success)
-        val pkAfterGift = repository.livePKBattleByRoom.value["live_room_sarah_102"]!!
+        val pkAfterGift = repository.livePKBattleByRoom.value["live_room_host_102"]!!
         assertEquals(scoreBBeforeGift + (99 * 2), pkAfterGift.totalScoreB)
     }
 
@@ -253,11 +258,12 @@ class LiveStudioRoomTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repository = PlaspamRepository(context)
         createTestLiveRoom(repository)
+        repository.rechargeCoinWallet(2000)
         val initialCoins = repository.userCoinBalance.value
 
         // Test duplicate transaction protection & verified coin deduction
         val tx1 = repository.sendLiveGiftVerified(
-            roomId = "live_room_sarah_102",
+            roomId = "live_room_host_102",
             giftId = "gift_rose",
             comboCount = 5,
             clientRequestId = "unique_req_001"
@@ -267,7 +273,7 @@ class LiveStudioRoomTest {
 
         // Duplicate clientRequestId must be rejected without deducting coins again
         val txDuplicate = repository.sendLiveGiftVerified(
-            roomId = "live_room_sarah_102",
+            roomId = "live_room_host_102",
             giftId = "gift_rose",
             comboCount = 5,
             clientRequestId = "unique_req_001"
@@ -277,9 +283,9 @@ class LiveStudioRoomTest {
 
         // Verify UI Gift Panel & 3D Gift Showcase
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveStudioRoomScreen(
-                    roomId = "live_room_sarah_102",
+                    roomId = "live_room_host_102",
                     repository = repository,
                     onCloseRoom = {},
                     onOpenUserProfile = {}
@@ -320,7 +326,7 @@ class LiveStudioRoomTest {
 
         var closed = false
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveStudioRoomScreen(
                     roomId = hostSession.id,
                     repository = repository,
@@ -360,9 +366,9 @@ class LiveStudioRoomTest {
         createTestLiveRoom(repository)
 
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveStudioRoomScreen(
-                    roomId = "live_room_sarah_102",
+                    roomId = "live_room_host_102",
                     repository = repository,
                     onCloseRoom = {},
                     onOpenUserProfile = {}
@@ -402,11 +408,12 @@ class LiveStudioRoomTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repository = PlaspamRepository(context)
         createTestLiveRoom(repository)
+        repository.rechargeCoinWallet(5000)
 
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveStudioRoomScreen(
-                    roomId = "live_room_sarah_102",
+                    roomId = "live_room_host_102",
                     repository = repository,
                     onCloseRoom = {},
                     onOpenUserProfile = {}
@@ -427,15 +434,15 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("start_battle_now_button").performClick()
         composeTestRule.waitForIdle()
 
-        // 2. Verify Floating Battle Leaderboard Overlay is displayed with initial gift scores (A = 600, B = 550)
+        // 2. Verify Floating Battle Leaderboard Overlay is displayed with zero initial gift scores
         composeTestRule.onNodeWithTag("live_battle_floating_leaderboard").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_battle_leaderboard_row_a").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_battle_leaderboard_row_b").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_battle_leaderboard_rank_a").assertTextEquals("👑 #1")
         composeTestRule.onNodeWithTag("live_battle_leaderboard_rank_b").assertTextEquals("#2")
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("600 💎")
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("550 💎")
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_leader_badge").assertTextEquals("👑 @nadia.d +50 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("0 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("0 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_leader_badge").assertTextEquals("⚡ EGALITE • 0 💎")
 
         // 3. Click quick "+ Kado" button on Contender B's row in the floating leaderboard
         composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_btn_b").performClick()
@@ -450,18 +457,18 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_send_gift_confirm_button").performClick()
         composeTestRule.waitForIdle()
 
-        // 4. Verify Contender B's gift score updated in real-time (550 + 495 = 1045) and B overtook #1 rank!
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("1045 💎")
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("600 💎")
+        // 4. Verify Contender B's gift score updated in real-time (0 + 495 = 495) and B overtook #1 rank!
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("495 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("0 💎")
         composeTestRule.onNodeWithTag("live_battle_leaderboard_rank_b").assertTextEquals("👑 #1")
         composeTestRule.onNodeWithTag("live_battle_leaderboard_rank_a").assertTextEquals("#2")
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_leader_badge").assertTextEquals("👑 @kyle.chen +445 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_leader_badge").assertTextEquals("👑 @kyle.chen +495 💎")
 
         // 5. Verify expand/collapse toggle works and preserves live gift scores in compact pill mode
         composeTestRule.onNodeWithTag("live_battle_leaderboard_toggle_expand").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("1045 💎")
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("600 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("495 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("0 💎")
     }
 
     @Test
@@ -469,11 +476,12 @@ class LiveStudioRoomTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val repository = PlaspamRepository(context)
         createTestLiveRoom(repository)
+        repository.rechargeCoinWallet(5000)
 
         composeTestRule.setContent {
-            GwowTheme(darkTheme = true) {
+            PlaspamTheme(darkTheme = true) {
                 LiveStudioRoomScreen(
-                    roomId = "live_room_sarah_102",
+                    roomId = "live_room_host_102",
                     repository = repository,
                     onCloseRoom = {},
                     onOpenUserProfile = {}
@@ -494,7 +502,7 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("start_battle_now_button").performClick()
         composeTestRule.waitForIdle()
 
-        // 2. Send gifts to Contender B (@kyle.chen) via Floating Leaderboard so @kyle.chen leads with 1045 💎 vs @nadia.d 600 💎
+        // 2. Send gifts to Contender B (@kyle.chen) via Floating Leaderboard so @kyle.chen leads with 495 💎 vs @nadia.d 0 💎
         composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_btn_b").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("live_gift_item_gift_magic_mic").performClick()
@@ -504,8 +512,8 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_send_gift_confirm_button").performClick()
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("1045 💎")
-        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("600 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_b").assertTextEquals("495 💎")
+        composeTestRule.onNodeWithTag("live_battle_leaderboard_gift_score_a").assertTextEquals("0 💎")
 
         // 3. End the Battle via "Fini" button on the Co-Host Battle Stage Arena
         composeTestRule.onNodeWithTag("live_end_cohost_battle_button").performClick()
@@ -517,11 +525,11 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_battle_winner_announcement_badge").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_battle_winner_banner_text").assertTextEquals("👑 @kyle.chen GENYEN BATTLE LA!")
         composeTestRule.onNodeWithTag("live_battle_winner_username").assertTextEquals("@kyle.chen")
-        composeTestRule.onNodeWithTag("live_battle_winner_gift_score").assertTextEquals("1045 💎")
+        composeTestRule.onNodeWithTag("live_battle_winner_gift_score").assertTextEquals("495 💎")
         composeTestRule.onNodeWithTag("live_battle_winner_card").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_battle_runner_up_card").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_battle_runner_up_username").assertTextEquals("@nadia.d")
-        composeTestRule.onNodeWithTag("live_battle_runner_up_gift_score").assertTextEquals("600 💎")
+        composeTestRule.onNodeWithTag("live_battle_runner_up_gift_score").assertTextEquals("0 💎")
         composeTestRule.onNodeWithTag("live_battle_winner_leaderboard_summary").assertIsDisplayed()
 
         // 5. Click Rematch ("Revanch Battle") and verify a new battle starts with the VS intro screen
@@ -536,10 +544,10 @@ class LiveStudioRoomTest {
         composeTestRule.onNodeWithTag("live_battle_leaderboard_announce_winner_btn").performClick()
         composeTestRule.waitForIdle()
 
-        // In fresh rematch, @nadia.d leads initial floating leaderboard (600 💎 vs 550 💎)
+        // In fresh rematch, @nadia.d leads initial floating leaderboard (0 💎 vs 0 💎)
         composeTestRule.onNodeWithTag("live_battle_winner_screen").assertIsDisplayed()
         composeTestRule.onNodeWithTag("live_battle_winner_username").assertTextEquals("@nadia.d")
-        composeTestRule.onNodeWithTag("live_battle_winner_gift_score").assertTextEquals("600 💎")
+        composeTestRule.onNodeWithTag("live_battle_winner_gift_score").assertTextEquals("0 💎")
 
         // 6. Close Winner Screen via "Kontinye Live" button
         composeTestRule.onNodeWithTag("close_battle_winner_screen_button").performScrollTo().performClick()

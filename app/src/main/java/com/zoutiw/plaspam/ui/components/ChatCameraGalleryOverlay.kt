@@ -127,8 +127,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -941,7 +941,7 @@ fun ChatCameraGalleryOverlay(
                         Spacer(modifier = Modifier.height(12.dp))
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = GwowGlassTokens.PrimaryIndigo,
+                            color = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier
                                 .clickable {
                                     requestChatCameraPermissionsSafely(listOf(Manifest.permission.CAMERA))
@@ -1023,7 +1023,7 @@ fun ChatCameraGalleryOverlay(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .gwow3DGlassOrb(elevation = 6.dp)
+                    .plaspam3DGlassOrb(elevation = 6.dp)
                     .clickable {
                         if (isRecordingVideo) {
                             isRecordingVideo = false
@@ -1036,7 +1036,7 @@ fun ChatCameraGalleryOverlay(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Fèmen kamera",
-                    tint = GwowGlassTokens.TextPrimary,
+                    tint = PlaspamGlassTokens.TextPrimary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -1194,7 +1194,7 @@ fun ChatCameraGalleryOverlay(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .gwow3DGlassOrb(
+                    .plaspam3DGlassOrb(
                         elevation = 6.dp,
                         isActive = flashMode == ImageCapture.FLASH_MODE_ON
                     )
@@ -1220,7 +1220,7 @@ fun ChatCameraGalleryOverlay(
                     tint = if (flashMode == ImageCapture.FLASH_MODE_ON) {
                         Color(0xFFF59E0B)
                     } else {
-                        GwowGlassTokens.TextPrimary
+                        PlaspamGlassTokens.TextPrimary
                     },
                     modifier = Modifier.size(21.dp)
                 )
@@ -1328,7 +1328,7 @@ fun ChatCameraGalleryOverlay(
                         .clip(CircleShape)
                         .background(
                             if (captureMode == InChatCameraCaptureMode.PHOTO && !isRecordingVideo) {
-                                GwowGlassTokens.PrimaryIndigo
+                                PlaspamGlassTokens.PrimaryIndigo
                             } else {
                                 Color.Transparent
                             }
@@ -1401,7 +1401,7 @@ fun ChatCameraGalleryOverlay(
                 Box(
                     modifier = Modifier
                         .size(50.dp)
-                        .gwow3DGlassOrb(elevation = 6.dp)
+                        .plaspam3DGlassOrb(elevation = 6.dp)
                         .clickable {
                             if (!hasMediaReadPermission) {
                                 val perms = buildMediaReadPermissions()
@@ -1421,7 +1421,7 @@ fun ChatCameraGalleryOverlay(
                     Icon(
                         imageVector = Icons.Default.PhotoLibrary,
                         contentDescription = "Tout Galeri",
-                        tint = GwowGlassTokens.PrimaryIndigo,
+                        tint = PlaspamGlassTokens.PrimaryIndigo,
                         modifier = Modifier.size(23.dp)
                     )
                 }
@@ -1491,7 +1491,7 @@ fun ChatCameraGalleryOverlay(
                 ) {
                     if (isCapturing) {
                         CircularProgressIndicator(
-                            color = GwowGlassTokens.PrimaryIndigo,
+                            color = PlaspamGlassTokens.PrimaryIndigo,
                             strokeWidth = 2.5.dp,
                             modifier = Modifier.size(28.dp)
                         )
@@ -1510,7 +1510,7 @@ fun ChatCameraGalleryOverlay(
                 Box(
                     modifier = Modifier
                         .size(50.dp)
-                        .gwow3DGlassOrb(elevation = 6.dp)
+                        .plaspam3DGlassOrb(elevation = 6.dp)
                         .clickable {
                             lensFacing = if (lensFacing == CameraSelector.LENS_FACING_BACK) {
                                 CameraSelector.LENS_FACING_FRONT
@@ -1524,7 +1524,7 @@ fun ChatCameraGalleryOverlay(
                     Icon(
                         imageVector = Icons.Default.Cameraswitch,
                         contentDescription = "Chanje kamera",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(23.dp)
                     )
                 }

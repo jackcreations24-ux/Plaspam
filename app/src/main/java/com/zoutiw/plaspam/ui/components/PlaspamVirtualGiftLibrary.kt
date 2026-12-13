@@ -93,10 +93,10 @@ import com.zoutiw.plaspam.data.model.VirtualGiftCategory
 import com.zoutiw.plaspam.data.model.VirtualGiftItem
 import com.zoutiw.plaspam.data.model.VirtualGiftSurface
 import com.zoutiw.plaspam.data.repository.VirtualGiftRepository
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -157,7 +157,7 @@ object VirtualGiftBitmapCache {
  * transparent background, and optional 3D floating + specular aura animation.
  */
 @Composable
-fun Gwow3DVirtualGiftImage(
+fun Plaspam3DVirtualGiftImage(
     filePath: String,
     contentDescription: String,
     size: Dp = 60.dp,
@@ -285,7 +285,7 @@ fun Gwow3DVirtualGiftImage(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GwowVirtualGiftBottomSheet(
+fun PlaspamVirtualGiftBottomSheet(
     surface: VirtualGiftSurface,
     recipientName: String = "",
     recipientId: String = "",
@@ -322,7 +322,7 @@ fun GwowVirtualGiftBottomSheet(
                     text = "Konfigire Valè Pyès • ${targetGift.name}",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 16.sp,
-                    color = GwowGlassTokens.TextPrimary
+                    color = PlaspamGlassTokens.TextPrimary
                 )
             },
             text = {
@@ -331,7 +331,7 @@ fun GwowVirtualGiftBottomSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Gwow3DVirtualGiftImage(
+                        Plaspam3DVirtualGiftImage(
                             filePath = targetGift.filePath,
                             contentDescription = targetGift.name,
                             size = 48.dp,
@@ -341,12 +341,12 @@ fun GwowVirtualGiftBottomSheet(
                             Text(
                                 text = targetGift.name,
                                 fontWeight = FontWeight.Bold,
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Text(
                                 text = targetGift.category.displayTitle,
                                 fontSize = 12.sp,
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -406,7 +406,7 @@ fun GwowVirtualGiftBottomSheet(
                     .background(Color(0xFFCBD5E1))
             )
         },
-        modifier = modifier.testTag("gwow_virtual_gift_bottom_sheet")
+        modifier = modifier.testTag("plaspam_virtual_gift_bottom_sheet")
     ) {
         Column(
             modifier = Modifier
@@ -430,10 +430,10 @@ fun GwowVirtualGiftBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 50.dp,
                                 elevation = 4.dp,
-                                gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -449,7 +449,7 @@ fun GwowVirtualGiftBottomSheet(
                             text = surface.kreyolTitle,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                         Text(
                             text = if (recipientName.isNotBlank()) {
@@ -458,7 +458,7 @@ fun GwowVirtualGiftBottomSheet(
                                 "Bibliyotèk Kado Vityèl 3D • 6 Kategori Ofisyèl"
                             },
                             fontSize = 11.5.sp,
-                            color = GwowGlassTokens.TextSecondary
+                            color = PlaspamGlassTokens.TextSecondary
                         )
                     }
                 }
@@ -466,7 +466,7 @@ fun GwowVirtualGiftBottomSheet(
                 Box(
                     modifier = Modifier
                         .size(34.dp)
-                        .gwow3DGlassOrb(elevation = 3.dp)
+                        .plaspam3DGlassOrb(elevation = 3.dp)
                         .clickable { onDismiss() }
                         .testTag("virtual_gift_sheet_close_btn"),
                     contentAlignment = Alignment.Center
@@ -474,7 +474,7 @@ fun GwowVirtualGiftBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fèmen",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -486,7 +486,7 @@ fun GwowVirtualGiftBottomSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 4.dp)
                     .height(36.dp)
-                    .gwow3DFrostedWhitePill(cornerRadius = 18.dp, elevation = 1.5.dp)
+                    .plaspam3DFrostedWhitePill(cornerRadius = 18.dp, elevation = 1.5.dp)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -497,7 +497,7 @@ fun GwowVirtualGiftBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = null,
-                        tint = GwowGlassTokens.PrimaryIndigo,
+                        tint = PlaspamGlassTokens.PrimaryIndigo,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -508,9 +508,9 @@ fun GwowVirtualGiftBottomSheet(
                         textStyle = TextStyle(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         ),
-                        cursorBrush = SolidColor(GwowGlassTokens.PrimaryIndigo),
+                        cursorBrush = SolidColor(PlaspamGlassTokens.PrimaryIndigo),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("virtual_gift_search_input"),
@@ -520,7 +520,7 @@ fun GwowVirtualGiftBottomSheet(
                                     Text(
                                         text = "Chèche kado 3D (dyaman, kouwòn, yatch, lajan, tròfe...)",
                                         fontSize = 12.sp,
-                                        color = GwowGlassTokens.TextSecondary.copy(alpha = 0.8f),
+                                        color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.8f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -533,7 +533,7 @@ fun GwowVirtualGiftBottomSheet(
                         Icon(
                             imageVector = Icons.Default.Clear,
                             contentDescription = "Efase",
-                            tint = GwowGlassTokens.TextSecondary,
+                            tint = PlaspamGlassTokens.TextSecondary,
                             modifier = Modifier
                                 .size(16.dp)
                                 .clickable { searchQuery = "" }
@@ -560,13 +560,13 @@ fun GwowVirtualGiftBottomSheet(
                             .height(32.dp)
                             .then(
                                 if (isAllSelected) {
-                                    Modifier.gwow3DGlossyPill(
+                                    Modifier.plaspam3DGlossyPill(
                                         cornerRadius = 16.dp,
                                         elevation = 4.dp,
-                                        gradient = GwowGlassTokens.BrandVioletGradient
+                                        gradient = PlaspamGlassTokens.BrandVioletGradient
                                     )
                                 } else {
-                                    Modifier.gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 1.5.dp)
+                                    Modifier.plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 1.5.dp)
                                 }
                             )
                             .clickable { selectedCategory = null }
@@ -578,7 +578,7 @@ fun GwowVirtualGiftBottomSheet(
                             text = "Tout (${allGifts.size})",
                             fontSize = 12.sp,
                             fontWeight = if (isAllSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                            color = if (isAllSelected) Color.White else GwowGlassTokens.TextPrimary
+                            color = if (isAllSelected) Color.White else PlaspamGlassTokens.TextPrimary
                         )
                     }
                 }
@@ -590,13 +590,13 @@ fun GwowVirtualGiftBottomSheet(
                             .height(32.dp)
                             .then(
                                 if (isSelected) {
-                                    Modifier.gwow3DGlossyPill(
+                                    Modifier.plaspam3DGlossyPill(
                                         cornerRadius = 16.dp,
                                         elevation = 4.dp,
-                                        gradient = GwowGlassTokens.BrandVioletGradient
+                                        gradient = PlaspamGlassTokens.BrandVioletGradient
                                     )
                                 } else {
-                                    Modifier.gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 1.5.dp)
+                                    Modifier.plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 1.5.dp)
                                 }
                             )
                             .clickable { selectedCategory = cat }
@@ -618,7 +618,7 @@ fun GwowVirtualGiftBottomSheet(
                                 text = cat.displayTitle,
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                color = if (isSelected) Color.White else GwowGlassTokens.TextPrimary
+                                color = if (isSelected) Color.White else PlaspamGlassTokens.TextPrimary
                             )
                         }
                     }
@@ -646,7 +646,7 @@ fun GwowVirtualGiftBottomSheet(
                         border = BorderStroke(
                             width = if (isSelected) 2.dp else 1.dp,
                             brush = if (isSelected) {
-                                GwowGlassTokens.BrandVioletGradient
+                                PlaspamGlassTokens.BrandVioletGradient
                             } else {
                                 Brush.linearGradient(
                                     listOf(Color(0xFFE2E8F0), Color(0xFFF1F5F9))
@@ -686,7 +686,7 @@ fun GwowVirtualGiftBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.Edit,
                                     contentDescription = "Konfigire pyès",
-                                    tint = GwowGlassTokens.TextSecondary.copy(alpha = 0.65f),
+                                    tint = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.65f),
                                     modifier = Modifier
                                         .size(12.dp)
                                         .clickable {
@@ -697,7 +697,7 @@ fun GwowVirtualGiftBottomSheet(
                                 )
                             }
 
-                            Gwow3DVirtualGiftImage(
+                            Plaspam3DVirtualGiftImage(
                                 filePath = gift.filePath,
                                 contentDescription = gift.name,
                                 size = 54.dp,
@@ -711,7 +711,7 @@ fun GwowVirtualGiftBottomSheet(
                                 text = gift.name,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.5.sp,
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
@@ -761,13 +761,13 @@ fun GwowVirtualGiftBottomSheet(
                                 .height(32.dp)
                                 .then(
                                     if (isComboActive) {
-                                        Modifier.gwow3DGlossyPill(
+                                        Modifier.plaspam3DGlossyPill(
                                             cornerRadius = 16.dp,
                                             elevation = 3.dp,
-                                            gradient = GwowGlassTokens.BrandVioletGradient
+                                            gradient = PlaspamGlassTokens.BrandVioletGradient
                                         )
                                     } else {
-                                        Modifier.gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 1.5.dp)
+                                        Modifier.plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 1.5.dp)
                                     }
                                 )
                                 .clickable { selectedCombo = combo }
@@ -779,7 +779,7 @@ fun GwowVirtualGiftBottomSheet(
                                 text = "x$combo",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (isComboActive) Color.White else GwowGlassTokens.TextPrimary
+                                color = if (isComboActive) Color.White else PlaspamGlassTokens.TextPrimary
                             )
                         }
                     }
@@ -790,10 +790,10 @@ fun GwowVirtualGiftBottomSheet(
                 Box(
                     modifier = Modifier
                         .height(38.dp)
-                        .gwow3DGlossyPill(
+                        .plaspam3DGlossyPill(
                             cornerRadius = 19.dp,
                             elevation = 5.dp,
-                            gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                            gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                         )
                         .clickable(enabled = activeGift != null) {
                             activeGift?.let { giftToSend ->

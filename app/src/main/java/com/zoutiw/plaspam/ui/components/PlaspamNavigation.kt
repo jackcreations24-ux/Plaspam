@@ -90,15 +90,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Home
 import com.zoutiw.plaspam.data.localization.AppStrings
-import com.zoutiw.plaspam.ui.theme.GwowBrandWordmark
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamBrandWordmark
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.LocalAppLanguage
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 
-enum class GwowDestination(
+enum class PlaspamDestination(
     val route: String,
     val title: String,
     val activeIcon: ImageVector,
@@ -112,7 +112,7 @@ enum class GwowDestination(
 }
 
 @Composable
-fun GwowTopBar(
+fun PlaspamTopBar(
     unreadNotificationsCount: Int = 0,
     onOpenNotifications: () -> Unit = {},
     searchQuery: String = "",
@@ -121,7 +121,7 @@ fun GwowTopBar(
     onSearchActiveChange: (Boolean) -> Unit = {},
     onVoiceSearchClick: () -> Unit = {},
     onOpenLiveRooms: () -> Unit = {},
-    currentDestination: GwowDestination = GwowDestination.FEED,
+    currentDestination: PlaspamDestination = PlaspamDestination.FEED,
     isDarkTheme: Boolean = false,
     onToggleDarkTheme: (() -> Unit)? = null,
     onLockSession: (() -> Unit)? = null,
@@ -133,14 +133,14 @@ fun GwowTopBar(
     val appLanguage = LocalAppLanguage.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = GwowGlassTokens.PrimaryWhite,
+        color = PlaspamGlassTokens.PrimaryWhite,
         shadowElevation = 2.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(GwowGlassTokens.PrimaryWhite)
+                    .background(PlaspamGlassTokens.PrimaryWhite)
                     .statusBarsPadding()
             ) {
                 if (!isSearchActive) {
@@ -162,7 +162,7 @@ fun GwowTopBar(
                                 Box(
                                     modifier = Modifier
                                         .size(42.dp)
-                                        .gwow3DGlassOrb(elevation = 4.dp)
+                                        .plaspam3DGlassOrb(elevation = 4.dp)
                                         .clickable { onOpenNotifications() }
                                         .testTag("header_notification_bell_btn"),
                                     contentAlignment = Alignment.Center
@@ -170,7 +170,7 @@ fun GwowTopBar(
                                     Icon(
                                         imageVector = Icons.Outlined.Notifications,
                                         contentDescription = "Notifikasyon",
-                                        tint = GwowGlassTokens.TextPrimary,
+                                        tint = PlaspamGlassTokens.TextPrimary,
                                         modifier = Modifier.size(21.dp)
                                     )
                                 }
@@ -206,7 +206,7 @@ fun GwowTopBar(
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
-                                    .gwow3DGlassOrb(elevation = 4.dp)
+                                    .plaspam3DGlassOrb(elevation = 4.dp)
                                     .clickable { onSearchActiveChange(true) }
                                     .testTag("header_search_icon_btn"),
                                 contentAlignment = Alignment.Center
@@ -214,14 +214,14 @@ fun GwowTopBar(
                                 Icon(
                                     imageVector = Icons.Default.Search,
                                     contentDescription = "Rechèch",
-                                    tint = GwowGlassTokens.TextPrimary,
+                                    tint = PlaspamGlassTokens.TextPrimary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
 
                         // Center: Signature Plaspam Wordmark
-                        GwowBrandWordmark(
+                        PlaspamBrandWordmark(
                             fontSize = 22.sp,
                             modifier = Modifier.align(Alignment.Center)
                         )
@@ -265,17 +265,17 @@ fun GwowTopBar(
                                         fontSize = 13.5.sp,
                                         letterSpacing = (-0.3).sp
                                     ),
-                                    color = GwowGlassTokens.TextPrimary
+                                    color = PlaspamGlassTokens.TextPrimary
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Box(
                                     modifier = Modifier
                                         .size(width = 38.dp, height = 32.dp)
-                                        .gwow3DGlossyPill(
+                                        .plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 4.dp,
-                                            gradient = GwowGlassTokens.GlossyLivePinkGradient,
-                                            shadowColor = GwowGlassTokens.SoftPinkShadow
+                                            gradient = PlaspamGlassTokens.GlossyLivePinkGradient,
+                                            shadowColor = PlaspamGlassTokens.SoftPinkShadow
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -300,7 +300,7 @@ fun GwowTopBar(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .gwow3DGlassOrb(elevation = 3.dp)
+                                .plaspam3DGlassOrb(elevation = 3.dp)
                                 .clickable {
                                     onSearchActiveChange(false)
                                     onSearchQueryChange("")
@@ -311,7 +311,7 @@ fun GwowTopBar(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Retounen",
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -320,8 +320,8 @@ fun GwowTopBar(
 
                         Surface(
                             shape = RoundedCornerShape(24.dp),
-                            color = GwowGlassTokens.SubtleIceSurface,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, GwowGlassTokens.CoolBorder),
+                            color = PlaspamGlassTokens.SubtleIceSurface,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, PlaspamGlassTokens.CoolBorder),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(42.dp)
@@ -335,7 +335,7 @@ fun GwowTopBar(
                                 Icon(
                                     imageVector = Icons.Default.Search,
                                     contentDescription = null,
-                                    tint = GwowGlassTokens.TextSecondary,
+                                    tint = PlaspamGlassTokens.TextSecondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -344,11 +344,11 @@ fun GwowTopBar(
                                     onValueChange = onSearchQueryChange,
                                     singleLine = true,
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     ),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                     keyboardActions = KeyboardActions(onSearch = { }),
-                                    cursorBrush = SolidColor(GwowGlassTokens.PrimaryIndigo),
+                                    cursorBrush = SolidColor(PlaspamGlassTokens.PrimaryIndigo),
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("header_search_text_input"),
@@ -357,7 +357,7 @@ fun GwowTopBar(
                                             Text(
                                                 text = AppStrings.get("search_placeholder", appLanguage),
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                color = GwowGlassTokens.TextSecondary.copy(alpha = 0.75f),
+                                                color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.75f),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -373,7 +373,7 @@ fun GwowTopBar(
                                         Icon(
                                             imageVector = Icons.Default.Close,
                                             contentDescription = "Efase rechèch",
-                                            tint = GwowGlassTokens.TextSecondary,
+                                            tint = PlaspamGlassTokens.TextSecondary,
                                             modifier = Modifier.size(17.dp)
                                         )
                                     }
@@ -387,7 +387,7 @@ fun GwowTopBar(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .gwow3DGlassOrb(elevation = 3.dp)
+                                    .plaspam3DGlassOrb(elevation = 3.dp)
                                     .clickable { onVoiceSearchClick() }
                                     .testTag("header_search_voice_btn"),
                                 contentAlignment = Alignment.Center
@@ -395,7 +395,7 @@ fun GwowTopBar(
                                 Icon(
                                     imageVector = Icons.Default.Mic,
                                     contentDescription = "Rechèch ak vwa",
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -434,9 +434,9 @@ fun GwowTopBar(
 }
 
 @Composable
-fun GwowBottomNav(
-    currentDestination: GwowDestination,
-    onNavigate: (GwowDestination) -> Unit,
+fun PlaspamBottomNav(
+    currentDestination: PlaspamDestination,
+    onNavigate: (PlaspamDestination) -> Unit,
     onOpenCreateKnowledge: () -> Unit,
     unreadMessagesCount: Int = 0,
     unreadNotificationsCount: Int = 0,
@@ -460,7 +460,7 @@ fun GwowBottomNav(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(72.dp)
-                .gwowWhiteGlassCard(
+                .plaspamWhiteGlassCard(
                     cornerRadius = 30.dp,
                     elevation = 10.dp,
                     surfaceColor = if (isDark) Color(0xFA131928) else Color(0xFAFFFFFF),
@@ -500,25 +500,25 @@ fun GwowBottomNav(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // 1. Aktyalite (Feed)
-                val isFeedSelected = currentDestination == GwowDestination.FEED
+                val isFeedSelected = currentDestination == PlaspamDestination.FEED
                 BottomNavCustomItem(
                     title = AppStrings.get("nav_feed_label", appLanguage),
-                    icon = if (isFeedSelected) GwowDestination.FEED.activeIcon else GwowDestination.FEED.inactiveIcon,
+                    icon = if (isFeedSelected) PlaspamDestination.FEED.activeIcon else PlaspamDestination.FEED.inactiveIcon,
                     isSelected = isFeedSelected,
-                    onClick = { onNavigate(GwowDestination.FEED) },
+                    onClick = { onNavigate(PlaspamDestination.FEED) },
                     testTag = "nav_item_feed",
                     modifier = Modifier.weight(1f)
                 )
 
                 // 2. Chats (Messages)
                 if (isPrivateChatEnabled) {
-                    val isMsgSelected = currentDestination == GwowDestination.MESSAGES
+                    val isMsgSelected = currentDestination == PlaspamDestination.MESSAGES
                     BottomNavCustomItem(
                         title = AppStrings.get("messages_title", appLanguage),
-                        icon = if (isMsgSelected) GwowDestination.MESSAGES.activeIcon else GwowDestination.MESSAGES.inactiveIcon,
+                        icon = if (isMsgSelected) PlaspamDestination.MESSAGES.activeIcon else PlaspamDestination.MESSAGES.inactiveIcon,
                         isSelected = isMsgSelected,
                         unreadCount = unreadMessagesCount,
-                        onClick = { onNavigate(GwowDestination.MESSAGES) },
+                        onClick = { onNavigate(PlaspamDestination.MESSAGES) },
                         testTag = "nav_item_messages",
                         modifier = Modifier.weight(1f)
                     )
@@ -537,13 +537,13 @@ fun GwowBottomNav(
                 }
 
                 // 4. Profil (Avatar inside 3D glossy violet-pink ring)
-                val isProfileSelected = currentDestination == GwowDestination.PROFILE
+                val isProfileSelected = currentDestination == PlaspamDestination.PROFILE
                 BottomNavCustomItem(
                     title = AppStrings.get("profile_title", appLanguage),
-                    icon = if (isProfileSelected) GwowDestination.PROFILE.activeIcon else GwowDestination.PROFILE.inactiveIcon,
+                    icon = if (isProfileSelected) PlaspamDestination.PROFILE.activeIcon else PlaspamDestination.PROFILE.inactiveIcon,
                     avatarUrl = userAvatarUrl,
                     isSelected = isProfileSelected,
-                    onClick = { onNavigate(GwowDestination.PROFILE) },
+                    onClick = { onNavigate(PlaspamDestination.PROFILE) },
                     testTag = "nav_item_profile",
                     modifier = Modifier.weight(1f)
                 )
@@ -583,14 +583,14 @@ private fun BottomNavCustomItem(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .gwow3DGlassOrb(elevation = if (isSelected) 6.dp else 4.dp, isActive = isSelected)
+                            .plaspam3DGlassOrb(elevation = if (isSelected) 6.dp else 4.dp, isActive = isSelected)
                             .border(
                                 width = if (isSelected) 2.2.dp else 1.5.dp,
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        GwowGlassTokens.PrimaryIndigo,
-                                        GwowGlassTokens.SecondaryViolet,
-                                        GwowGlassTokens.HighlightPink
+                                        PlaspamGlassTokens.PrimaryIndigo,
+                                        PlaspamGlassTokens.SecondaryViolet,
+                                        PlaspamGlassTokens.HighlightPink
                                     )
                                 ),
                                 shape = CircleShape
@@ -613,7 +613,7 @@ private fun BottomNavCustomItem(
                             .size(40.dp)
                             .then(
                                 if (isSelected) {
-                                    Modifier.gwow3DGlossyPill(
+                                    Modifier.plaspam3DGlossyPill(
                                         cornerRadius = 50.dp,
                                         elevation = 6.dp,
                                         gradient = Brush.linearGradient(
@@ -626,7 +626,7 @@ private fun BottomNavCustomItem(
                                         shadowColor = Color(0x555145E5)
                                     )
                                 } else {
-                                    Modifier.gwow3DGlassOrb(elevation = 4.dp, isActive = false)
+                                    Modifier.plaspam3DGlassOrb(elevation = 4.dp, isActive = false)
                                 }
                             ),
                         contentAlignment = Alignment.Center
@@ -634,7 +634,7 @@ private fun BottomNavCustomItem(
                         Icon(
                             imageVector = icon,
                             contentDescription = title,
-                            tint = if (isSelected) Color.White else GwowGlassTokens.TextPrimary,
+                            tint = if (isSelected) Color.White else PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(21.dp)
                         )
                     }
@@ -668,7 +668,7 @@ private fun BottomNavCustomItem(
                 text = title,
                 fontSize = 11.sp,
                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                color = if (isSelected) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextSecondary,
+                color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

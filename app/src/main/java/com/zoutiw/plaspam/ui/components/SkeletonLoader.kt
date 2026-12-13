@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 
 /**
  * Glossy 3D Glassmorphic Shimmer Brush for skeleton loaders with smooth, infinite specular sweep animation.
@@ -64,7 +64,7 @@ fun shimmerBrush(showShimmer: Boolean = true): Brush {
         Color(0xFFE2E8F0).copy(alpha = 0.72f)
     )
 
-    val transition = rememberInfiniteTransition(label = "gwow_shimmer_transition")
+    val transition = rememberInfiniteTransition(label = "plaspam_shimmer_transition")
     val translateAnim by transition.animateFloat(
         initialValue = -400f,
         targetValue = 1400f,
@@ -72,7 +72,7 @@ fun shimmerBrush(showShimmer: Boolean = true): Brush {
             animation = tween(durationMillis = 1150, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "gwow_shimmer_translate"
+        label = "plaspam_shimmer_translate"
     )
 
     return Brush.linearGradient(
@@ -160,7 +160,7 @@ private fun SkeletonFeaturedKnowledgeCard(
         modifier = modifier
             .width(236.dp)
             .height(182.dp)
-            .gwowWhiteGlassCard(
+            .plaspamWhiteGlassCard(
                 cornerRadius = 22.dp,
                 elevation = 4.dp,
                 surfaceColor = Color(0xFFFFFFFF),

@@ -36,7 +36,7 @@ import com.zoutiw.plaspam.R
  * Centralized Category Representation for Plaspam.
  * Every category is mapped to a genuine 3D Glass PNG illustration.
  */
-enum class GwowCategory(
+enum class PlaspamCategory(
     val id: String,
     val canonicalTitle: String,
     @DrawableRes val drawableRes: Int,
@@ -102,53 +102,53 @@ enum class GwowCategory(
  * into its corresponding 3D Glass illustration.
  * Always guarantees a safe fallback without crashing.
  */
-object GwowCategoryRegistry {
+object PlaspamCategoryRegistry {
 
-    fun resolve(identifierOrLabel: String?): GwowCategory {
-        if (identifierOrLabel.isNullOrBlank()) return GwowCategory.GENERAL
+    fun resolve(identifierOrLabel: String?): PlaspamCategory {
+        if (identifierOrLabel.isNullOrBlank()) return PlaspamCategory.GENERAL
         val query = identifierOrLabel.trim().lowercase()
 
         return when {
             // Masterclass & Education
             query == "masterclass" || query == "education" || query == "konesans" ||
             query.contains("masterclass") || query.contains("konesans") || query.contains("kou konplè") ||
-            query.contains("edikatif") || query.contains("kou") -> GwowCategory.MASTERCLASS
+            query.contains("edikatif") || query.contains("kou") -> PlaspamCategory.MASTERCLASS
 
             // AI & Technology
             query == "ai" || query == "ai_tech" || query == "tech" || query.contains("kodaj") ||
             query.contains("prompt") || query.contains("robot") || query.contains("automation") ||
-            query.contains("teknoloji") || query.contains("dev") -> GwowCategory.AI_TECH
+            query.contains("teknoloji") || query.contains("dev") -> PlaspamCategory.AI_TECH
 
             // Video & Media
             query == "video" || query.contains("videyo") || query.contains("media3") ||
-            query.contains("compose & media3") || query.contains("movie") || query.contains("stream") -> GwowCategory.VIDEO
+            query.contains("compose & media3") || query.contains("movie") || query.contains("stream") -> PlaspamCategory.VIDEO
 
             // Audio & Music
             query == "audio" || query.contains("podcast") || query.contains("odyo") ||
-            query.contains("mizik") || query.contains("beats") || query.contains("sound") -> GwowCategory.AUDIO
+            query.contains("mizik") || query.contains("beats") || query.contains("sound") -> PlaspamCategory.AUDIO
 
             // SaaS & Business
             query == "business" || query == "saas" || query.contains("biznis") ||
-            query.contains("monetizasyon") || query.contains("antreprenè") || query.contains("finans") -> GwowCategory.BUSINESS
+            query.contains("monetizasyon") || query.contains("antreprenè") || query.contains("finans") -> PlaspamCategory.BUSINESS
 
             // Design & UI/UX
             query == "design" || query == "ui_ux" || query.contains("ui/ux") ||
-            query.contains("konsepsyon") || query.contains("tokens") || query.contains("motion") -> GwowCategory.DESIGN
+            query.contains("konsepsyon") || query.contains("tokens") || query.contains("motion") -> PlaspamCategory.DESIGN
 
             // Gifts & Rewards
             query == "gifts" || query == "rewards" || query.contains("kado") ||
             query.contains("badj") || query.contains("diaman") || query.contains("trophy") ||
-            query.contains("pk battle") -> GwowCategory.GIFTS
+            query.contains("pk battle") -> PlaspamCategory.GIFTS
 
             // Community & Live
             query == "community" || query == "live" || query.contains("kominote") ||
-            query.contains("gwoup") || query.contains("zanmi") || query.contains("broadcast") -> GwowCategory.COMMUNITY
+            query.contains("gwoup") || query.contains("zanmi") || query.contains("broadcast") -> PlaspamCategory.COMMUNITY
 
             // Security & License
             query == "security" || query.contains("sekirite") || query.contains("lisans") ||
-            query.contains("watermark") || query.contains("debloke") || query.contains("verifye") -> GwowCategory.SECURITY
+            query.contains("watermark") || query.contains("debloke") || query.contains("verifye") -> PlaspamCategory.SECURITY
 
-            else -> GwowCategory.GENERAL
+            else -> PlaspamCategory.GENERAL
         }
     }
 
@@ -169,16 +169,16 @@ object GwowCategoryRegistry {
  * a crisp, glossy glassmorphic badge with specular edge and preserved label.
  */
 @Composable
-fun GwowCategoryBadge(
+fun PlaspamCategoryBadge(
     category: String,
     modifier: Modifier = Modifier,
     iconSize: Dp = 16.dp,
     fontSize: TextUnit = 11.sp,
-    textColor: Color = GwowGlassTokens.PrimaryIndigo,
+    textColor: Color = PlaspamGlassTokens.PrimaryIndigo,
     backgroundColor: Color = Color(0xFFEEF2FF),
     borderColor: Color = Color(0xFFDCE4FF)
 ) {
-    val categoryItem = GwowCategoryRegistry.resolve(category)
+    val categoryItem = PlaspamCategoryRegistry.resolve(category)
     val shape = RoundedCornerShape(50.dp)
 
     Surface(

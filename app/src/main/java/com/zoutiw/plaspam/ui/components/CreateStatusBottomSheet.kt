@@ -171,10 +171,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
-import com.zoutiw.plaspam.ui.theme.GwowRose
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
@@ -1522,15 +1522,6 @@ fun applySmartStatusTagToken(currentText: String, token: String, maxLength: Int 
     return if (candidate.length <= maxLength) candidate else currentText
 }
 
-private val CuratedVisualBackdrops = listOf(
-    "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=900&q=80" to "Abstrait Indigo",
-    "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=900&q=80" to "Cyber Tech Studio",
-    "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80" to "Inovasyon Digital",
-    "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=900&q=80" to "Prism Aurora",
-    "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=900&q=80" to "Matrix Kòd",
-    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80" to "Orizon Tropikal"
-)
-
 private val AmbientAudioTracks = listOf(
     "Odyo Pwofesyonèl - Plaspam Master Vibes",
     "Lo-Fi Focus & Coding Beats",
@@ -2432,7 +2423,7 @@ fun CreateStatusBottomSheet(
                         .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(GwowIndigoPrimary, GwowCyanAccent, GwowEmerald)
+                                listOf(PlaspamIndigoPrimary, PlaspamCyanAccent, PlaspamEmerald)
                             )
                         )
                 )
@@ -2480,7 +2471,7 @@ fun CreateStatusBottomSheet(
                     modifier = Modifier
                         .size(44.dp)
                         .background(
-                            Brush.sweepGradient(listOf(GwowIndigoPrimary, GwowCyanAccent, GwowEmerald, GwowIndigoPrimary)),
+                            Brush.sweepGradient(listOf(PlaspamIndigoPrimary, PlaspamCyanAccent, PlaspamEmerald, PlaspamIndigoPrimary)),
                             CircleShape
                         ),
                     contentAlignment = Alignment.Center
@@ -2543,7 +2534,7 @@ fun CreateStatusBottomSheet(
                                         else -> Icons.Default.Public
                                     },
                                     contentDescription = null,
-                                    tint = GwowEmerald,
+                                    tint = PlaspamEmerald,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Text(
@@ -2575,7 +2566,7 @@ fun CreateStatusBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.AccessTime,
                                     contentDescription = null,
-                                    tint = GwowCyanAccent,
+                                    tint = PlaspamCyanAccent,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Text(
@@ -2599,7 +2590,7 @@ fun CreateStatusBottomSheet(
                     enabled = canPublish,
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = GwowIndigoPrimary,
+                        containerColor = PlaspamIndigoPrimary,
                         disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
                     ),
                     contentPadding = PaddingValues(0.dp),
@@ -2613,7 +2604,7 @@ fun CreateStatusBottomSheet(
                             .background(
                                 if (canPublish) {
                                     Brush.horizontalGradient(
-                                        listOf(GwowIndigoPrimary, Color(0xFF4F46E5), GwowCyanAccent)
+                                        listOf(PlaspamIndigoPrimary, Color(0xFF4F46E5), PlaspamCyanAccent)
                                     )
                                 } else {
                                     Brush.horizontalGradient(
@@ -2676,7 +2667,7 @@ fun CreateStatusBottomSheet(
                         val isSelected = selectedMode == modeKey ||
                             (modeKey == "PHOTO" && (selectedMode == "PHOTO" || selectedMode == "VIDEO"))
                         val tabBgColor by animateColorAsState(
-                            targetValue = if (isSelected) GwowIndigoPrimary else Color.Transparent,
+                            targetValue = if (isSelected) PlaspamIndigoPrimary else Color.Transparent,
                             animationSpec = tween(200),
                             label = "mode_tab_bg"
                         )
@@ -2925,8 +2916,8 @@ fun CreateStatusBottomSheet(
                                     modifier = Modifier
                                         .size(56.dp)
                                         .clip(CircleShape)
-                                        .background(GwowIndigoPrimary.copy(alpha = 0.22f))
-                                        .border(1.dp, GwowCyanAccent.copy(alpha = 0.65f), CircleShape),
+                                        .background(PlaspamIndigoPrimary.copy(alpha = 0.22f))
+                                        .border(1.dp, PlaspamCyanAccent.copy(alpha = 0.65f), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -3126,7 +3117,7 @@ fun CreateStatusBottomSheet(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = if (isRecordingVoice) GwowRose else activeGradient.accentColor,
+                                color = if (isRecordingVoice) PlaspamRose else activeGradient.accentColor,
                                 shadowElevation = 6.dp,
                                 modifier = Modifier
                                     .size(54.dp)
@@ -3180,7 +3171,7 @@ fun CreateStatusBottomSheet(
                                                 .height((30f * animatedFactor).dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (isRecordingVoice) GwowRose else activeGradient.accentColor
+                                                    if (isRecordingVoice) PlaspamRose else activeGradient.accentColor
                                                 )
                                         )
                                     }
@@ -3618,8 +3609,8 @@ fun CreateStatusBottomSheet(
                         // Import Photo / Video Button
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = GwowIndigoPrimary.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, GwowIndigoPrimary.copy(alpha = 0.4f)),
+                            color = PlaspamIndigoPrimary.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, PlaspamIndigoPrimary.copy(alpha = 0.4f)),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .clickable {
@@ -3637,14 +3628,14 @@ fun CreateStatusBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.PhotoLibrary,
                                     contentDescription = "Enpòte Foto oswa Videyo",
-                                    tint = if (isDark) GwowCyanAccent else GwowIndigoPrimary,
+                                    tint = if (isDark) PlaspamCyanAccent else PlaspamIndigoPrimary,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = "Enpòte Foto / Videyo",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isDark) GwowCyanAccent else GwowIndigoPrimary,
+                                        color = if (isDark) PlaspamCyanAccent else PlaspamIndigoPrimary,
                                         fontSize = 11.5.sp
                                     )
                                 )
@@ -3693,8 +3684,8 @@ fun CreateStatusBottomSheet(
                                 // Image Laboratory Button ("Laboratwa Imaj")
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = GwowCyanAccent.copy(alpha = 0.14f),
-                                    border = BorderStroke(1.dp, GwowCyanAccent.copy(alpha = 0.55f)),
+                                    color = PlaspamCyanAccent.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.dp, PlaspamCyanAccent.copy(alpha = 0.55f)),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
                                         .clickable {
@@ -3710,14 +3701,14 @@ fun CreateStatusBottomSheet(
                                         Icon(
                                             imageVector = Icons.Default.Edit,
                                             contentDescription = "Laboratwa Imaj",
-                                            tint = if (isDark) GwowCyanAccent else GwowIndigoPrimary,
+                                            tint = if (isDark) PlaspamCyanAccent else PlaspamIndigoPrimary,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = "Laboratwa Imaj",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isDark) GwowCyanAccent else GwowIndigoPrimary,
+                                                color = if (isDark) PlaspamCyanAccent else PlaspamIndigoPrimary,
                                                 fontSize = 11.5.sp
                                             )
                                         )
@@ -3753,7 +3744,7 @@ fun CreateStatusBottomSheet(
 
                     // Clean Description Input (Deskripsyon) outside the image preview, styled by the modern Tt font selector
                     val smartTagVisualTransformation = rememberStatusSmartTagVisualTransformation(
-                        hashtagColor = GwowIndigoPrimary,
+                        hashtagColor = PlaspamIndigoPrimary,
                         mentionColor = Color(0xFFD97706)
                     )
                     val descriptionTextStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -3764,7 +3755,7 @@ fun CreateStatusBottomSheet(
                         fontSize = 14.sp,
                         shadow = if (fontStyleIndex == 3) {
                             Shadow(
-                                color = GwowCyanAccent.copy(alpha = 0.65f),
+                                color = PlaspamCyanAccent.copy(alpha = 0.65f),
                                 offset = Offset(0f, 0f),
                                 blurRadius = 10f
                             )
@@ -3780,7 +3771,7 @@ fun CreateStatusBottomSheet(
                             value = content,
                             onValueChange = { if (it.length <= 500) content = it },
                             maxLines = 4,
-                            cursorBrush = SolidColor(GwowIndigoPrimary),
+                            cursorBrush = SolidColor(PlaspamIndigoPrimary),
                             visualTransformation = smartTagVisualTransformation,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Sentences,
@@ -3909,7 +3900,7 @@ fun CreateStatusBottomSheet(
                                 tabs.forEach { (idx, label, icon) ->
                                     val isSelectedTab = attachmentTabIndex == idx
                                     val tabBg by animateColorAsState(
-                                        targetValue = if (isSelectedTab) GwowIndigoPrimary else Color.Transparent,
+                                        targetValue = if (isSelectedTab) PlaspamIndigoPrimary else Color.Transparent,
                                         animationSpec = tween(180),
                                         label = "status_attach_tab_bg"
                                     )
@@ -4020,7 +4011,7 @@ fun CreateStatusBottomSheet(
                                             Icon(
                                                 imageVector = Icons.Default.AutoAwesome,
                                                 contentDescription = null,
-                                                tint = GwowCyanAccent,
+                                                tint = PlaspamCyanAccent,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Text(
@@ -4051,7 +4042,7 @@ fun CreateStatusBottomSheet(
                                                 Surface(
                                                     shape = RoundedCornerShape(50),
                                                     color = if (isSelectedFilter) {
-                                                        GwowIndigoPrimary
+                                                        PlaspamIndigoPrimary
                                                     } else {
                                                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                                                     },
@@ -4126,11 +4117,11 @@ fun CreateStatusBottomSheet(
                                                             fontWeight = FontWeight.ExtraBold,
                                                             fontSize = 11.sp,
                                                             color = if (isTagActive) {
-                                                                if (isDark) Color.White else GwowIndigoPrimary
+                                                                if (isDark) Color.White else PlaspamIndigoPrimary
                                                             } else if (tagItem.isMention) {
                                                                 if (isDark) Color(0xFFFDE047) else Color(0xFFB45309)
                                                             } else {
-                                                                if (isDark) Color(0xFF7DD3FC) else GwowIndigoPrimary
+                                                                if (isDark) Color(0xFF7DD3FC) else PlaspamIndigoPrimary
                                                             }
                                                         )
                                                     )
@@ -4330,8 +4321,8 @@ fun CreateStatusBottomSheet(
                                 // Button to Pick Local Sound File from Phone Storage
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
-                                    color = GwowIndigoPrimary.copy(alpha = 0.14f),
-                                    border = BorderStroke(1.2.dp, GwowCyanAccent.copy(alpha = 0.65f)),
+                                    color = PlaspamIndigoPrimary.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.2.dp, PlaspamCyanAccent.copy(alpha = 0.65f)),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(16.dp))
@@ -4358,7 +4349,7 @@ fun CreateStatusBottomSheet(
                                                     .clip(CircleShape)
                                                     .background(
                                                         Brush.linearGradient(
-                                                            listOf(GwowIndigoPrimary, GwowCyanAccent)
+                                                            listOf(PlaspamIndigoPrimary, PlaspamCyanAccent)
                                                         )
                                                     ),
                                                 contentAlignment = Alignment.Center
@@ -4396,7 +4387,7 @@ fun CreateStatusBottomSheet(
                                         Icon(
                                             imageVector = Icons.Default.FolderOpen,
                                             contentDescription = "Ouvri fichye odyo",
-                                            tint = if (isDark) GwowCyanAccent else GwowIndigoPrimary,
+                                            tint = if (isDark) PlaspamCyanAccent else PlaspamIndigoPrimary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -4410,7 +4401,7 @@ fun CreateStatusBottomSheet(
                                     Icon(
                                         imageVector = Icons.Default.GraphicEq,
                                         contentDescription = null,
-                                        tint = GwowCyanAccent,
+                                        tint = PlaspamCyanAccent,
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Text(
@@ -4426,13 +4417,13 @@ fun CreateStatusBottomSheet(
                                         Surface(
                                             shape = RoundedCornerShape(13.dp),
                                             color = if (isTrackSelected) {
-                                                GwowCyanAccent.copy(alpha = 0.16f)
+                                                PlaspamCyanAccent.copy(alpha = 0.16f)
                                             } else {
                                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                                             },
                                             border = BorderStroke(
                                                 width = if (isTrackSelected) 1.2.dp else 0.8.dp,
-                                                color = if (isTrackSelected) GwowCyanAccent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                                                color = if (isTrackSelected) PlaspamCyanAccent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                                             ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -4457,7 +4448,7 @@ fun CreateStatusBottomSheet(
                                                     Icon(
                                                         imageVector = if (isTrackSelected) Icons.Default.GraphicEq else Icons.Default.MusicNote,
                                                         contentDescription = null,
-                                                        tint = if (isTrackSelected) GwowCyanAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        tint = if (isTrackSelected) PlaspamCyanAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.size(15.dp)
                                                     )
                                                     Text(
@@ -4465,7 +4456,7 @@ fun CreateStatusBottomSheet(
                                                         style = MaterialTheme.typography.labelSmall.copy(
                                                             fontWeight = if (isTrackSelected) FontWeight.ExtraBold else FontWeight.Medium,
                                                             color = if (isTrackSelected) {
-                                                                if (isDark) GwowCyanAccent else GwowIndigoPrimary
+                                                                if (isDark) PlaspamCyanAccent else PlaspamIndigoPrimary
                                                             } else {
                                                                 MaterialTheme.colorScheme.onSurface
                                                             }
@@ -4478,7 +4469,7 @@ fun CreateStatusBottomSheet(
                                                     Icon(
                                                         imageVector = Icons.Default.CheckCircle,
                                                         contentDescription = "Chwazi",
-                                                        tint = GwowCyanAccent,
+                                                        tint = PlaspamCyanAccent,
                                                         modifier = Modifier.size(15.dp)
                                                     )
                                                 }

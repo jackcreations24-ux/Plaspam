@@ -1,6 +1,9 @@
 package com.zoutiw.plaspam
 
-import com.zoutiw.plaspam.data.mock.MockChatData
+import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
+import com.zoutiw.plaspam.data.model.Conversation
+import com.zoutiw.plaspam.data.model.User
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -9,14 +12,24 @@ class ChatListScreenTest {
 
     @Before
     fun setUp() {
-        MockChatData.clearReadConversationsForTesting()
+        PlaspamChatStateStore.clearReadConversationsForTesting()
     }
 
     @Test
-    fun testCleanChatStateHasZeroFakeData() {
-        assertTrue(MockChatData.sampleUsers.isEmpty())
-        assertTrue(MockChatData.sampleConversations.isEmpty())
-        assertTrue(MockChatData.sampleStatuses.isEmpty())
-        assertTrue(MockChatData.samplePhoneContacts.isEmpty())
+    fun testPlaspamChatStateStoreTracksAndClearsReadState() {
+        assertTrue(PlaspamChatStateStore.readConversationState.isEmpty())
+
+        val conv = Conversation(
+            id = "conv_real_1",
+            participant = User("u1", "manm1", "Manm 1", "", ""),
+            lastMessage = "Bonjou",
+            unreadCount = 3
+        )
+        PlaspamChatStateStore.markConversationRead("conv_real_1")
+        val updated = PlaspamChatStateStore.applyReadState(listOf(conv))
+        assertEquals(0, updated.first().unreadCount)
+
+        PlaspamChatStateStore.clearReadConversationsForTesting()
+        assertTrue(PlaspamChatStateStore.readConversationState.isEmpty())
     }
 }

@@ -56,9 +56,9 @@ import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.ConversationCategory
 import com.zoutiw.plaspam.data.model.MessagePreviewType
 import com.zoutiw.plaspam.data.model.MessageStatus
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
 
 /**
  * Individual Conversation Item Row with responsive avatar, online indicator,
@@ -155,7 +155,7 @@ internal fun ConversationRowItem(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = "Verifye",
-                            tint = GwowCyanAccent,
+                            tint = PlaspamCyanAccent,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -214,7 +214,7 @@ internal fun ConversationRowItem(
                                 Icon(
                                     imageVector = Icons.Default.DoneAll,
                                     contentDescription = "Li",
-                                    tint = GwowCyanAccent,
+                                    tint = PlaspamCyanAccent,
                                     modifier = Modifier
                                         .size(15.dp)
                                         .padding(end = 4.dp)
@@ -304,7 +304,7 @@ internal fun ConversationRowItem(
                                 text = "ap ekri...",
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 13.5.sp,
-                                    color = GwowCyanAccent,
+                                    color = PlaspamCyanAccent,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 maxLines = 1
@@ -542,7 +542,7 @@ fun SegmentedStoryRing(
                 brush = if (isAllViewed) {
                     Brush.sweepGradient(listOf(Color.Gray.copy(alpha = 0.5f), Color.DarkGray))
                 } else {
-                    Brush.sweepGradient(listOf(GwowIndigoPrimary, GwowCyanAccent, GwowEmerald))
+                    Brush.sweepGradient(listOf(PlaspamIndigoPrimary, PlaspamCyanAccent, PlaspamEmerald))
                 },
                 startAngle = startAngle,
                 sweepAngle = segmentSweep,

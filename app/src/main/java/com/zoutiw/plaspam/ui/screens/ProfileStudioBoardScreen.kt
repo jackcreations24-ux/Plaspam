@@ -66,12 +66,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.zoutiw.plaspam.data.model.LiveRoomSession
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.User
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.ui.res.painterResource
-import com.zoutiw.plaspam.ui.theme.GwowCategoryRegistry
+import com.zoutiw.plaspam.ui.theme.PlaspamCategoryRegistry
+import java.util.Locale
 
 @Composable
 fun ProfileStudioBoardScreen(
@@ -84,6 +86,8 @@ fun ProfileStudioBoardScreen(
     onOpenPayoutSetup: () -> Unit, // Opens dedicated payout setup screen
     savedPaymentMethod: String,
     onEditPostAdvanced: ((Post, String, String, String, Double, List<String>, String, Boolean) -> Unit)? = null,
+    liveSessions: List<LiveRoomSession> = emptyList(),
+    transactionHistory: List<Triple<String, String, String>> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Pèfòmans, 1 = Kontwòl Kontni, 2 = Monetizasyon
@@ -169,7 +173,7 @@ fun ProfileStudioBoardScreen(
 
                             Column {
                                 Text(
-                                    text = "Gwow Studio Board",
+                                    text = "Plaspam Studio Board",
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Black,
                                     fontSize = 18.sp
@@ -233,7 +237,11 @@ fun ProfileStudioBoardScreen(
                 ) {
                     when (selectedTab) {
                         0 -> {
-                            StudioAnalyticsSection(userPosts = userPosts)
+                            StudioAnalyticsSection(
+                                userPosts = userPosts,
+                                liveSessions = liveSessions,
+                                hostUserId = currentUser.id
+                            )
                         }
                         1 -> {
                             StudioContentControlSection(
@@ -247,6 +255,9 @@ fun ProfileStudioBoardScreen(
                         2 -> {
                             StudioMonetizationSection(
                                 savedPaymentMethod = savedPaymentMethod,
+                                liveSessions = liveSessions,
+                                hostUserId = currentUser.id,
+                                transactionHistory = transactionHistory,
                                 onOpenPayouts = {
                                     if (savedPaymentMethod.isBlank() || savedPaymentMethod.contains("poko")) {
                                         onOpenPayoutSetup()
@@ -333,26 +344,36 @@ fun StudioScreenTabButton(
 }
 
 @Composable
-fun StudioAnalyticsSection(userPosts: List<Post>) {
-    val sampleData = if (userPosts.isNotEmpty()) {
-        userPosts.take(6).map { post ->
-            Triple(
-                if (post.title.isNotBlank()) post.title.take(10) + "..." else "Videyo",
-                post.viewsCount.toFloat().coerceAtLeast(150f),
-                (post.likesCount + post.commentsCount * 4).toFloat().coerceAtLeast(30f)
-            )
-        }
+fun StudioAnalyticsSection(
+    userPosts: List<Post>,
+    liveSessions: List<LiveRoomSession> = emptyList(),
+    hostUserId: String = ""
+) {
+    val totalViews = userPosts.sumOf { it.viewsCount.coerceAtLeast(0) }
+    val totalEngagement = userPosts.sumOf { (it.likesCount + it.commentsCount).coerceAtLeast(0) }
+    val engagementRatePercent = if (totalViews > 0) {
+        (totalEngagement * 100.0 / totalViews).coerceAtMost(100.0)
     } else {
-        listOf(
-            Triple("Kiltirèl Ayiti", 4200f, 650f),
-            Triple("Konpa Live", 8900f, 1400f),
-            Triple("Rap Kreyòl", 3100f, 480f),
-            Triple("Istwa Peyi", 6700f, 920f)
-        )
+        0.0
     }
 
-    val totalViews = sampleData.sumOf { it.second.toDouble() }.toInt()
-    val totalEngagement = sampleData.sumOf { it.third.toDouble() }.toInt()
+    val userLives = remember(liveSessions, hostUserId) {
+        if (hostUserId.isBlank()) liveSessions else liveSessions.filter { it.host.id == hostUserId }
+    }
+    val totalLives = userLives.size
+    val totalLiveViewers = userLives.sumOf { it.viewerCount.coerceAtLeast(it.peakViewerCount).coerceAtLeast(0) }
+    val peakConcurrent = userLives.maxOfOrNull { it.peakViewerCount.coerceAtLeast(0) } ?: 0
+    val totalLiveLikes = userLives.sumOf { it.likesCount.coerceAtLeast(0) }
+    val nowMs = System.currentTimeMillis()
+    val totalLiveHours = userLives.sumOf { session ->
+        if (session.startedAtMs > 0L) ((nowMs - session.startedAtMs).coerceAtLeast(0L)) / 3_600_000.0 else 0.0
+    }
+    val avgWatchMinutes = if (totalLives == 0) 0 else ((totalLiveHours * 60.0) / totalLives).toInt().coerceAtLeast(0)
+    val liveEngagementPercent = if (totalLiveViewers > 0) {
+        (totalLiveLikes * 100.0 / totalLiveViewers).coerceAtMost(100.0)
+    } else {
+        0.0
+    }
 
     Column(
         modifier = Modifier
@@ -389,18 +410,30 @@ fun StudioAnalyticsSection(userPosts: List<Post>) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    StudioStatItem(label = "Total Live", value = "14", modifier = Modifier.weight(1f))
-                    StudioStatItem(label = "Lè Streaming", value = "38.5h", modifier = Modifier.weight(1f))
-                    StudioStatItem(label = "Total Vizitè", value = "24.8K", modifier = Modifier.weight(1f))
+                    StudioStatItem(label = "Total Live", value = totalLives.toString(), modifier = Modifier.weight(1f))
+                    StudioStatItem(label = "Lè Streaming", value = String.format(Locale.US, "%.1fh", totalLiveHours), modifier = Modifier.weight(1f))
+                    StudioStatItem(
+                        label = "Total Vizitè",
+                        value = when {
+                            totalLiveViewers >= 1_000_000 -> String.format(Locale.US, "%.1fM", totalLiveViewers / 1_000_000.0)
+                            totalLiveViewers >= 1_000 -> String.format(Locale.US, "%.1fK", totalLiveViewers / 1_000.0)
+                            else -> totalLiveViewers.toString()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    StudioStatItem(label = "Peak Concurrent", value = "1,890", modifier = Modifier.weight(1f))
-                    StudioStatItem(label = "Mwayèn Tan Gade", value = "18 min", modifier = Modifier.weight(1f))
-                    StudioStatItem(label = "Angajman Live", value = "94.2%", modifier = Modifier.weight(1f))
+                    StudioStatItem(label = "Peak Concurrent", value = String.format(Locale.US, "%,d", peakConcurrent), modifier = Modifier.weight(1f))
+                    StudioStatItem(label = "Mwayèn Tan Gade", value = "$avgWatchMinutes min", modifier = Modifier.weight(1f))
+                    StudioStatItem(
+                        label = "Angajman Live",
+                        value = if (totalLiveViewers == 0) "0%" else String.format(Locale.US, "%.1f%%", liveEngagementPercent),
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -429,14 +462,14 @@ fun StudioAnalyticsSection(userPosts: List<Post>) {
                         fontSize = 11.sp
                     )
                     Text(
-                        text = "%,d".format(totalViews),
+                        text = String.format(Locale.US, "%,d", totalViews),
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Black,
                         fontSize = 20.sp
                     )
                     Text(
-                        text = "+14.2% jodi a",
-                        color = Color(0xFF00C853),
+                        text = if (userPosts.isEmpty()) "Okenn pòs poko pibliye" else "${userPosts.size} piblikasyon reyèl",
+                        color = if (totalViews > 0) Color(0xFF00C853) else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -463,14 +496,14 @@ fun StudioAnalyticsSection(userPosts: List<Post>) {
                         fontSize = 11.sp
                     )
                     Text(
-                        text = "%,d".format(totalEngagement),
+                        text = String.format(Locale.US, "%,d", totalEngagement),
                         color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Black,
                         fontSize = 20.sp
                     )
                     Text(
-                        text = "To 8.4% ekselan",
-                        color = Color(0xFF00C853),
+                        text = if (totalViews == 0) "To 0.0% (reyèl)" else String.format(Locale.US, "To %.1f%% reyèl", engagementRatePercent),
+                        color = if (totalEngagement > 0) Color(0xFF00C853) else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -822,13 +855,17 @@ fun StudioContentItemCard(
 fun StudioMonetizationSection(
     savedPaymentMethod: String,
     onOpenPayouts: () -> Unit,
-    onChangePaymentMethod: () -> Unit
+    onChangePaymentMethod: () -> Unit,
+    liveSessions: List<LiveRoomSession> = emptyList(),
+    hostUserId: String = "",
+    transactionHistory: List<Triple<String, String, String>> = emptyList()
 ) {
-    val transactionHistory = listOf(
-        Triple("15 Oktòb 2026", "$450.00 USD", "PayPal (Konfime)"),
-        Triple("02 Oktòb 2026", "$320.00 USD", "MonCash (Konfime)"),
-        Triple("20 Septanm 2026", "$655.80 USD", "PayPal (Konfime)")
-    )
+    val userLives = remember(liveSessions, hostUserId) {
+        if (hostUserId.isBlank()) liveSessions else liveSessions.filter { it.host.id == hostUserId }
+    }
+    val totalDiamonds = userLives.sumOf { it.totalDiamondsEarned.coerceAtLeast(0) }
+    val totalAvailableUsd = totalDiamonds * 0.125
+    val pendingUsd = 0.0
 
     Column(
         modifier = Modifier
@@ -837,7 +874,7 @@ fun StudioMonetizationSection(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Detailed Live Revenue Breakdown Card (Detay Revni Live & Dyamèt)
-        StudioLiveMonetizationBreakdownCard()
+        StudioLiveMonetizationBreakdownCard(totalDiamonds = totalDiamonds)
 
         // 1. Dashboard Balances Card (Edge-to-edge)
         Card(
@@ -895,14 +932,14 @@ fun StudioMonetizationSection(
                                 fontSize = 11.sp
                             )
                             Text(
-                                text = "$1,425.80",
+                                text = String.format(Locale.US, "$%,.2f", totalAvailableUsd),
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 18.sp
                             )
                             Text(
-                                text = "Disponib pou vèsman",
-                                color = Color(0xFF00C853),
+                                text = if (totalAvailableUsd > 0.0) "Disponib pou vèsman" else "Poko gen balans disponib",
+                                color = if (totalAvailableUsd > 0.0) Color(0xFF00C853) else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -927,14 +964,14 @@ fun StudioMonetizationSection(
                                 fontSize = 11.sp
                             )
                             Text(
-                                text = "$250.00",
+                                text = String.format(Locale.US, "$%,.2f", pendingUsd),
                                 color = MaterialTheme.colorScheme.secondary,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 18.sp
                             )
                             Text(
-                                text = "Ap trete nan 3 jou",
-                                color = MaterialTheme.colorScheme.primary,
+                                text = "Okenn montan an atant",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1041,41 +1078,58 @@ fun StudioMonetizationSection(
                     )
                 }
 
-                transactionHistory.forEach { (date, amount, method) ->
+                if (transactionHistory.isEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.Center
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = method,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
-                            )
-                            Text(
-                                text = "Dat: $date",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 10.5.sp
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = amount,
-                                color = Color(0xFF00C853),
-                                fontWeight = FontWeight.Black,
-                                fontSize = 13.sp
-                            )
-                            Text(
-                                text = "Resevwa",
-                                color = Color(0xFF00C853).copy(alpha = 0.8f),
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                        Text(
+                            text = "Okenn tranzaksyon peman poko anrejistre.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    transactionHistory.forEach { (date, amount, method) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = method,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    text = "Dat: $date",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 10.5.sp
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = amount,
+                                    color = Color(0xFF00C853),
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    text = "Resevwa",
+                                    color = Color(0xFF00C853).copy(alpha = 0.8f),
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -1103,7 +1157,7 @@ fun StudioMonetizationSection(
                     fontSize = 13.sp
                 )
                 Text(
-                    text = "Ou gen 3 kontra sponsor aktif sou chèn ou an. Pwochen verifikasyon revni ap fèt nan 5 jou.",
+                    text = "Okenn kontra sponsor aktif poko anrejistre sou chèn ou an. Kontinye pibliye kontni reyèl pou debloke patenarya yo.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
@@ -1113,7 +1167,12 @@ fun StudioMonetizationSection(
 }
 
 @Composable
-fun StudioLiveMonetizationBreakdownCard() {
+fun StudioLiveMonetizationBreakdownCard(totalDiamonds: Int = 0) {
+    val safeDiamonds = totalDiamonds.coerceAtLeast(0)
+    val totalUsd = safeDiamonds * 0.125
+    val totalUsdFormatted = String.format(Locale.US, "$%,.2f USD", totalUsd)
+    val diamondsFormatted = "${String.format(Locale.US, "%,d", safeDiamonds)} 💎"
+
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -1139,9 +1198,9 @@ fun StudioLiveMonetizationBreakdownCard() {
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StudioRevenueRow(category = "Kado Live & Sòt Kado Vityèl", amountUsd = "$980.40 USD", diamonds = "7,850 💎")
-                StudioRevenueRow(category = "Badj Abòman Live (Subscriber Badges)", amountUsd = "$325.00 USD", diamonds = "2,600 💎")
-                StudioRevenueRow(category = "PK Battle Bonus & Jiris Rewards", amountUsd = "$120.40 USD", diamonds = "960 💎")
+                StudioRevenueRow(category = "Kado Live & Sòt Kado Vityèl", amountUsd = totalUsdFormatted, diamonds = diamondsFormatted)
+                StudioRevenueRow(category = "Badj Abòman Live (Subscriber Badges)", amountUsd = "$0.00 USD", diamonds = "0 💎")
+                StudioRevenueRow(category = "PK Battle Bonus & Jiris Rewards", amountUsd = "$0.00 USD", diamonds = "0 💎")
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
@@ -1152,7 +1211,7 @@ fun StudioLiveMonetizationBreakdownCard() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = "Total Revni Live Kimilatif", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(text = "$1,425.80 USD (11,410 💎)", color = Color(0xFFFFD700), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                Text(text = "$totalUsdFormatted ($diamondsFormatted)", color = Color(0xFFFFD700), fontWeight = FontWeight.Black, fontSize = 14.sp)
             }
         }
     }
@@ -1160,7 +1219,7 @@ fun StudioLiveMonetizationBreakdownCard() {
 
 @Composable
 fun StudioRevenueRow(category: String, amountUsd: String, diamonds: String) {
-    val categoryItem = GwowCategoryRegistry.resolve(category)
+    val categoryItem = PlaspamCategoryRegistry.resolve(category)
     Row(
         modifier = Modifier
             .fillMaxWidth()

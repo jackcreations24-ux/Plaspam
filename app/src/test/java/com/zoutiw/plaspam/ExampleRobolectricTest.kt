@@ -25,7 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.ui.components.YouTubeSearchContent
+import com.zoutiw.plaspam.ui.components.PlaspamSearchContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -133,9 +133,9 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("live_room_gift_btn").assertIsDisplayed()
 
     // Tapping unoccupied screen (live_room_stage) increments Likes counter
-    composeTestRule.onNodeWithTag("live_room_likes_pill").assertTextContains("❤️ 18420")
+    composeTestRule.onNodeWithTag("live_room_likes_pill").assertTextContains("❤️ 0")
     composeTestRule.onNodeWithTag("live_room_stage").performClick()
-    composeTestRule.onNodeWithTag("live_room_likes_pill").assertTextContains("❤️ 18421")
+    composeTestRule.onNodeWithTag("live_room_likes_pill").assertTextContains("❤️ 1")
 
     // When comment input is empty, clicking live_room_chat_send_btn opens the Attachment Panel
     composeTestRule.onNodeWithTag("live_room_attachment_panel").assertDoesNotExist()
@@ -211,6 +211,12 @@ class ExampleRobolectricTest {
       )
     }
 
+    // Open VIP Gift Drawer and send a gift to trigger the 3D Gift celebration overlay
+    composeTestRule.onNodeWithTag("live_room_gift_btn").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("live_room_gift_item_gift_crown").performClick()
+    composeTestRule.waitForIdle()
+
     // 3D Gift animation overlay is rendered with celestial aura and sender ribbon
     composeTestRule.onNodeWithTag("gift_animation_overlay").assertIsDisplayed()
   }
@@ -263,7 +269,7 @@ class ExampleRobolectricTest {
     )
 
     composeTestRule.setContent {
-      YouTubeSearchContent(
+      PlaspamSearchContent(
         posts = listOf(samplePost),
         searchQuery = queryState,
         onSearchQueryChange = { queryState = it },

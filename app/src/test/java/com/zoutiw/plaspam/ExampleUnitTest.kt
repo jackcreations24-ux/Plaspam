@@ -96,8 +96,8 @@ class ExampleUnitTest {
   @Test
   fun testDarkThemeTokens_areTrulyDarkWithHighContrastText() {
     assertEquals(
-      com.zoutiw.plaspam.ui.theme.GwowWhiteBackground,
-      com.zoutiw.plaspam.ui.theme.GwowDarkBackground
+      com.zoutiw.plaspam.ui.theme.PlaspamWhiteBackground,
+      com.zoutiw.plaspam.ui.theme.PlaspamDarkBackground
     )
     val darkScheme = com.zoutiw.plaspam.ui.theme.DarkGlassColorScheme
     assertTrue("Dark background should be low-luminance", darkScheme.background.red < 0.15f && darkScheme.background.green < 0.15f)

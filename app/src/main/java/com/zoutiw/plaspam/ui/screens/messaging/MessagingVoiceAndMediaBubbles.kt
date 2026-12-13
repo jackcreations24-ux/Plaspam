@@ -81,8 +81,8 @@ import com.zoutiw.plaspam.ui.components.QuotedReplyMessageMeta
 import com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper
 import com.zoutiw.plaspam.ui.components.SmartVideoThumbnailImage
 import com.zoutiw.plaspam.ui.components.VideoThumbnailGenerator
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -121,8 +121,8 @@ internal fun MediaMessageBubbleContent(
                 .shadow(
                     elevation = if (isOut) 7.dp else 6.dp,
                     shape = bubbleShape,
-                    ambientColor = if (isOut) GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.24f) else GwowGlassTokens.SoftIndigoShadow,
-                    spotColor = if (isOut) GwowGlassTokens.SecondaryViolet.copy(alpha = 0.30f) else GwowGlassTokens.SoftIndigoShadow
+                    ambientColor = if (isOut) PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.24f) else PlaspamGlassTokens.SoftIndigoShadow,
+                    spotColor = if (isOut) PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.30f) else PlaspamGlassTokens.SoftIndigoShadow
                 )
                 .clip(bubbleShape)
                 .background(brush = bubbleBackgroundBrush, shape = bubbleShape)
@@ -180,13 +180,13 @@ internal fun MediaMessageBubbleContent(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .gwow3DGlassOrb(elevation = 6.dp, isActive = true),
+                            .plaspam3DGlassOrb(elevation = 6.dp, isActive = true),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.PlayCircle,
                             contentDescription = "Jwe videyo",
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -310,12 +310,12 @@ internal fun MediaMessageBubbleContent(
                 .shadow(
                     elevation = 8.dp,
                     shape = bubbleShape,
-                    ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                    spotColor = GwowGlassTokens.SoftIndigoShadow
+                    ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                    spotColor = PlaspamGlassTokens.SoftIndigoShadow
                 )
                 .clip(bubbleShape)
                 .background(
-                    if (message.mediaType == "VIDEO") Color(0xFF070B14) else GwowGlassTokens.SubtleIceSurface,
+                    if (message.mediaType == "VIDEO") Color(0xFF070B14) else PlaspamGlassTokens.SubtleIceSurface,
                     bubbleShape
                 )
                 .border(1.2.dp, bubbleBorderBrush, bubbleShape)
@@ -359,7 +359,7 @@ internal fun MediaMessageBubbleContent(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .gwow3DGlassOrb(
+                        .plaspam3DGlassOrb(
                             elevation = 6.dp,
                             isActive = true
                         ),
@@ -368,7 +368,7 @@ internal fun MediaMessageBubbleContent(
                     Icon(
                         imageVector = Icons.Default.PlayCircle,
                         contentDescription = "Jwe videyo",
-                        tint = GwowGlassTokens.PrimaryIndigo,
+                        tint = PlaspamGlassTokens.PrimaryIndigo,
                         modifier = Modifier.size(30.dp)
                     )
                 }
@@ -463,9 +463,7 @@ internal fun AudioVoiceBubbleContent(
 
     val primaryColor = if (viewOnceConsumed) framelessTimeColor else bgPreset.accentColor
     val trackColor = bgPreset.accentColor.copy(alpha = 0.22f)
-    val resolvedAvatarUrl = senderAvatarUrl.ifBlank {
-        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
-    }
+    val resolvedAvatarUrl = senderAvatarUrl
 
     DisposableEffect(message.id) {
         onDispose {
@@ -669,7 +667,7 @@ internal fun AudioVoiceBubbleContent(
                         .align(Alignment.TopEnd)
                         .size(22.dp)
                         .background(
-                            if (viewOnceConsumed) Color(0xFF64748B) else GwowGlassTokens.PrimaryIndigo,
+                            if (viewOnceConsumed) Color(0xFF64748B) else PlaspamGlassTokens.PrimaryIndigo,
                             CircleShape
                         )
                         .border(1.5.dp, Color.White, CircleShape)
@@ -743,7 +741,7 @@ internal fun AudioVoiceBubbleContent(
                         isPlaying -> "Poz nòt vwa"
                         else -> "Jwe nòt vwa"
                     },
-                    tint = GwowGlassTokens.TextPrimary,
+                    tint = PlaspamGlassTokens.TextPrimary,
                     modifier = Modifier.size(18.dp)
                 )
             }

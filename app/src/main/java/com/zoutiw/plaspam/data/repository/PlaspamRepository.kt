@@ -160,24 +160,12 @@ class PlaspamRepository(private val context: Context) {
             uniqueId = ::uniqueId
         )
         livePKBattleByRoom = liveBattleDelegate.livePKBattleByRoom
-
-        registerPlaspamKnowledgeBlueprints(feedDelegate.knowledgeDetailsMap)
         coroutineScope.launch {
-            try {
-                seedInitialDataIfNeeded()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                // Ignore transient DB closure or test teardown interruption
-            }
+            runCatching { context.applicationContext.deleteDatabase("gwow_database.db") }
+            runCatching { dao.deleteLegacyDemoPosts() }
+            runCatching { dao.deleteLegacyDemoMessages() }
+            runCatching { dao.deleteLegacyDemoNotifications() }
         }
-    }
-
-    private suspend fun seedInitialDataIfNeeded() {
-        val seededComments = seedPlaspamPostsAndCommentsIfNeeded(context, dao)
-        feedDelegate.seedComments(seededComments)
-        messagingDelegate.seedConversations(buildInitialPlaspamConversations())
-        seedPlaspamMessagesAndNotifications(dao)
     }
 
     fun clearUserDataOnLogout() {

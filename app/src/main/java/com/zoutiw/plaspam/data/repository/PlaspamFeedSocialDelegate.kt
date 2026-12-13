@@ -36,10 +36,7 @@ data class PlaspamUserAffinities(
         PostType.AUDIO.name to 2.5f,
         PostType.TEXT.name to 1.5f
     ),
-    val authorWeights: Map<String, Float> = mapOf(
-        "usr_marcus_205" to 3.5f,
-        "usr_sarah_102" to 3.0f
-    )
+    val authorWeights: Map<String, Float> = emptyMap()
 )
 
 internal class PlaspamFeedSocialDelegate(
@@ -105,12 +102,7 @@ internal class PlaspamFeedSocialDelegate(
                 content = entity.content,
                 mediaUrl = entity.mediaUrl,
                 thumbnailUrl = entity.thumbnailUrl,
-                durationMs = when {
-                    entity.id == "p_video_1" || entity.mediaUrl.contains("BigBuckBunny", ignoreCase = true) -> 15000L
-                    entity.id == "p_video_2" || entity.mediaUrl.contains("ElephantsDream", ignoreCase = true) -> 18000L
-                    entity.id == "p_video_3" || entity.mediaUrl.contains("ForBiggerBlazes", ignoreCase = true) -> 12000L
-                    else -> entity.durationMs
-                },
+                durationMs = entity.durationMs,
                 viewsCount = entity.viewsCount,
                 likesCount = entity.likesCount,
                 commentsCount = entity.commentsCount,
@@ -124,10 +116,6 @@ internal class PlaspamFeedSocialDelegate(
             )
         }
         rawPosts.sortedByDescending { it.timestamp }
-    }
-
-    fun seedComments(comments: Map<String, List<Comment>>) {
-        _commentsFlow.value = comments
     }
 
     private fun adjustAffinities(
@@ -195,7 +183,7 @@ internal class PlaspamFeedSocialDelegate(
                 NotificationEntity(
                     id = uniqueId("notif_like"),
                     title = "Nouvo Like",
-                    message = "Ou renmen kontni sa a sou Gwow.",
+                    message = "Ou renmen kontni sa a sou Plaspam.",
                     type = NotificationType.LIKE.name,
                     targetId = postId,
                     timestamp = System.currentTimeMillis(),
@@ -241,7 +229,7 @@ internal class PlaspamFeedSocialDelegate(
     }
 
     suspend fun purchaseKnowledge(post: Post): Boolean {
-        val watermark = "GWOW-LIC-${currentUser.value.id.takeLast(4)}-${System.currentTimeMillis() % 10000}"
+        val watermark = "PLASPAM-LIC-${currentUser.value.id.takeLast(4)}-${System.currentTimeMillis() % 10000}"
         dao.recordPurchase(PurchasedKnowledgeEntity(post.id, watermark))
         dao.markPostPurchased(post.id)
 
@@ -424,8 +412,8 @@ internal class PlaspamFeedSocialDelegate(
                 type = PostType.KNOWLEDGE.name,
                 title = title,
                 content = content,
-                mediaUrl = mediaUrl.ifBlank { "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80" },
-                thumbnailUrl = mediaUrl.ifBlank { "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80" },
+                mediaUrl = mediaUrl,
+                thumbnailUrl = mediaUrl,
                 durationMs = 0L,
                 viewsCount = 1,
                 likesCount = 0,

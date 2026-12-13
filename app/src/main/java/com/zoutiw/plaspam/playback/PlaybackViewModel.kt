@@ -178,19 +178,6 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 isBuffering = false,
                 isPlaying = false
             )
-            val player = exoPlayer ?: return
-            if (!hasRetriedFallback) {
-                hasRetriedFallback = true
-                try {
-                    val isAudio = _uiState.value.activePost?.type == com.zoutiw.plaspam.data.model.PostType.AUDIO
-                    val fallbackUrl = if (isAudio) LOCAL_SAMPLE_AUDIO_1 else LOCAL_SAMPLE_VIDEO_1
-                    player.setMediaItem(MediaItem.fromUri(fallbackUrl))
-                    player.prepare()
-                    player.playWhenReady = true
-                    player.play()
-                } catch (_: Throwable) {
-                }
-            }
         }
     }
 
@@ -274,7 +261,6 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     private fun buildMediaItemForPost(post: Post): MediaItem {
         val rawUrl = post.mediaUrl
-            .replace("soundhelix.com.gwows/mp3/", "soundhelix.com/examples/mp3/")
         val cleanUrl = rawUrl.substringBefore("#")
 
         val url = resolvePlayableMediaUrl(
@@ -636,43 +622,12 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     companion object {
-        const val LOCAL_SAMPLE_VIDEO_1 = "file:///android_asset/videos/sample_video_1.mp4"
-        const val LOCAL_SAMPLE_VIDEO_2 = "file:///android_asset/videos/sample_video_2.mp4"
-        const val LOCAL_SAMPLE_VIDEO_3 = "file:///android_asset/videos/sample_video_3.mp4"
-        const val LOCAL_SAMPLE_AUDIO_1 = "file:///android_asset/videos/sample_audio_1.m4a"
-
         /**
-         * Maps remote demo URLs that return HTTP 403 Forbidden (such as commondatastorage.googleapis.com
-         * and soundhelix.com) to bundled local media assets while preserving real user local URIs
-         * (file://, content://, android.resource://) and valid external URLs.
+         * Normalizes a playable media URI/URL by stripping fragment metadata while preserving
+         * local URIs (content://, file://, asset://, android.resource://) and real remote URLs.
          */
         fun resolvePlayableMediaUrl(rawUrl: String, isAudio: Boolean = false): String {
-            val cleanUrl = rawUrl.substringBefore("#").trim()
-            if (cleanUrl.isBlank()) {
-                return if (isAudio) LOCAL_SAMPLE_AUDIO_1 else LOCAL_SAMPLE_VIDEO_1
-            }
-            if (cleanUrl.startsWith("content://") ||
-                cleanUrl.startsWith("file://") ||
-                cleanUrl.startsWith("asset://") ||
-                cleanUrl.startsWith("android.resource://")
-            ) {
-                return cleanUrl
-            }
-            val lower = cleanUrl.lowercase()
-            if (lower.contains("soundhelix.com") || (isAudio && lower.endsWith(".mp3"))) {
-                return LOCAL_SAMPLE_AUDIO_1
-            }
-            if (lower.contains("commondatastorage.googleapis.com") ||
-                lower.contains("gtv-videos-bucket") ||
-                lower.contains("unsplash.com")
-            ) {
-                return when {
-                    lower.contains("elephantsdream") -> LOCAL_SAMPLE_VIDEO_2
-                    lower.contains("forbigger") || lower.contains("bullrun") -> LOCAL_SAMPLE_VIDEO_3
-                    else -> LOCAL_SAMPLE_VIDEO_1
-                }
-            }
-            return cleanUrl
+            return rawUrl.substringBefore("#").trim()
         }
     }
 }

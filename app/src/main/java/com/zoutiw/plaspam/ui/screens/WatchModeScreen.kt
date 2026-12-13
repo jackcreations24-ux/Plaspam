@@ -130,8 +130,8 @@ import com.zoutiw.plaspam.playback.PlaybackViewModel
 import com.zoutiw.plaspam.ui.components.CompactEmojiPicker
 import com.zoutiw.plaspam.ui.components.PostCommentsBottomSheet
 import com.zoutiw.plaspam.ui.components.formatDuration
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
-import com.zoutiw.plaspam.ui.theme.GwowRose
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -302,7 +302,7 @@ fun WatchModeScreen(
                 factory = { ctx ->
                     val playerView = try {
                         android.view.LayoutInflater.from(ctx)
-                            .inflate(com.zoutiw.plaspam.R.layout.gwow_texture_player_view, null) as PlayerView
+                            .inflate(com.zoutiw.plaspam.R.layout.plaspam_texture_player_view, null) as PlayerView
                     } catch (_: Exception) {
                         PlayerView(ctx)
                     }
@@ -387,7 +387,7 @@ fun WatchModeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(progressThickness),
-                    color = GwowIndigoPrimary,
+                    color = PlaspamIndigoPrimary,
                     trackColor = Color.White.copy(alpha = 0.22f)
                 )
             }
@@ -510,7 +510,7 @@ fun WatchModeScreen(
                                         playbackViewModel.togglePlayPause()
                                     },
                                     shape = CircleShape,
-                                    color = GwowIndigoPrimary,
+                                    color = PlaspamIndigoPrimary,
                                     modifier = Modifier
                                         .size(56.dp)
                                         .testTag("video_play_pause_btn")
@@ -697,7 +697,7 @@ fun WatchModeScreen(
                                         .align(Alignment.BottomStart)
                                         .width(activeWidth)
                                         .height(progressThickness)
-                                        .background(GwowIndigoPrimary)
+                                        .background(PlaspamIndigoPrimary)
                                 )
 
                                 // Sleek Thumb dot centered vertically on the bottom 3px line without lifting the bar
@@ -839,7 +839,7 @@ fun WatchModeScreen(
                                 Icon(
                                     imageVector = if (post.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                     contentDescription = if (post.isLiked) "Retire like" else "Renmen",
-                                    tint = if (post.isLiked) GwowRose else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (post.isLiked) PlaspamRose else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
@@ -867,7 +867,7 @@ fun WatchModeScreen(
                                 Icon(
                                     imageVector = if (post.isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                     contentDescription = "Sove",
-                                    tint = if (post.isSaved) GwowIndigoPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (post.isSaved) PlaspamIndigoPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
@@ -895,7 +895,7 @@ fun WatchModeScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Flag,
                                                 contentDescription = null,
-                                                tint = GwowRose
+                                                tint = PlaspamRose
                                             )
                                         },
                                         onClick = {
@@ -931,7 +931,7 @@ fun WatchModeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AsyncImage(
-                                    model = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+                                    model = currentUser?.avatarUrl.orEmpty(),
                                     contentDescription = "Foto profil",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier

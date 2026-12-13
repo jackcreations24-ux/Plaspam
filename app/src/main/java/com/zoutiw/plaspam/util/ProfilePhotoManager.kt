@@ -55,10 +55,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
 import java.io.File
 import java.io.FileOutputStream
 
@@ -70,8 +70,7 @@ import java.io.FileOutputStream
  */
 object ProfilePhotoManager {
 
-    const val DEFAULT_AVATAR_URL =
-        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
+    const val DEFAULT_AVATAR_URL = ""
 
     /**
      * Copies a `content://` URI from the Android Photo Picker into `filesDir/profile_photos`
@@ -296,10 +295,10 @@ fun ProfilePhotoSetupSheet(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 5.dp,
-                                    gradient = GwowGlassTokens.GlossyVioletPinkGradient,
+                                    gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                     shadowColor = Color(0x447C3AED)
                                 ),
                             contentAlignment = Alignment.Center
@@ -326,7 +325,7 @@ fun ProfilePhotoSetupSheet(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(38.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp)
+                            .plaspam3DGlassOrb(elevation = 4.dp)
                             .clickable { onDismiss() }
                             .testTag("close_photo_setup_sheet_btn"),
                         contentAlignment = Alignment.Center
@@ -334,7 +333,7 @@ fun ProfilePhotoSetupSheet(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fèmen",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -346,14 +345,14 @@ fun ProfilePhotoSetupSheet(
                 Box(
                     modifier = Modifier
                         .size(92.dp)
-                        .gwow3DGlassOrb(elevation = 6.dp, isActive = true)
+                        .plaspam3DGlassOrb(elevation = 6.dp, isActive = true)
                         .border(
                             width = 3.dp,
                             brush = Brush.linearGradient(
                                 colors = listOf(
                                     Color.White,
-                                    GwowGlassTokens.PrimaryIndigo,
-                                    GwowGlassTokens.SecondaryViolet
+                                    PlaspamGlassTokens.PrimaryIndigo,
+                                    PlaspamGlassTokens.SecondaryViolet
                                 )
                             ),
                             shape = CircleShape
@@ -385,13 +384,13 @@ fun ProfilePhotoSetupSheet(
                             .weight(1f)
                             .minimumInteractiveComponentSize()
                             .height(48.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 16.dp,
                                 elevation = 5.dp,
                                 gradient = Brush.horizontalGradient(
                                     colors = listOf(
-                                        GwowGlassTokens.PrimaryIndigo,
-                                        GwowGlassTokens.SecondaryViolet
+                                        PlaspamGlassTokens.PrimaryIndigo,
+                                        PlaspamGlassTokens.SecondaryViolet
                                     )
                                 ),
                                 shadowColor = Color(0x445145E5)
@@ -429,7 +428,7 @@ fun ProfilePhotoSetupSheet(
                             .weight(1f)
                             .minimumInteractiveComponentSize()
                             .height(48.dp)
-                            .gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 3.dp)
+                            .plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 3.dp)
                             .clickable {
                                 if (RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)) {
                                     launchCameraCaptureSafely()
@@ -454,12 +453,12 @@ fun ProfilePhotoSetupSheet(
                             Icon(
                                 imageVector = Icons.Default.CameraAlt,
                                 contentDescription = null,
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "Kamera",
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.5.sp
                             )

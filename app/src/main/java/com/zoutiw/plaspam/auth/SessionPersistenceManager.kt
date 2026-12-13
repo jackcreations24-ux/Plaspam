@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import com.zoutiw.plaspam.data.local.PlaspamLegacyPrefsMigrator
 import com.zoutiw.plaspam.data.model.AccountStatus
 import com.zoutiw.plaspam.data.model.ActivityStatusAudience
 import com.zoutiw.plaspam.data.model.CountryDialCode
@@ -154,6 +155,78 @@ class SessionPersistenceManager(context: Context) {
 
     private val snapshotBackupFile: File
         get() = File(appContext.filesDir, "$SNAPSHOT_FILE_NAME.bak")
+
+    init {
+        migrateLegacyStoresIfNeeded()
+    }
+
+    @Synchronized
+    private fun migrateLegacyStoresIfNeeded() {
+        val settingsPrefs = appContext.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
+        PlaspamLegacyPrefsMigrator.migrateIfNeeded(appContext, LEGACY_SETTINGS_PREFS_NAME, settingsPrefs)
+
+        if (primarySessionPrefs.getBoolean(FLAG_SESSION_MIGRATED, false)) return
+
+        runCatching {
+            val oldIdentityPrefs = appContext.getSharedPreferences(OLD_LEGACY_IDENTITY_PREFS_NAME, Context.MODE_PRIVATE)
+            val oldPrimaryPrefs = appContext.getSharedPreferences(OLD_PRIMARY_SESSION_PREFS_NAME, Context.MODE_PRIVATE)
+            val oldDpPrefs = runCatching {
+                appContext.createDeviceProtectedStorageContext()
+                    .getSharedPreferences(OLD_DP_SESSION_PREFS_NAME, Context.MODE_PRIVATE)
+            }.getOrNull()
+            val oldSnapshotFile = File(appContext.filesDir, OLD_SNAPSHOT_FILE_NAME)
+            val oldSnapshotBackup = File(appContext.filesDir, "$OLD_SNAPSHOT_FILE_NAME.bak")
+            val oldSnapshotTemp = File(appContext.filesDir, "$OLD_SNAPSHOT_FILE_NAME.tmp")
+
+            val legacyCandidates = listOfNotNull(
+                readFromSharedPrefs(oldPrimaryPrefs),
+                oldDpPrefs?.let { readFromSharedPrefs(it) },
+                readFromFile(oldSnapshotFile),
+                readFromFile(oldSnapshotBackup),
+                readFromIdentityPrefs(oldIdentityPrefs)
+            ).filter { snap ->
+                val uid = snap.uid.trim()
+                val isDemoUid = uid == "usr_guest" ||
+                    uid == "gwow_user" ||
+                    uid == "usr_marcus_205" ||
+                    uid == "usr_sarah_102" ||
+                    uid.startsWith("mock_")
+                val hasDemoMedia = snap.photoUrl.contains("unsplash.com", ignoreCase = true) ||
+                    snap.photoUrl.contains("commondatastorage.googleapis.com", ignoreCase = true)
+                !isDemoUid && !hasDemoMedia && (uid.isNotBlank() || snap.explicitlyLoggedOut || snap.welcomeLanguageCode.isNotBlank())
+            }
+
+            if (legacyCandidates.isNotEmpty() && readFromSharedPrefs(primarySessionPrefs) == null) {
+                val bestLegacy = legacyCandidates
+                    .filter { !it.explicitlyLoggedOut }
+                    .maxWithOrNull(
+                        compareBy<PersistedSessionSnapshot> { it.isAuthenticatedSession }
+                            .thenBy { it.uid.isNotBlank() && it.phoneVerified }
+                            .thenBy { it.lastUpdatedEpochMs }
+                    ) ?: legacyCandidates.maxByOrNull { it.lastUpdatedEpochMs }
+
+                if (bestLegacy != null) {
+                    persistToAllStores(bestLegacy)
+                }
+            }
+
+            PlaspamLegacyPrefsMigrator.migrateIfNeeded(
+                context = appContext,
+                legacyPrefsName = OLD_LEGACY_IDENTITY_PREFS_NAME,
+                targetPrefs = legacyIdentityPrefs,
+                skipDemoEntries = true
+            )
+
+            oldIdentityPrefs.edit().clear().apply()
+            oldPrimaryPrefs.edit().clear().apply()
+            oldDpPrefs?.edit()?.clear()?.apply()
+            oldSnapshotFile.delete()
+            oldSnapshotBackup.delete()
+            oldSnapshotTemp.delete()
+        }
+
+        primarySessionPrefs.edit().putBoolean(FLAG_SESSION_MIGRATED, true).apply()
+    }
 
     fun getCurrentVersionInfo(): Pair<Long, Long> {
         return try {
@@ -329,7 +402,7 @@ class SessionPersistenceManager(context: Context) {
 
         // Seamless bidirectional synchronization to SettingsManager preferences
         try {
-            val settingsPrefs = appContext.getSharedPreferences("gwow_app_settings", Context.MODE_PRIVATE)
+            val settingsPrefs = appContext.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
             val matched = com.zoutiw.plaspam.data.model.AppLanguage.entries.find { it.code.equals(languageCode, ignoreCase = true) }
                 ?: com.zoutiw.plaspam.data.model.AppLanguage.KREYOL
             settingsPrefs.edit()
@@ -341,7 +414,7 @@ class SessionPersistenceManager(context: Context) {
 
     fun getWelcomeLanguageCode(): String {
         try {
-            val settingsPrefs = appContext.getSharedPreferences("gwow_app_settings", Context.MODE_PRIVATE)
+            val settingsPrefs = appContext.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
             val savedCode = settingsPrefs.getString("pref_language_code", null)
             if (!savedCode.isNullOrBlank()) {
                 return savedCode
@@ -502,33 +575,36 @@ class SessionPersistenceManager(context: Context) {
         editor.apply()
     }
 
-    private fun readFromLegacyIdentityPrefs(): PersistedSessionSnapshot? = runCatching {
-        val activeUid = legacyIdentityPrefs.getString("active_phone_uid", null).orEmpty()
+    private fun readFromLegacyIdentityPrefs(): PersistedSessionSnapshot? =
+        readFromIdentityPrefs(legacyIdentityPrefs)
+
+    private fun readFromIdentityPrefs(prefs: SharedPreferences): PersistedSessionSnapshot? = runCatching {
+        val activeUid = prefs.getString("active_phone_uid", null).orEmpty()
         if (activeUid.isBlank()) return@runCatching null
-        val phone = legacyIdentityPrefs.getString("user_${activeUid}_phone", null).orEmpty()
-        val username = legacyIdentityPrefs.getString("user_${activeUid}_username", null).orEmpty()
-        val displayName = legacyIdentityPrefs.getString("user_${activeUid}_displayName", null).orEmpty()
-        val bio = legacyIdentityPrefs.getString("user_${activeUid}_bio", null).orEmpty()
-        val photo = legacyIdentityPrefs.getString("user_${activeUid}_photo", null).orEmpty()
-        val onboardingDone = legacyIdentityPrefs.getBoolean("user_${activeUid}_onboarding", false)
-        val discoverable = legacyIdentityPrefs.getBoolean("user_${activeUid}_discoverable", true)
-        val showPhone = legacyIdentityPrefs.getBoolean("user_${activeUid}_showPhone", false)
-        val showEmailVal = legacyIdentityPrefs.getBoolean("user_${activeUid}_showEmail", false)
-        val emailVis = legacyIdentityPrefs.getString(
+        val phone = prefs.getString("user_${activeUid}_phone", null).orEmpty()
+        val username = prefs.getString("user_${activeUid}_username", null).orEmpty()
+        val displayName = prefs.getString("user_${activeUid}_displayName", null).orEmpty()
+        val bio = prefs.getString("user_${activeUid}_bio", null).orEmpty()
+        val photo = prefs.getString("user_${activeUid}_photo", null).orEmpty()
+        val onboardingDone = prefs.getBoolean("user_${activeUid}_onboarding", false)
+        val discoverable = prefs.getBoolean("user_${activeUid}_discoverable", true)
+        val showPhone = prefs.getBoolean("user_${activeUid}_showPhone", false)
+        val showEmailVal = prefs.getBoolean("user_${activeUid}_showEmail", false)
+        val emailVis = prefs.getString(
             "user_${activeUid}_emailVis",
             if (showEmailVal) ProfileVisibilityAudience.EVERYONE.wireValue else ProfileVisibilityAudience.ONLY_ME.wireValue
         ).orEmpty()
-        val phoneVis = legacyIdentityPrefs.getString(
+        val phoneVis = prefs.getString(
             "user_${activeUid}_phoneVis",
             if (showPhone) ProfileVisibilityAudience.EVERYONE.wireValue else ProfileVisibilityAudience.ONLY_ME.wireValue
         ).orEmpty()
-        val showActivity = legacyIdentityPrefs.getBoolean("user_${activeUid}_showActivity", true)
-        val activityVis = legacyIdentityPrefs.getString(
+        val showActivity = prefs.getBoolean("user_${activeUid}_showActivity", true)
+        val activityVis = prefs.getString(
             "user_${activeUid}_activityVis",
             if (showActivity) ActivityStatusAudience.EVERYONE.wireValue else ActivityStatusAudience.NOBODY.wireValue
         ).orEmpty()
-        val showLastSeenVal = legacyIdentityPrefs.getBoolean("user_${activeUid}_showLastSeen", true)
-        val showBioDetailsVal = legacyIdentityPrefs.getBoolean("user_${activeUid}_showBioDetails", true)
+        val showLastSeenVal = prefs.getBoolean("user_${activeUid}_showLastSeen", true)
+        val showBioDetailsVal = prefs.getBoolean("user_${activeUid}_showBioDetails", true)
 
         val step = when {
             username.length < 3 -> AuthStep.USERNAME_SETUP
@@ -718,10 +794,19 @@ class SessionPersistenceManager(context: Context) {
     }
 
     companion object {
-        private const val LEGACY_IDENTITY_PREFS_NAME = "gwow_verified_identity_prefs"
-        private const val PRIMARY_SESSION_PREFS_NAME = "gwow_update_safe_session_store"
-        private const val DP_SESSION_PREFS_NAME = "gwow_dp_session_store"
-        private const val SNAPSHOT_FILE_NAME = "gwow_session_snapshot_v1.json"
+        private const val FLAG_SESSION_MIGRATED = "migrated_from_gwow_v1"
+        private const val SETTINGS_PREFS_NAME = "plaspam_app_settings"
+        private const val LEGACY_SETTINGS_PREFS_NAME = "gwow_app_settings"
+
+        private const val OLD_LEGACY_IDENTITY_PREFS_NAME = "gwow_verified_identity_prefs"
+        private const val OLD_PRIMARY_SESSION_PREFS_NAME = "gwow_update_safe_session_store"
+        private const val OLD_DP_SESSION_PREFS_NAME = "gwow_dp_session_store"
+        private const val OLD_SNAPSHOT_FILE_NAME = "gwow_session_snapshot_v1.json"
+
+        private const val LEGACY_IDENTITY_PREFS_NAME = "plaspam_verified_identity_prefs"
+        private const val PRIMARY_SESSION_PREFS_NAME = "plaspam_update_safe_session_store"
+        private const val DP_SESSION_PREFS_NAME = "plaspam_dp_session_store"
+        private const val SNAPSHOT_FILE_NAME = "plaspam_session_snapshot_v1.json"
 
         private const val KEY_UID = "uid"
         private const val KEY_EMAIL = "email"

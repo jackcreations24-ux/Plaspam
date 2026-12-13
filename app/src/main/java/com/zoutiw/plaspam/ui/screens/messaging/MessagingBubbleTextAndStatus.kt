@@ -25,7 +25,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.zoutiw.plaspam.data.model.MessageStatus
-import com.zoutiw.plaspam.ui.theme.GwowRose
+import com.zoutiw.plaspam.ui.theme.PlaspamRose
 
 /**
  * Telegram/WhatsApp-style chat bubble text with seamless integrated timestamp:
@@ -223,7 +223,7 @@ internal fun MessageStatusIndicatorIcons(
                 Icon(
                     imageVector = Icons.Default.ErrorOutline,
                     contentDescription = "Echwe",
-                    tint = GwowRose,
+                    tint = PlaspamRose,
                     modifier = Modifier.size(12.dp)
                 )
             }

@@ -39,9 +39,9 @@ class PublicationStudioTest {
 
     private val testUser = User(
         id = "user_test_1",
-        name = "Alexandre Dupont",
-        username = "alexandred",
-        avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400",
+        name = "Kreyatè Plaspam",
+        username = "kreyate.plaspam",
+        avatarUrl = "https://cdn.plaspam.app/avatars/kreyate.jpg",
         bio = "Kreyatè kontni Plaspam",
         followersCount = 120,
         followingCount = 45
@@ -73,7 +73,7 @@ class PublicationStudioTest {
         composeTestRule.onNodeWithTag("composer_single_textarea").assertIsDisplayed()
 
         // 2. Verify User Data Block is completely removed from Step 1 composer
-        assertEquals(0, composeTestRule.onAllNodesWithText("Alexandre Dupont").fetchSemanticsNodes().size)
+        assertEquals(0, composeTestRule.onAllNodesWithText("Kreyatè Plaspam").fetchSemanticsNodes().size)
 
         // 3. Verify Embedded Main Action Bar: Clean [Text Toggle], [GO LIVE (Badge SVG)], and [Galeri]
         composeTestRule.onNodeWithTag("post_tool_text_toggle_btn").assertIsDisplayed()
@@ -119,7 +119,7 @@ class PublicationStudioTest {
         composeTestRule.onNodeWithTag("post_title_emoji_btn").assertIsDisplayed()
         composeTestRule.onNodeWithTag("post_title_quick_emojis").assertDoesNotExist()
         composeTestRule.onNodeWithTag("post_title_3d_preview").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Alexandre Dupont").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Kreyatè Plaspam").assertIsDisplayed()
 
         // 10. For text-only post, title is optional, so publish button is already enabled
         composeTestRule.onNodeWithTag("publish_final_header_btn").assertIsEnabled()
@@ -179,7 +179,8 @@ class PublicationStudioTest {
             MyApplicationTheme {
                 CreatePostBottomSheet(
                     currentUser = testUser,
-                    initialType = PostType.IMAGE, // Launches with attached photo
+                    initialType = PostType.IMAGE,
+                    initialMediaUrl = "https://cdn.plaspam.app/media/sample_photo.jpg",
                     onPublishPost = { title, _, _, _, _, _, type ->
                         publishedTitle = title
                         publishedType = type
@@ -218,7 +219,8 @@ class PublicationStudioTest {
             MyApplicationTheme {
                 CreatePostBottomSheet(
                     currentUser = testUser,
-                    initialType = PostType.IMAGE, // launches with sample attached photo
+                    initialType = PostType.IMAGE,
+                    initialMediaUrl = "https://cdn.plaspam.app/media/sample_photo.jpg",
                     onPublishPost = { _, _, _, _, _, _, _ -> },
                     onDismiss = {}
                 )
@@ -243,7 +245,8 @@ class PublicationStudioTest {
             MyApplicationTheme {
                 CreatePostBottomSheet(
                     currentUser = testUser,
-                    initialType = PostType.VIDEO, // launches with sample attached video
+                    initialType = PostType.VIDEO,
+                    initialMediaUrl = "https://cdn.plaspam.app/media/sample_video.mp4",
                     onPublishPost = { _, _, _, _, _, _, _ -> },
                     onDismiss = {}
                 )
@@ -319,7 +322,8 @@ class PublicationStudioTest {
             MyApplicationTheme {
                 CreatePostBottomSheet(
                     currentUser = testUser,
-                    initialType = PostType.IMAGE, // launches with attached photo
+                    initialType = PostType.IMAGE,
+                    initialMediaUrl = "https://cdn.plaspam.app/media/sample_photo.jpg",
                     onPublishPost = { _, _, _, _, _, _, _ -> },
                     onDismiss = {}
                 )
@@ -371,7 +375,7 @@ class PublicationStudioTest {
         assertTrue(detectVideoOrientation(context, "file:///videos/my_vertical_story.mp4"))
         assertTrue(detectVideoOrientation(context, "https://example.com/portrait_clip.mp4"))
         assertTrue(detectVideoOrientation(context, "content://media/external/video/reel_916"))
-        assertFalse(detectVideoOrientation(context, "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"))
+        assertFalse(detectVideoOrientation(context, "https://cdn.plaspam.app/videos/landscape_clip.mp4"))
     }
 
     @Test
@@ -409,6 +413,7 @@ class PublicationStudioTest {
                 CreatePostBottomSheet(
                     currentUser = testUser,
                     initialType = PostType.VIDEO,
+                    initialMediaUrl = "https://cdn.plaspam.app/media/sample_video.mp4",
                     initialCustomThumbnailUrl = customCoverUri,
                     onPublishPost = { _, _, _, _, _, mediaUrl, type ->
                         publishedMediaUrl = mediaUrl
@@ -478,6 +483,7 @@ class PublicationStudioTest {
                 CreatePostBottomSheet(
                     currentUser = testUser,
                     initialType = PostType.VIDEO,
+                    initialMediaUrl = "https://cdn.plaspam.app/media/sample_video.mp4",
                     onPublishPost = { _, _, _, _, _, mediaUrl, type ->
                         publishedMediaUrl = mediaUrl
                         publishedType = type

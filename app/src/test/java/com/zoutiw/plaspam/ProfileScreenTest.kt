@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.zoutiw.plaspam.data.settings.SettingsManager
-import com.zoutiw.plaspam.data.mock.MockProfileData
+import com.zoutiw.plaspam.util.PlaspamFormattingUtils
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
@@ -41,7 +41,7 @@ class ProfileScreenTest {
         id = "usr_current_8921",
         username = "jhon_peterson",
         name = "Jhon Peterson",
-        avatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80",
+        avatarUrl = "https://cdn.plaspam.app/avatars/jhon_peterson.jpg",
         bio = "Pasyone de fotografi, vwayaj ak teknoloji | Kreye kontni chak jou",
         followersCount = 325,
         followingCount = 48,
@@ -56,8 +56,8 @@ class ProfileScreenTest {
             type = PostType.IMAGE,
             title = "Bèl solèy kouche nan Okap",
             content = "Fotografi pran an dirèk.",
-            mediaUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
-            thumbnailUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+            mediaUrl = "https://cdn.plaspam.app/media/okap_sunset.jpg",
+            thumbnailUrl = "https://cdn.plaspam.app/media/okap_sunset.jpg",
             likesCount = 12,
             isSaved = false
         ),
@@ -232,13 +232,10 @@ class ProfileScreenTest {
     }
 
     @Test
-    fun mockProfileData_formatsCompactCountsAndProvidesZeroFakePreviewPosts() {
-        assertEquals("325", MockProfileData.formatCompactCount(325))
-        assertEquals("1.2K", MockProfileData.formatCompactCount(1200))
-        assertEquals("2.4K", MockProfileData.formatCompactCount(2400))
-
-        val previewPosts = MockProfileData.getPreviewPostsForUser(sampleUser)
-        assertTrue(previewPosts.isEmpty())
+    fun plaspamFormattingUtils_formatsCompactCountsAccurately() {
+        assertEquals("325", PlaspamFormattingUtils.formatCompactCount(325))
+        assertEquals("1.2K", PlaspamFormattingUtils.formatCompactCount(1200))
+        assertEquals("2.4K", PlaspamFormattingUtils.formatCompactCount(2400))
     }
 
     @Test
@@ -293,9 +290,9 @@ class ProfileScreenTest {
         val samplePost = buildSampleUserPosts().first()
         val realContacts = listOf(
             Conversation(
-                id = "usr_sarah_102",
+                id = "usr_creator_102",
                 participant = User(
-                    id = "usr_sarah_102",
+                    id = "usr_creator_102",
                     username = "sarah.tech",
                     name = "Sarah Jean-Louis",
                     avatarUrl = "",
@@ -342,7 +339,7 @@ class ProfileScreenTest {
         composeTestRule.onNodeWithTag("close_qr_inline_btn").performClick()
 
         // Verify selecting a contact and sending works without crash
-        composeTestRule.onNodeWithTag("share_contact_usr_sarah_102").performClick()
+        composeTestRule.onNodeWithTag("share_contact_usr_creator_102").performClick()
         composeTestRule.onNodeWithTag("send_multi_contacts_btn").assertIsDisplayed().performClick()
         assertEquals(1, sentMessages.size)
         assertTrue(dismissed)
@@ -351,10 +348,10 @@ class ProfileScreenTest {
     @Test
     fun visitingOtherProfile_hidesExternalBlockAndReportButtons_andKeepsThemInOverflowMenu() {
         val otherCreator = User(
-            id = "usr_sarah_102",
+            id = "usr_creator_102",
             username = "sarah.tech",
             name = "Sarah Jean-Louis",
-            avatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+            avatarUrl = "https://cdn.plaspam.app/avatars/creator_sarah.jpg",
             bio = "Kreyatè teknoloji ak AI",
             followersCount = 1200,
             followingCount = 150,

@@ -105,10 +105,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.zoutiw.plaspam.data.model.EmojiCategory
 import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.repository.EmojiRepository
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
@@ -163,7 +163,7 @@ object EmojiBitmapCache {
  * so inline emojis never flicker inside text fields or chat bubbles.
  */
 @Composable
-fun Gwow3DEmojiImage(
+fun Plaspam3DEmojiImage(
     filePath: String,
     contentDescription: String,
     size: Dp = 44.dp,
@@ -299,15 +299,15 @@ fun getFallbackUnicodeForEmoji(item: EmojiItem): String {
         id.contains("rose") || name.contains("flower") -> "🌹"
         id.contains("lips") -> "💋"
         id.contains("thumbs_up") || id.contains("like") -> "👍"
-        id.contains("peace") || id.contains("victory") -> "✌️"
-        id.contains("clap") || id.contains("applause") -> "👏"
-        id.contains("bear") || id.contains("teddy") -> "🧸"
-        id.contains("bunny") || id.contains("rabbit") -> "🐰"
+        id.contains("peace") || name.contains("victory") -> "✌️"
+        id.contains("clap") || name.contains("applause") -> "👏"
+        id.contains("bear") || name.contains("teddy") -> "🧸"
+        id.contains("bunny") || name.contains("rabbit") -> "🐰"
         id.contains("strawberry") -> "🍓"
-        id.contains("coffee") || id.contains("latte") -> "☕"
+        id.contains("coffee") || name.contains("latte") -> "☕"
         id.contains("butterfly") -> "🦋"
-        id.contains("bow") || id.contains("ribbon") -> "🎀"
-        id.contains("handbag") || id.contains("bag") -> "👜"
+        id.contains("bow") || name.contains("ribbon") -> "🎀"
+        id.contains("handbag") || name.contains("bag") -> "👜"
         item.category == EmojiCategory.LOVE -> "❤️"
         item.category == EmojiCategory.LUXURY -> "💎"
         item.category == EmojiCategory.GESTURES -> "👍"
@@ -508,7 +508,7 @@ fun rememberInline3DEmojiAnnotatedContent(
                                     placeholderVerticalAlign = PlaceholderVerticalAlign.Center
                                 )
                             ) {
-                                Gwow3DEmojiImage(
+                                Plaspam3DEmojiImage(
                                     filePath = item.filePath,
                                     contentDescription = item.name,
                                     size = emojiSizeDp,
@@ -985,7 +985,7 @@ fun Animated3DEmojiSticker(
         }
 
         // The 3D Glossy Emoji Image with expression-matched 60FPS transform
-        Gwow3DEmojiImage(
+        Plaspam3DEmojiImage(
             filePath = filePath,
             contentDescription = contentDescription,
             size = size,
@@ -1027,7 +1027,7 @@ fun Inline3DEmojisCluster(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         emojis.forEach { item ->
-            Gwow3DEmojiImage(
+            Plaspam3DEmojiImage(
                 filePath = item.filePath,
                 contentDescription = item.name,
                 size = emojiSize,
@@ -1046,7 +1046,7 @@ fun Inline3DEmojisCluster(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Gwow3DEmojiPicker(
+fun Plaspam3DEmojiPicker(
     onEmojiSelected: (EmojiItem) -> Unit,
     onStickerSelected: ((EmojiItem) -> Unit)? = null,
     onLegacyEmojiSelected: ((String) -> Unit)? = null,
@@ -1106,8 +1106,8 @@ fun Gwow3DEmojiPicker(
             .shadow(
                 elevation = 10.dp,
                 shape = sheetShape,
-                ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                spotColor = GwowGlassTokens.SoftIndigoShadow
+                ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                spotColor = PlaspamGlassTokens.SoftIndigoShadow
             )
             .clip(sheetShape)
             .border(
@@ -1115,15 +1115,15 @@ fun Gwow3DEmojiPicker(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White,
-                        GwowGlassTokens.CoolBorder,
+                        PlaspamGlassTokens.CoolBorder,
                         Color(0xFFC7D2FE).copy(alpha = 0.65f)
                     )
                 ),
                 shape = sheetShape
             )
-            .testTag("gwow_3d_emoji_picker"),
+            .testTag("plaspam_3d_emoji_picker"),
         shape = sheetShape,
-        color = GwowGlassTokens.PrimaryWhite,
+        color = PlaspamGlassTokens.PrimaryWhite,
         tonalElevation = 0.dp
     ) {
         // ZERO horizontal side padding on the outer Column so the sheet spans edge-to-edge
@@ -1134,8 +1134,8 @@ fun Gwow3DEmojiPicker(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.98f),
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.94f),
-                            GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.92f)
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.94f),
+                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.92f)
                         )
                     )
                 )
@@ -1159,15 +1159,15 @@ fun Gwow3DEmojiPicker(
                         .shadow(
                             elevation = if (isSearchActive) 3.dp else 1.5.dp,
                             shape = searchCapsuleShape,
-                            ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                            spotColor = GwowGlassTokens.SoftIndigoShadow
+                            ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                            spotColor = PlaspamGlassTokens.SoftIndigoShadow
                         )
                         .clip(searchCapsuleShape)
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
                                     Color.White,
-                                    GwowGlassTokens.SubtleIceSurface
+                                    PlaspamGlassTokens.SubtleIceSurface
                                 )
                             ),
                             shape = searchCapsuleShape
@@ -1175,11 +1175,11 @@ fun Gwow3DEmojiPicker(
                         .border(
                             width = if (isSearchActive) 1.3.dp else 1.dp,
                             brush = if (isSearchActive) {
-                                GwowGlassTokens.BrandVioletGradient
+                                PlaspamGlassTokens.BrandVioletGradient
                             } else {
                                 Brush.verticalGradient(
                                     colors = listOf(
-                                        GwowGlassTokens.CoolBorder,
+                                        PlaspamGlassTokens.CoolBorder,
                                         Color(0xFFCBD5E1).copy(alpha = 0.75f)
                                     )
                                 )
@@ -1198,7 +1198,7 @@ fun Gwow3DEmojiPicker(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Search",
                             modifier = Modifier.size(16.dp),
-                            tint = if (isSearchActive) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextSecondary
+                            tint = if (isSearchActive) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextSecondary
                         )
 
                         Spacer(modifier = Modifier.width(7.dp))
@@ -1211,9 +1211,9 @@ fun Gwow3DEmojiPicker(
                                 fontSize = 13.sp,
                                 lineHeight = 16.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             ),
-                            cursorBrush = SolidColor(GwowGlassTokens.PrimaryIndigo),
+                            cursorBrush = SolidColor(PlaspamGlassTokens.PrimaryIndigo),
                             modifier = Modifier
                                 .weight(1f)
                                 .onFocusChanged { isSearchFocused = it.isFocused }
@@ -1230,7 +1230,7 @@ fun Gwow3DEmojiPicker(
                                                 fontSize = 12.5.sp,
                                                 lineHeight = 15.sp,
                                                 fontWeight = FontWeight.Normal,
-                                                color = GwowGlassTokens.TextSecondary.copy(alpha = 0.85f)
+                                                color = PlaspamGlassTokens.TextSecondary.copy(alpha = 0.85f)
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1247,14 +1247,14 @@ fun Gwow3DEmojiPicker(
                                 modifier = Modifier
                                     .size(22.dp)
                                     .clip(CircleShape)
-                                    .background(GwowGlassTokens.SubtleIceSurface, CircleShape)
+                                    .background(PlaspamGlassTokens.SubtleIceSurface, CircleShape)
                                     .clickable { searchQuery = "" },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Clear,
                                     contentDescription = "Clear",
-                                    tint = GwowGlassTokens.TextSecondary,
+                                    tint = PlaspamGlassTokens.TextSecondary,
                                     modifier = Modifier.size(13.dp)
                                 )
                             }
@@ -1266,7 +1266,7 @@ fun Gwow3DEmojiPicker(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .gwow3DGlassOrb(elevation = 3.dp)
+                            .plaspam3DGlassOrb(elevation = 3.dp)
                             .clickable(onClick = onBackspaceClick)
                             .testTag("emoji_picker_backspace_btn"),
                         contentAlignment = Alignment.Center
@@ -1274,7 +1274,7 @@ fun Gwow3DEmojiPicker(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Backspace,
                             contentDescription = "Efase",
-                            tint = GwowGlassTokens.TextSecondary,
+                            tint = PlaspamGlassTokens.TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1300,13 +1300,13 @@ fun Gwow3DEmojiPicker(
                             .height(30.dp)
                             .then(
                                 if (isSelected) {
-                                    Modifier.gwow3DGlossyPill(
+                                    Modifier.plaspam3DGlossyPill(
                                         cornerRadius = 11.dp,
                                         elevation = 4.dp,
-                                        gradient = GwowGlassTokens.BrandVioletGradient
+                                        gradient = PlaspamGlassTokens.BrandVioletGradient
                                     )
                                 } else {
-                                    Modifier.gwow3DFrostedWhitePill(
+                                    Modifier.plaspam3DFrostedWhitePill(
                                         cornerRadius = 11.dp,
                                         elevation = 1.5.dp
                                     )
@@ -1329,7 +1329,7 @@ fun Gwow3DEmojiPicker(
                             Icon(
                                 imageVector = cat.icon,
                                 contentDescription = null,
-                                tint = if (isSelected) Color.White else GwowGlassTokens.PrimaryIndigo,
+                                tint = if (isSelected) Color.White else PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(13.5.dp)
                             )
                             Text(
@@ -1337,7 +1337,7 @@ fun Gwow3DEmojiPicker(
                                 fontSize = 11.5.sp,
                                 lineHeight = 14.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isSelected) Color.White else GwowGlassTokens.TextPrimary
+                                color = if (isSelected) Color.White else PlaspamGlassTokens.TextPrimary
                             )
                         }
                     }
@@ -1362,12 +1362,12 @@ fun Gwow3DEmojiPicker(
                                 .height(26.dp)
                                 .clip(RoundedCornerShape(9.dp))
                                 .background(
-                                    if (isAllGifts) Color(0xFF4F46E5) else GwowGlassTokens.SubtleIceSurface,
+                                    if (isAllGifts) Color(0xFF4F46E5) else PlaspamGlassTokens.SubtleIceSurface,
                                     RoundedCornerShape(9.dp)
                                 )
                                 .border(
                                     1.dp,
-                                    if (isAllGifts) Color(0xFF4338CA) else GwowGlassTokens.CoolBorder,
+                                    if (isAllGifts) Color(0xFF4338CA) else PlaspamGlassTokens.CoolBorder,
                                     RoundedCornerShape(9.dp)
                                 )
                                 .clickable { selectedVirtualGiftSubCategory = null }
@@ -1379,7 +1379,7 @@ fun Gwow3DEmojiPicker(
                                 text = "Tout Kado 3D (${virtualGifts.size})",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isAllGifts) Color.White else GwowGlassTokens.TextPrimary
+                                color = if (isAllGifts) Color.White else PlaspamGlassTokens.TextPrimary
                             )
                         }
                     }
@@ -1395,7 +1395,7 @@ fun Gwow3DEmojiPicker(
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSubSelected) Color(giftCat.accentColorHex) else GwowGlassTokens.CoolBorder,
+                                    if (isSubSelected) Color(giftCat.accentColorHex) else PlaspamGlassTokens.CoolBorder,
                                     RoundedCornerShape(9.dp)
                                 )
                                 .clickable { selectedVirtualGiftSubCategory = giftCat }
@@ -1407,7 +1407,7 @@ fun Gwow3DEmojiPicker(
                                 text = giftCat.displayTitle,
                                 fontSize = 10.5.sp,
                                 fontWeight = if (isSubSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                color = if (isSubSelected) Color.White else GwowGlassTokens.TextPrimary
+                                color = if (isSubSelected) Color.White else PlaspamGlassTokens.TextPrimary
                             )
                         }
                     }
@@ -1428,13 +1428,13 @@ fun Gwow3DEmojiPicker(
                         Text(
                             "Pa gen rezilta pou '$searchQuery'",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "Eseye mo kle tankou: kè, ri, flè, kristal, zannimo",
                             style = MaterialTheme.typography.bodySmall,
-                            color = GwowGlassTokens.TextSecondary
+                            color = PlaspamGlassTokens.TextSecondary
                         )
                     }
                 }
@@ -1489,7 +1489,7 @@ fun EmojiGridItem(
             modifier = Modifier.size(52.dp),
             contentAlignment = Alignment.Center
         ) {
-            Gwow3DEmojiImage(
+            Plaspam3DEmojiImage(
                 filePath = emoji.filePath,
                 contentDescription = emoji.name,
                 size = 48.dp
@@ -1507,4 +1507,3 @@ fun EmojiGridItem(
         }
     }
 }
-

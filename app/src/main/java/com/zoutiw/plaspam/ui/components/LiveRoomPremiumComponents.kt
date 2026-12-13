@@ -470,7 +470,7 @@ fun LiveGift3DArtwork(
         }
 
         if (resolvedAssetPath != null) {
-            Gwow3DVirtualGiftImage(
+            Plaspam3DVirtualGiftImage(
                 filePath = resolvedAssetPath,
                 contentDescription = gift.name,
                 size = size * 0.86f,
@@ -737,7 +737,7 @@ fun LiveGiftBottomSheetPanel(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "Gwow 3D Virtual Gifts",
+                            text = "Plaspam 3D Virtual Gifts",
                             color = Color.White,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 17.sp

@@ -7,7 +7,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
-import com.zoutiw.plaspam.data.mock.MockChatData
+import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.ui.components.extractForwardedMessagePrefix
@@ -156,10 +156,7 @@ fun resolveSharedContactUser(
             user.username.equals(cleanName.removePrefix("@"), ignoreCase = true) ||
             (normalizedNameKey.isNotEmpty() &&
                 user.username.lowercase().replace(".", "").replace("_", "") == normalizedNameKey) ||
-            (cleanDigits.length >= 7 && (
-                user.bio.filter { it.isDigit() }.endsWith(cleanDigits) ||
-                    ("509" + (30000000 + (kotlin.math.abs(user.id.hashCode()) % 10000000))) == cleanDigits
-                ))
+            (cleanDigits.length >= 7 && user.bio.filter { it.isDigit() }.endsWith(cleanDigits))
     }
 }
 
@@ -179,7 +176,7 @@ fun resolveOrCreateSharedContactUser(
     phone: String,
     payloadAvatarUrl: String? = null,
     knownUsers: List<User> = emptyList(),
-    phoneContacts: List<MockChatData.PhoneContact> = MockChatData.samplePhoneContacts
+    phoneContacts: List<PlaspamChatStateStore.PhoneContact> = emptyList()
 ): Pair<User, Boolean> {
     val cleanName = name.replace("👤", "").trim().ifBlank { "Kontak" }
     val cleanPhone = phone.replace("📞", "").trim()

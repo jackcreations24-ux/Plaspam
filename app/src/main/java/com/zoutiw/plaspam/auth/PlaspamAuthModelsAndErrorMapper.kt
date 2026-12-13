@@ -68,8 +68,8 @@ data class AuthUiState(
     val isSessionLockedLocally: Boolean = false
 )
 
-internal const val PLASPAM_DIRECT_VERIFY_PREFIX = "GWOW_DIRECT_VERIFY_"
-internal const val PLASPAM_VERIFIED_IDENTITY_PREFS = "gwow_verified_identity_prefs"
+internal const val PLASPAM_DIRECT_VERIFY_PREFIX = "PLASPAM_DIRECT_VERIFY_"
+internal const val PLASPAM_VERIFIED_IDENTITY_PREFS = "plaspam_verified_identity_prefs"
 
 internal fun mapPlaspamFirebaseAuthError(throwable: Throwable): String {
     val rawMsg = throwable.message.orEmpty()

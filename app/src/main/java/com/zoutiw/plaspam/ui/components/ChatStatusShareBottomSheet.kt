@@ -46,7 +46,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,7 +167,7 @@ fun ChatStatusShareBottomSheet(
                         factory = { ctx ->
                             val playerView = try {
                                 android.view.LayoutInflater.from(ctx)
-                                    .inflate(com.zoutiw.plaspam.R.layout.gwow_texture_player_view, null) as PlayerView
+                                    .inflate(com.zoutiw.plaspam.R.layout.plaspam_texture_player_view, null) as PlayerView
                             } catch (_: Exception) {
                                 PlayerView(ctx)
                             }

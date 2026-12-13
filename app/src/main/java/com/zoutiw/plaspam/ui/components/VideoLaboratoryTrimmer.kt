@@ -95,8 +95,8 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -326,12 +326,12 @@ fun VideoLaboratoryTrimmer(
                     },
                     modifier = Modifier
                         .size(40.dp)
-                        .gwow3DGlassOrb(elevation = 4.dp)
+                        .plaspam3DGlassOrb(elevation = 4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fèmen",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -364,7 +364,7 @@ fun VideoLaboratoryTrimmer(
                     },
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = GwowGlassTokens.PrimaryIndigo,
+                        containerColor = PlaspamGlassTokens.PrimaryIndigo,
                         contentColor = Color.White
                     ),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
@@ -376,7 +376,7 @@ fun VideoLaboratoryTrimmer(
                             brush = Brush.horizontalGradient(
                                 listOf(
                                     Color.White.copy(alpha = 0.45f),
-                                    GwowGlassTokens.SecondaryViolet.copy(alpha = 0.55f)
+                                    PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.55f)
                                 )
                             ),
                             shape = RoundedCornerShape(14.dp)
@@ -415,7 +415,7 @@ fun VideoLaboratoryTrimmer(
                         factory = { ctx ->
                             val playerView = try {
                                 android.view.LayoutInflater.from(ctx)
-                                    .inflate(com.zoutiw.plaspam.R.layout.gwow_texture_player_view, null) as PlayerView
+                                    .inflate(com.zoutiw.plaspam.R.layout.plaspam_texture_player_view, null) as PlayerView
                             } catch (_: Exception) {
                                 PlayerView(ctx)
                             }
@@ -479,7 +479,7 @@ fun VideoLaboratoryTrimmer(
                         .background(
                             Brush.radialGradient(
                                 colors = listOf(
-                                    GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.78f),
+                                    PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.78f),
                                     Color(0xFF0F172A).copy(alpha = 0.82f)
                                 )
                             )
@@ -556,7 +556,7 @@ fun VideoLaboratoryTrimmer(
                         color = if (isExceeded) {
                             Color(0xFFEF4444).copy(alpha = 0.22f)
                         } else {
-                            GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.25f)
+                            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.25f)
                         },
                         border = BorderStroke(
                             1.dp,
@@ -678,9 +678,9 @@ fun VideoLaboratoryTrimmer(
                         drawRect(
                             brush = Brush.horizontalGradient(
                                 colors = listOf(
-                                    GwowGlassTokens.PrimaryIndigo,
+                                    PlaspamGlassTokens.PrimaryIndigo,
                                     Color(0xFF38BDF8),
-                                    GwowGlassTokens.SecondaryViolet
+                                    PlaspamGlassTokens.SecondaryViolet
                                 ),
                                 startX = startX,
                                 endX = endX
@@ -709,8 +709,8 @@ fun VideoLaboratoryTrimmer(
                             .background(
                                 Brush.verticalGradient(
                                     colors = listOf(
-                                        GwowGlassTokens.PrimaryIndigo,
-                                        GwowGlassTokens.SecondaryViolet
+                                        PlaspamGlassTokens.PrimaryIndigo,
+                                        PlaspamGlassTokens.SecondaryViolet
                                     )
                                 )
                             )
@@ -748,8 +748,8 @@ fun VideoLaboratoryTrimmer(
                             .background(
                                 Brush.verticalGradient(
                                     colors = listOf(
-                                        GwowGlassTokens.PrimaryIndigo,
-                                        GwowGlassTokens.SecondaryViolet
+                                        PlaspamGlassTokens.PrimaryIndigo,
+                                        PlaspamGlassTokens.SecondaryViolet
                                     )
                                 )
                             )
@@ -1380,9 +1380,9 @@ fun FeedVideoTrimmerCard(
             width = 1.dp,
             brush = Brush.horizontalGradient(
                 colors = listOf(
-                    GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.65f),
+                    PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.65f),
                     Color(0xFF38BDF8).copy(alpha = 0.50f),
-                    GwowGlassTokens.SecondaryViolet.copy(alpha = 0.65f)
+                    PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.65f)
                 )
             )
         ),
@@ -1409,7 +1409,7 @@ fun FeedVideoTrimmerCard(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.25f)),
+                            .background(PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.25f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -1446,7 +1446,7 @@ fun FeedVideoTrimmerCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.30f),
+                        color = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.30f),
                         border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.65f))
                     ) {
                         Text(
@@ -1501,7 +1501,7 @@ fun FeedVideoTrimmerCard(
                         factory = { ctx ->
                             val playerView = try {
                                 android.view.LayoutInflater.from(ctx)
-                                    .inflate(com.zoutiw.plaspam.R.layout.gwow_texture_player_view, null) as PlayerView
+                                    .inflate(com.zoutiw.plaspam.R.layout.plaspam_texture_player_view, null) as PlayerView
                             } catch (_: Exception) {
                                 PlayerView(ctx)
                             }
@@ -1538,7 +1538,7 @@ fun FeedVideoTrimmerCard(
                         .background(
                             Brush.radialGradient(
                                 colors = listOf(
-                                    GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.85f),
+                                    PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.85f),
                                     Color(0xFF0F172A).copy(alpha = 0.85f)
                                 )
                             )
@@ -1691,9 +1691,9 @@ fun FeedVideoTrimmerCard(
                     drawRect(
                         brush = Brush.horizontalGradient(
                             colors = listOf(
-                                GwowGlassTokens.PrimaryIndigo,
+                                PlaspamGlassTokens.PrimaryIndigo,
                                 Color(0xFF38BDF8),
-                                GwowGlassTokens.SecondaryViolet
+                                PlaspamGlassTokens.SecondaryViolet
                             ),
                             startX = startX,
                             endX = endX
@@ -1718,7 +1718,7 @@ fun FeedVideoTrimmerCard(
                         .fillMaxHeight()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(GwowGlassTokens.PrimaryIndigo, GwowGlassTokens.SecondaryViolet)
+                                colors = listOf(PlaspamGlassTokens.PrimaryIndigo, PlaspamGlassTokens.SecondaryViolet)
                             )
                         )
                         .pointerInput(totalDurationMs) {
@@ -1748,7 +1748,7 @@ fun FeedVideoTrimmerCard(
                         .fillMaxHeight()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(GwowGlassTokens.PrimaryIndigo, GwowGlassTokens.SecondaryViolet)
+                                colors = listOf(PlaspamGlassTokens.PrimaryIndigo, PlaspamGlassTokens.SecondaryViolet)
                             )
                         )
                         .pointerInput(totalDurationMs) {
@@ -1788,7 +1788,7 @@ fun FeedVideoTrimmerCard(
                 valueRange = 0f..sliderMax,
                 colors = SliderDefaults.colors(
                     thumbColor = Color(0xFF38BDF8),
-                    activeTrackColor = GwowGlassTokens.PrimaryIndigo,
+                    activeTrackColor = PlaspamGlassTokens.PrimaryIndigo,
                     inactiveTrackColor = Color.White.copy(alpha = 0.18f)
                 ),
                 modifier = Modifier
@@ -1846,7 +1846,7 @@ fun FeedVideoTrimmerCard(
                         effectiveTargetEnd > startTrimMs
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (isSelected) GwowGlassTokens.PrimaryIndigo else Color.White.copy(alpha = 0.08f),
+                        color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else Color.White.copy(alpha = 0.08f),
                         border = BorderStroke(
                             1.dp,
                             if (isSelected) Color(0xFF38BDF8) else Color.White.copy(alpha = 0.16f)

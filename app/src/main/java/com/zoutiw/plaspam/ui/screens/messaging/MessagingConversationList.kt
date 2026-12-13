@@ -72,7 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
-import com.zoutiw.plaspam.data.mock.MockChatData
+import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.ConversationCategory
@@ -111,7 +111,7 @@ fun ConversationListView(
     }
     var pendingStatusShareUri by remember { mutableStateOf<Uri?>(null) }
     var pendingStatusShareMediaType by remember { mutableStateOf("IMAGE") }
-    val gwowContacts = remember { mutableStateListOf(*MockChatData.sampleUsers.toTypedArray()) }
+    val plaspamContacts = remember { mutableStateListOf<User>() }
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val triggerCameraCapture: () -> Unit = {
@@ -124,16 +124,14 @@ fun ConversationListView(
     var locallyPostedStatuses by remember { mutableStateOf<List<StatusItem>>(emptyList()) }
 
     val deletedConvIds = ChatDraftLocalStore.getDeletedConversationIds(context)
-    val readStateVersion = MockChatData.readConversationState.size
-    // Use MockChatData to supply realistic development data while preserving real repo data when available
+    val readStateVersion = PlaspamChatStateStore.readConversationState.size
     val effectiveConversations = remember(conversations, deletedConvIds, readStateVersion) {
-        val base = if (conversations.isEmpty()) emptyList() else MockChatData.getEffectiveConversations(conversations)
-        base.filter { it.id !in deletedConvIds }
+        PlaspamChatStateStore.applyReadState(conversations)
+            .filter { it.id !in deletedConvIds }
     }
     val effectiveStatuses = remember(statuses, locallyPostedStatuses) {
-        val base = MockChatData.getEffectiveStatuses(statuses)
-        val existingIds = base.map { it.id }.toSet()
-        locallyPostedStatuses.filter { it.id !in existingIds } + base
+        val existingIds = statuses.map { it.id }.toSet()
+        locallyPostedStatuses.filter { it.id !in existingIds } + statuses
     }
 
     val totalUnreadCount = remember(effectiveConversations) {
@@ -246,7 +244,7 @@ fun ConversationListView(
                             ConversationRowItem(
                                 conversation = conv,
                                 onClick = {
-                                    MockChatData.markConversationRead(conv.id)
+                                    PlaspamChatStateStore.markConversationRead(conv.id)
                                     onSelectConversation(conv.id)
                                 },
                                 onAvatarClick = { onAvatarClick?.invoke(conv.participant) }
@@ -274,7 +272,7 @@ fun ConversationListView(
                             ConversationRowItem(
                                 conversation = conv,
                                 onClick = {
-                                    MockChatData.markConversationRead(conv.id)
+                                    PlaspamChatStateStore.markConversationRead(conv.id)
                                     onSelectConversation(conv.id)
                                 },
                                 onAvatarClick = { onAvatarClick?.invoke(conv.participant) }
@@ -292,7 +290,7 @@ fun ConversationListView(
 
         // Fullscreen Status Viewer Dialog
         if (onOpenStatus == null && viewingStatusId != null) {
-            StatusTikTokFeedScreen(
+            PlaspamStatusFeedScreen(
                 statuses = effectiveStatuses,
                 initialStatusId = viewingStatusId,
                 onDismiss = { viewingStatusId = null },
@@ -366,7 +364,7 @@ fun ConversationListView(
                 mediaUri = activeStatusUri,
                 mediaType = pendingStatusShareMediaType,
                 currentUser = currentUser,
-                contacts = gwowContacts,
+                contacts = plaspamContacts,
                 onDismiss = { pendingStatusShareUri = null },
                 onShareToStatus = { selectedUserIds, shareToStatus, caption ->
                     pendingStatusShareUri = null

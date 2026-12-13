@@ -101,7 +101,8 @@ data class VoiceDraftData(
  * seamless autosave on every keystroke/voice pause, and durability across process death or app restarts.
  */
 object ChatDraftLocalStore {
-    private const val PREFS_NAME = "gwow_chat_drafts_store"
+    private const val PREFS_NAME = "plaspam_chat_drafts_store"
+    private const val LEGACY_PREFS_NAME = "gwow_chat_drafts_store"
     private const val KEY_PREFIX_DRAFT = "chat_draft_"
     private const val KEY_PREFIX_TIMESTAMP = "chat_draft_time_"
 
@@ -124,7 +125,10 @@ object ChatDraftLocalStore {
     val voiceDraftsFlow: StateFlow<Map<String, VoiceDraftData>> = _voiceDraftsFlow.asStateFlow()
 
     private fun getPrefs(context: Context): SharedPreferences {
-        return context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val appCtx = context.applicationContext ?: context
+        val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        PlaspamLegacyPrefsMigrator.migrateIfNeeded(appCtx, LEGACY_PREFS_NAME, prefs)
+        return prefs
     }
 
     /**
@@ -743,11 +747,11 @@ object ChatDraftLocalStore {
         val effectiveConfig = config ?: memoryMuteConfigCache[key]
         return when {
             effectiveConfig == null || !effectiveConfig.isCurrentlyActive() ->
-                "gwow_chat_conv_${safeId}_active"
+                "plaspam_chat_conv_${safeId}_active"
             effectiveConfig.showSilentVisualNotification ->
-                "gwow_chat_conv_${safeId}_silent"
+                "plaspam_chat_conv_${safeId}_silent"
             else ->
-                "gwow_chat_conv_${safeId}_muted"
+                "plaspam_chat_conv_${safeId}_muted"
         }
     }
 
@@ -1157,6 +1161,9 @@ object ChatDraftLocalStore {
         try {
             // Remove inactive mode channels for this conversation so only the active state channel is registered in Android Settings
             val allVariants = listOf(
+                "plaspam_chat_conv_${safeId}_active",
+                "plaspam_chat_conv_${safeId}_silent",
+                "plaspam_chat_conv_${safeId}_muted",
                 "gwow_chat_conv_${safeId}_active",
                 "gwow_chat_conv_${safeId}_silent",
                 "gwow_chat_conv_${safeId}_muted"

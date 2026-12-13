@@ -22,7 +22,7 @@ import com.zoutiw.plaspam.data.repository.PlaspamRepository
 import com.zoutiw.plaspam.ui.screens.MessageBubble
 import com.zoutiw.plaspam.ui.screens.MessagingScreen
 import com.zoutiw.plaspam.ui.screens.encodeContactAttachmentPayload
-import com.zoutiw.plaspam.ui.theme.GwowTheme
+import com.zoutiw.plaspam.ui.theme.PlaspamTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -41,7 +41,7 @@ class SharedContactChatTest {
 
     @Test
     fun messageBubble_displaysProfileAvatarWhenConfigured_andFallbackWhenMissing() {
-        val profileAvatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200"
+        val profileAvatar = "https://cdn.plaspam.app/avatars/marie_profile.jpg"
         val knownUsers = listOf(
             User(
                 id = "user_marie",
@@ -54,7 +54,7 @@ class SharedContactChatTest {
         val msgWithProfileAvatar = Message(
             id = "msg_contact_with_avatar",
             conversationId = "conv_sarah",
-            senderId = "usr_sarah_102",
+            senderId = "usr_sender_sarah",
             text = "Marie Love|+509 34 56 7890",
             mediaUrl = "tel:+509 34 56 7890",
             mediaType = "CONTACT",
@@ -64,7 +64,7 @@ class SharedContactChatTest {
         val msgWithoutAvatar = Message(
             id = "msg_contact_no_avatar",
             conversationId = "conv_sarah",
-            senderId = "usr_sarah_102",
+            senderId = "usr_sender_sarah",
             text = "Jean-Marc Desrosiers|+509 37 12 3456",
             mediaUrl = "tel:+509 37 12 3456",
             mediaType = "CONTACT",
@@ -75,7 +75,7 @@ class SharedContactChatTest {
         var clickedContact: Triple<String, String, String?>? = null
 
         composeTestRule.setContent {
-            GwowTheme {
+            PlaspamTheme {
                 Column {
                     MessageBubble(
                         message = msgWithProfileAvatar,
@@ -141,7 +141,7 @@ class SharedContactChatTest {
             assertEquals("conv_marie_love", existingMarieConv.id)
             assertEquals("conv_sarah", existingSarahConv.id)
             val currentUser = repository.currentUser.value
-            val customContactAvatar = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200"
+            val customContactAvatar = "https://cdn.plaspam.app/avatars/kervens_profile.jpg"
 
             val sharedExistingContactMsg = Message(
                 id = "msg_share_marie",
@@ -178,7 +178,7 @@ class SharedContactChatTest {
                         else -> emptyList()
                     }
                 }
-                GwowTheme {
+                PlaspamTheme {
                     MessagingScreen(
                         conversations = convs,
                         statuses = emptyList(),

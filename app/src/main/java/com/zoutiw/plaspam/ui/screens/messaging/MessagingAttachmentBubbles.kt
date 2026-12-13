@@ -51,8 +51,8 @@ import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 
 @Composable
 internal fun DocumentMessageBubbleContent(
@@ -107,7 +107,7 @@ internal fun DocumentMessageBubbleContent(
                     }
                 }
                 .background(
-                    if (isOut) Color.White.copy(alpha = 0.18f) else if (bgPreset.isDark) Color.White.copy(alpha = 0.10f) else GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.85f),
+                    if (isOut) Color.White.copy(alpha = 0.18f) else if (bgPreset.isDark) Color.White.copy(alpha = 0.10f) else PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.85f),
                     RoundedCornerShape(12.dp)
                 )
                 .border(
@@ -125,7 +125,7 @@ internal fun DocumentMessageBubbleContent(
                             "PDF" -> Color(0xFFE53935)
                             "DOC" -> Color(0xFF1E88E5)
                             "XLS" -> Color(0xFF43A047)
-                            else -> GwowGlassTokens.SecondaryViolet
+                            else -> PlaspamGlassTokens.SecondaryViolet
                         },
                         RoundedCornerShape(10.dp)
                     )
@@ -225,14 +225,14 @@ internal fun LocationMessageBubbleContent(
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            GwowGlassTokens.SecondaryPearl,
-                            GwowGlassTokens.SubtleIceSurface
+                            PlaspamGlassTokens.SecondaryPearl,
+                            PlaspamGlassTokens.SubtleIceSurface
                         )
                     )
                 )
                 .border(
                     width = 0.8.dp,
-                    color = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.14f),
+                    color = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.14f),
                     shape = RoundedCornerShape(12.dp)
                 ),
             contentAlignment = Alignment.Center
@@ -241,7 +241,7 @@ internal fun LocationMessageBubbleContent(
                 Box(
                     modifier = Modifier
                         .size(38.dp)
-                        .gwow3DGlassOrb(
+                        .plaspam3DGlassOrb(
                             elevation = 5.dp,
                             tint = Color(0xFFD1FAE5)
                         ),
@@ -261,7 +261,7 @@ internal fun LocationMessageBubbleContent(
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary
+                    color = PlaspamGlassTokens.TextPrimary
                 )
             }
         }

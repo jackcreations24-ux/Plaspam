@@ -73,18 +73,18 @@ fun LiveOrganizerStudioScreen(
 ) {
     val contenderA = pkState?.contenderA ?: hostUser
     val contenderB = pkState?.contenderB ?: User(
-        id = "opp_default",
-        username = "kyle.chen",
-        name = "Kyle Chen",
-        avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300",
-        bio = "AI Engineer & UI Creator",
-        isVerified = true
+        id = "",
+        username = "",
+        name = "Opozan",
+        avatarUrl = "",
+        bio = "",
+        isVerified = false
     )
 
-    val scoreA = pkState?.effectiveGiftScoreA ?: 600
-    val scoreB = pkState?.effectiveGiftScoreB ?: 1045
-    val totalA = pkState?.totalScoreA ?: 700
-    val totalB = pkState?.totalScoreB ?: 1145
+    val scoreA = pkState?.effectiveGiftScoreA ?: 0
+    val scoreB = pkState?.effectiveGiftScoreB ?: 0
+    val totalA = pkState?.totalScoreA ?: 0
+    val totalB = pkState?.totalScoreB ?: 0
 
     val winnerIsB = scoreB >= scoreA
     val winnerUser = if (winnerIsB) contenderB else contenderA

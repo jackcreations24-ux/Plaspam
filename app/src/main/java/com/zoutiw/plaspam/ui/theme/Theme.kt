@@ -23,37 +23,37 @@ val LocalIsDarkTheme = compositionLocalOf { false }
 
 private val WhiteGlassColorScheme =
   lightColorScheme(
-    primary = GwowIndigoPrimary,
+    primary = PlaspamIndigoPrimary,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFEEF2FF),
-    onPrimaryContainer = GwowIndigoPrimary,
-    secondary = GwowSecondaryAccent,
+    onPrimaryContainer = PlaspamIndigoPrimary,
+    secondary = PlaspamSecondaryAccent,
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFF3E8FF),
-    onSecondaryContainer = GwowSecondaryAccent,
-    tertiary = GwowHighlightPink,
+    onSecondaryContainer = PlaspamSecondaryAccent,
+    tertiary = PlaspamHighlightPink,
     onTertiary = Color.White,
-    background = GwowWhiteBackground,
-    onBackground = GwowLightTextPrimary,
-    surface = GwowWhiteBackground,
-    onSurface = GwowLightTextPrimary,
-    surfaceVariant = GwowSubtleSurface,
-    onSurfaceVariant = GwowLightTextSecondary,
-    outline = GwowLightBorder,
+    background = PlaspamWhiteBackground,
+    onBackground = PlaspamLightTextPrimary,
+    surface = PlaspamWhiteBackground,
+    onSurface = PlaspamLightTextPrimary,
+    surfaceVariant = PlaspamSubtleSurface,
+    onSurfaceVariant = PlaspamLightTextSecondary,
+    outline = PlaspamLightBorder,
     outlineVariant = Color(0x33CBD5E1),
   )
 
 val DarkGlassColorScheme =
   darkColorScheme(
-    primary = GwowIndigoLight,
+    primary = PlaspamIndigoLight,
     onPrimary = Color.White,
     primaryContainer = Color(0xFF312E81),
     onPrimaryContainer = Color(0xFFEEF2FF),
-    secondary = GwowSecondaryAccent,
+    secondary = PlaspamSecondaryAccent,
     onSecondary = Color.White,
     secondaryContainer = Color(0xFF4C1D95),
     onSecondaryContainer = Color(0xFFF3E8FF),
-    tertiary = GwowHighlightPink,
+    tertiary = PlaspamHighlightPink,
     onTertiary = Color.White,
     background = Color(0xFF0F172A),
     onBackground = Color(0xFFF8FAFC),
@@ -66,7 +66,7 @@ val DarkGlassColorScheme =
   )
 
 @Composable
-fun GwowTheme(
+fun PlaspamTheme(
   darkTheme: Boolean = false,
   dynamicColor: Boolean = false,
   content: @Composable () -> Unit,
@@ -97,6 +97,6 @@ fun MyApplicationTheme(
   dynamicColor: Boolean = false,
   content: @Composable () -> Unit,
 ) {
-  GwowTheme(darkTheme = false, dynamicColor = false, content = content)
+  PlaspamTheme(darkTheme = false, dynamicColor = false, content = content)
 }
 

@@ -114,10 +114,10 @@ import com.zoutiw.plaspam.R
 import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import com.zoutiw.plaspam.data.repository.EmojiRepository
 
 /**
@@ -136,7 +136,7 @@ fun copyPickerUriToInternalStorage(context: Context, uri: Uri, isVideo: Boolean)
     }
     return try {
         val ext = if (isVideo) "mp4" else "jpg"
-        val destFile = java.io.File(context.filesDir, "gwow_media_${System.currentTimeMillis()}.$ext")
+        val destFile = java.io.File(context.filesDir, "plaspam_media_${System.currentTimeMillis()}.$ext")
         context.contentResolver.openInputStream(uri)?.use { input ->
             destFile.outputStream().use { output ->
                 input.copyTo(output)
@@ -162,7 +162,7 @@ fun copyAudioUriToInternalStorage(context: Context, uri: Uri): String {
         return raw
     }
     return try {
-        val destFile = java.io.File(context.filesDir, "gwow_audio_${System.currentTimeMillis()}.m4a")
+        val destFile = java.io.File(context.filesDir, "plaspam_audio_${System.currentTimeMillis()}.m4a")
         context.contentResolver.openInputStream(uri)?.use { input ->
             destFile.outputStream().use { output ->
                 input.copyTo(output)
@@ -408,6 +408,7 @@ fun parseStudioTextPostStyle(mediaUrl: String?): ParsedStudioTextPostStyle? {
 fun CreatePostBottomSheet(
     currentUser: User?,
     initialType: PostType = PostType.TEXT,
+    initialMediaUrl: String = "",
     initialCustomThumbnailUrl: String = "",
     onPublishPost: (
         title: String,
@@ -442,16 +443,7 @@ fun CreatePostBottomSheet(
     var currentBgIndex by remember { mutableIntStateOf(0) }
 
     // Media State (Photo / Video / Audio selected from gallery or studio)
-    var attachedMediaUrl by remember {
-        mutableStateOf(
-            when (initialType) {
-                PostType.IMAGE -> "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80"
-                PostType.VIDEO -> "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-                PostType.AUDIO -> "file:///android_asset/videos/sample_audio_1.m4a"
-                else -> ""
-            }
-        )
-    }
+    var attachedMediaUrl by remember { mutableStateOf(initialMediaUrl) }
     var attachedMediaType by remember {
         mutableStateOf(
             when (initialType) {
@@ -462,7 +454,7 @@ fun CreatePostBottomSheet(
             }
         )
     }
-    var attachedAudioLabel by remember { mutableStateOf("Plaspam Studio Odyo • Kapsil Sonò") }
+    var attachedAudioLabel by remember { mutableStateOf("") }
 
     var isPortraitVideo by remember { mutableStateOf(false) }
 
@@ -609,7 +601,7 @@ fun CreatePostBottomSheet(
     // When media is attached, background is strictly locked to clean white glass (preset 0)
     val activePreset = if (attachedMediaUrl.isNotBlank()) StudioBgGradientPresets[0] else StudioBgGradientPresets[currentBgIndex % StudioBgGradientPresets.size]
     val hasColoredBg = !activePreset.isCleanGlass
-    val canvasTextColor = if (hasColoredBg) Color.White else GwowGlassTokens.TextPrimary
+    val canvasTextColor = if (hasColoredBg) Color.White else PlaspamGlassTokens.TextPrimary
 
     val activeFontEnum = LabTextFontStyle.entries[currentFontIndex % LabTextFontStyle.entries.size]
     val activeFontFamily = remember(activeFontEnum) {
@@ -622,7 +614,7 @@ fun CreatePostBottomSheet(
                 Toast.makeText(context, "⚠️ Chwazi yon kategori pou Live la!", Toast.LENGTH_LONG).show()
             } else {
                 val finalTitle = postTitle.trim().ifBlank {
-                    contentText.take(60).ifBlank { "${currentUser?.name ?: "Alexandre"} • Live $liveTopicTag" }
+                    contentText.take(60).ifBlank { "${currentUser?.name ?: "Itilizatè Plaspam"} • Live $liveTopicTag" }
                 }
                 val normalizedTitle = normalizeInline3DEmojisForStorage(finalTitle, emojiRepository)
                 val normalizedContent = normalizeInline3DEmojisForStorage(contentText, emojiRepository)
@@ -833,7 +825,7 @@ fun CreatePostBottomSheet(
                         enabled = canContinue,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isLiveModeActive) Color(0xFFFF1E8A) else GwowIndigoPrimary,
+                            containerColor = if (isLiveModeActive) Color(0xFFFF1E8A) else PlaspamIndigoPrimary,
                             contentColor = Color.White
                         ),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
@@ -920,7 +912,7 @@ fun CreatePostBottomSheet(
                             if (hasColoredBg) {
                                 Modifier.background(Brush.linearGradient(activePreset.colors))
                             } else {
-                                Modifier.gwowWhiteGlassCard(cornerRadius = 22.dp, elevation = 6.dp)
+                                Modifier.plaspamWhiteGlassCard(cornerRadius = 22.dp, elevation = 6.dp)
                             }
                         )
                 ) {
@@ -1011,7 +1003,7 @@ fun CreatePostBottomSheet(
                                             .clip(RoundedCornerShape(10.dp))
                                             .border(
                                                 width = 1.dp,
-                                                color = if (hasColoredBg) Color.White.copy(alpha = 0.75f) else GwowIndigoPrimary.copy(alpha = 0.5f),
+                                                color = if (hasColoredBg) Color.White.copy(alpha = 0.75f) else PlaspamIndigoPrimary.copy(alpha = 0.5f),
                                                 shape = RoundedCornerShape(10.dp)
                                             )
                                             .background(Color.Black.copy(alpha = 0.2f))
@@ -1064,7 +1056,7 @@ fun CreatePostBottomSheet(
                                             .offset(x = 4.dp, y = (-4).dp)
                                             .size(20.dp)
                                             .clip(CircleShape)
-                                            .background(if (attachedMediaType == "VIDEO") Color(0xFFFF1E8A) else GwowIndigoPrimary)
+                                            .background(if (attachedMediaType == "VIDEO") Color(0xFFFF1E8A) else PlaspamIndigoPrimary)
                                             .border(1.dp, Color.White, CircleShape)
                                             .clickable {
                                                 if (attachedMediaType == "VIDEO") {
@@ -1119,13 +1111,13 @@ fun CreatePostBottomSheet(
                                         Surface(
                                             shape = RoundedCornerShape(50),
                                             color = if (customVideoThumbnailUrl.isNotBlank()) {
-                                                GwowIndigoPrimary.copy(alpha = 0.14f)
+                                                PlaspamIndigoPrimary.copy(alpha = 0.14f)
                                             } else {
                                                 Color(0xFFEEF2FF)
                                             },
                                             border = BorderStroke(
                                                 1.dp,
-                                                if (customVideoThumbnailUrl.isNotBlank()) GwowIndigoPrimary else Color(0xFFC7D2FE)
+                                                if (customVideoThumbnailUrl.isNotBlank()) PlaspamIndigoPrimary else Color(0xFFC7D2FE)
                                             ),
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
@@ -1144,7 +1136,7 @@ fun CreatePostBottomSheet(
                                                 Icon(
                                                     imageVector = Icons.Default.PhotoLibrary,
                                                     contentDescription = "Enpòte minyati pèsonalize",
-                                                    tint = GwowIndigoPrimary,
+                                                    tint = PlaspamIndigoPrimary,
                                                     modifier = Modifier.size(13.dp)
                                                 )
                                                 Text(
@@ -1153,7 +1145,7 @@ fun CreatePostBottomSheet(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 11.sp
                                                     ),
-                                                    color = GwowIndigoPrimary
+                                                    color = PlaspamIndigoPrimary
                                                 )
                                             }
                                         }
@@ -1238,7 +1230,7 @@ fun CreatePostBottomSheet(
                                     .background(Color(0xFFF8FAFC))
                                     .border(
                                         width = 1.dp,
-                                        color = GwowIndigoPrimary.copy(alpha = 0.25f),
+                                        color = PlaspamIndigoPrimary.copy(alpha = 0.25f),
                                         shape = RoundedCornerShape(16.dp)
                                     )
                                     .padding(10.dp)
@@ -1262,7 +1254,7 @@ fun CreatePostBottomSheet(
                                         )
                                         .border(
                                             width = 1.dp,
-                                            color = if (customVideoThumbnailUrl.isNotBlank()) GwowIndigoPrimary.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.2f),
+                                            color = if (customVideoThumbnailUrl.isNotBlank()) PlaspamIndigoPrimary.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.2f),
                                             shape = RoundedCornerShape(12.dp)
                                         )
                                         .clickable {
@@ -1332,7 +1324,7 @@ fun CreatePostBottomSheet(
                                         ) {
                                             Surface(
                                                 shape = RoundedCornerShape(50),
-                                                color = GwowIndigoPrimary.copy(alpha = 0.9f),
+                                                color = PlaspamIndigoPrimary.copy(alpha = 0.9f),
                                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(50))
@@ -1463,7 +1455,7 @@ fun CreatePostBottomSheet(
 
                                             Surface(
                                                 shape = RoundedCornerShape(50),
-                                                color = GwowIndigoPrimary,
+                                                color = PlaspamIndigoPrimary,
                                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
                                                 modifier = Modifier
                                                     .clip(RoundedCornerShape(50))
@@ -1516,13 +1508,13 @@ fun CreatePostBottomSheet(
                                             modifier = Modifier
                                                 .size(30.dp)
                                                 .clip(CircleShape)
-                                                .background(GwowIndigoPrimary.copy(alpha = 0.12f)),
+                                                .background(PlaspamIndigoPrimary.copy(alpha = 0.12f)),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.GraphicEq,
                                                 contentDescription = null,
-                                                tint = GwowIndigoPrimary,
+                                                tint = PlaspamIndigoPrimary,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
@@ -1533,14 +1525,14 @@ fun CreatePostBottomSheet(
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 11.5.sp
                                                 ),
-                                                color = GwowGlassTokens.TextPrimary,
+                                                color = PlaspamGlassTokens.TextPrimary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
                                                 text = "Kapsil Odyo Plaspam • Pare pou pibliye",
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                color = GwowGlassTokens.TextSecondary
+                                                color = PlaspamGlassTokens.TextSecondary
                                             )
                                         }
                                     }
@@ -1551,8 +1543,8 @@ fun CreatePostBottomSheet(
                                     ) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
-                                            color = GwowIndigoPrimary.copy(alpha = 0.12f),
-                                            border = BorderStroke(1.dp, GwowIndigoPrimary.copy(alpha = 0.4f)),
+                                            color = PlaspamIndigoPrimary.copy(alpha = 0.12f),
+                                            border = BorderStroke(1.dp, PlaspamIndigoPrimary.copy(alpha = 0.4f)),
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
                                                 .clickable {
@@ -1568,7 +1560,7 @@ fun CreatePostBottomSheet(
                                                 Icon(
                                                     imageVector = Icons.Default.Audiotrack,
                                                     contentDescription = "Enpòte fichye odyo",
-                                                    tint = GwowIndigoPrimary,
+                                                    tint = PlaspamIndigoPrimary,
                                                     modifier = Modifier.size(13.dp)
                                                 )
                                                 Text(
@@ -1577,7 +1569,7 @@ fun CreatePostBottomSheet(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 10.5.sp
                                                     ),
-                                                    color = GwowIndigoPrimary
+                                                    color = PlaspamIndigoPrimary
                                                 )
                                             }
                                         }
@@ -1631,7 +1623,7 @@ fun CreatePostBottomSheet(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(CircleShape)
-                                        .background(GwowIndigoPrimary)
+                                        .background(PlaspamIndigoPrimary)
                                         .testTag("post_tool_text_toggle_btn")
                                 ) {
                                     Icon(
@@ -1661,14 +1653,14 @@ fun CreatePostBottomSheet(
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (hasColoredBg) Color.White.copy(alpha = 0.22f) else GwowIndigoPrimary.copy(alpha = 0.12f)
+                                            if (hasColoredBg) Color.White.copy(alpha = 0.22f) else PlaspamIndigoPrimary.copy(alpha = 0.12f)
                                         )
                                         .testTag("post_tool_font_btn")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.TextFields,
                                         contentDescription = "Chanje polis tèks la",
-                                        tint = if (hasColoredBg) Color.White else GwowGlassTokens.TextPrimary,
+                                        tint = if (hasColoredBg) Color.White else PlaspamGlassTokens.TextPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -1691,14 +1683,14 @@ fun CreatePostBottomSheet(
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (hasColoredBg) Color.White.copy(alpha = 0.22f) else GwowIndigoPrimary.copy(alpha = 0.12f)
+                                            if (hasColoredBg) Color.White.copy(alpha = 0.22f) else PlaspamIndigoPrimary.copy(alpha = 0.12f)
                                         )
                                         .testTag("post_tool_align_btn")
                                 ) {
                                     Icon(
                                         imageVector = alignIcon,
                                         contentDescription = "Pozisyon tèks la",
-                                        tint = if (hasColoredBg) Color.White else GwowGlassTokens.TextPrimary,
+                                        tint = if (hasColoredBg) Color.White else PlaspamGlassTokens.TextPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -1745,12 +1737,12 @@ fun CreatePostBottomSheet(
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (isComposerEmojiPickerOpen) GwowIndigoPrimary.copy(alpha = 0.25f)
-                                            else (if (hasColoredBg) Color.White.copy(alpha = 0.22f) else GwowIndigoPrimary.copy(alpha = 0.12f))
+                                            if (isComposerEmojiPickerOpen) PlaspamIndigoPrimary.copy(alpha = 0.25f)
+                                            else (if (hasColoredBg) Color.White.copy(alpha = 0.22f) else PlaspamIndigoPrimary.copy(alpha = 0.12f))
                                         )
                                         .border(
                                             1.dp,
-                                            if (isComposerEmojiPickerOpen) GwowIndigoPrimary else Color.Transparent,
+                                            if (isComposerEmojiPickerOpen) PlaspamIndigoPrimary else Color.Transparent,
                                             CircleShape
                                         )
                                         .testTag("post_tool_emoji_btn")
@@ -1758,7 +1750,7 @@ fun CreatePostBottomSheet(
                                     Icon(
                                         imageVector = Icons.Default.SentimentSatisfiedAlt,
                                         contentDescription = "Emoji",
-                                        tint = if (isComposerEmojiPickerOpen) GwowIndigoPrimary else (if (hasColoredBg) Color.White else GwowGlassTokens.TextPrimary),
+                                        tint = if (isComposerEmojiPickerOpen) PlaspamIndigoPrimary else (if (hasColoredBg) Color.White else PlaspamGlassTokens.TextPrimary),
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
@@ -1778,14 +1770,14 @@ fun CreatePostBottomSheet(
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (hasColoredBg) Color.White.copy(alpha = 0.2f) else GwowIndigoPrimary.copy(alpha = 0.08f)
+                                            if (hasColoredBg) Color.White.copy(alpha = 0.2f) else PlaspamIndigoPrimary.copy(alpha = 0.08f)
                                         )
                                         .testTag("post_tool_text_toggle_btn")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.TextFields,
                                         contentDescription = "Pèsonalize tèks la",
-                                        tint = if (hasColoredBg) Color.White else GwowGlassTokens.TextPrimary,
+                                        tint = if (hasColoredBg) Color.White else PlaspamGlassTokens.TextPrimary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -1854,12 +1846,12 @@ fun CreatePostBottomSheet(
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (attachedMediaType == "AUDIO") GwowIndigoPrimary.copy(alpha = 0.25f)
-                                            else (if (hasColoredBg) Color.White.copy(alpha = 0.2f) else GwowIndigoPrimary.copy(alpha = 0.08f))
+                                            if (attachedMediaType == "AUDIO") PlaspamIndigoPrimary.copy(alpha = 0.25f)
+                                            else (if (hasColoredBg) Color.White.copy(alpha = 0.2f) else PlaspamIndigoPrimary.copy(alpha = 0.08f))
                                         )
                                         .border(
                                             width = if (attachedMediaType == "AUDIO") 1.dp else 0.dp,
-                                            color = if (attachedMediaType == "AUDIO") GwowIndigoPrimary else Color.Transparent,
+                                            color = if (attachedMediaType == "AUDIO") PlaspamIndigoPrimary else Color.Transparent,
                                             shape = CircleShape
                                         )
                                         .testTag("post_tool_audio_btn")
@@ -1867,7 +1859,7 @@ fun CreatePostBottomSheet(
                                     Icon(
                                         imageVector = Icons.Default.GraphicEq,
                                         contentDescription = "Pòs Odyo",
-                                        tint = if (attachedMediaType == "AUDIO") GwowIndigoPrimary else (if (hasColoredBg) Color.White else GwowGlassTokens.TextPrimary),
+                                        tint = if (attachedMediaType == "AUDIO") PlaspamIndigoPrimary else (if (hasColoredBg) Color.White else PlaspamGlassTokens.TextPrimary),
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -1886,15 +1878,15 @@ fun CreatePostBottomSheet(
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (attachedMediaUrl.isNotBlank() && attachedMediaType != "AUDIO") GwowIndigoPrimary.copy(alpha = 0.25f)
-                                            else (if (hasColoredBg) Color.White.copy(alpha = 0.2f) else GwowIndigoPrimary.copy(alpha = 0.08f))
+                                            if (attachedMediaUrl.isNotBlank() && attachedMediaType != "AUDIO") PlaspamIndigoPrimary.copy(alpha = 0.25f)
+                                            else (if (hasColoredBg) Color.White.copy(alpha = 0.2f) else PlaspamIndigoPrimary.copy(alpha = 0.08f))
                                         )
                                         .testTag("post_tool_gallery_btn")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.PhotoLibrary,
                                         contentDescription = "Galeri",
-                                        tint = if (attachedMediaUrl.isNotBlank() && attachedMediaType != "AUDIO") GwowIndigoPrimary else (if (hasColoredBg) Color.White else GwowGlassTokens.TextPrimary),
+                                        tint = if (attachedMediaUrl.isNotBlank() && attachedMediaType != "AUDIO") PlaspamIndigoPrimary else (if (hasColoredBg) Color.White else PlaspamGlassTokens.TextPrimary),
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -1925,7 +1917,7 @@ fun CreatePostBottomSheet(
                                 RoundedCornerShape(20.dp)
                             )
                     ) {
-                        Gwow3DEmojiPicker(
+                        Plaspam3DEmojiPicker(
                             onEmojiSelected = { emojiItem ->
                                 contentText = insertInline3DEmojiInText(contentText, emojiItem, emojiRepository)
                             },
@@ -1986,7 +1978,7 @@ fun CreatePostBottomSheet(
                         enabled = isTitleValid,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isLiveModeActive) Color(0xFFFF1E8A) else GwowIndigoPrimary,
+                            containerColor = if (isLiveModeActive) Color(0xFFFF1E8A) else PlaspamIndigoPrimary,
                             contentColor = Color.White,
                             disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -2026,7 +2018,7 @@ fun CreatePostBottomSheet(
                             modifier = Modifier.weight(1f)
                         ) {
                             AsyncImage(
-                                model = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400",
+                                model = currentUser?.avatarUrl.orEmpty(),
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -2036,7 +2028,7 @@ fun CreatePostBottomSheet(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = if (isLiveModeActive) "Live • $liveTopicTag" else (currentUser?.name ?: "Alexandre Dupont"),
+                                    text = if (isLiveModeActive) "Live • $liveTopicTag" else (currentUser?.name ?: "Itilizatè Plaspam"),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 13.5.sp),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -2155,14 +2147,14 @@ fun CreatePostBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.SentimentSatisfiedAlt,
                                     contentDescription = "Ajoute emoji nan tit la",
-                                    tint = if (isTitleEmojiPickerOpen) GwowIndigoPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (isTitleEmojiPickerOpen) PlaspamIndigoPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = if (isTitleRequired && postTitle.isBlank()) Color(0xFFFF5252) else GwowIndigoPrimary,
+                            focusedBorderColor = if (isTitleRequired && postTitle.isBlank()) Color(0xFFFF5252) else PlaspamIndigoPrimary,
                             unfocusedBorderColor = if (isTitleRequired && postTitle.isBlank()) Color(0xFFFF5252).copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                             focusedContainerColor = MaterialTheme.colorScheme.surface,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
@@ -2178,7 +2170,7 @@ fun CreatePostBottomSheet(
                             border = BorderStroke(
                                 width = 1.dp,
                                 color = if (customVideoThumbnailUrl.isNotBlank()) {
-                                    GwowIndigoPrimary.copy(alpha = 0.55f)
+                                    PlaspamIndigoPrimary.copy(alpha = 0.55f)
                                 } else {
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                                 }
@@ -2206,7 +2198,7 @@ fun CreatePostBottomSheet(
                                             .clip(RoundedCornerShape(9.dp))
                                             .border(
                                                 1.dp,
-                                                GwowIndigoPrimary.copy(alpha = 0.45f),
+                                                PlaspamIndigoPrimary.copy(alpha = 0.45f),
                                                 RoundedCornerShape(9.dp)
                                             )
                                             .testTag("step2_video_thumbnail_preview")
@@ -2251,8 +2243,8 @@ fun CreatePostBottomSheet(
                                 ) {
                                     Surface(
                                         shape = RoundedCornerShape(50),
-                                        color = GwowIndigoPrimary.copy(alpha = 0.12f),
-                                        border = BorderStroke(1.dp, GwowIndigoPrimary.copy(alpha = 0.4f)),
+                                        color = PlaspamIndigoPrimary.copy(alpha = 0.12f),
+                                        border = BorderStroke(1.dp, PlaspamIndigoPrimary.copy(alpha = 0.4f)),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(50))
                                             .clickable {
@@ -2270,7 +2262,7 @@ fun CreatePostBottomSheet(
                                             Icon(
                                                 imageVector = Icons.Default.PhotoLibrary,
                                                 contentDescription = null,
-                                                tint = GwowIndigoPrimary,
+                                                tint = PlaspamIndigoPrimary,
                                                 modifier = Modifier.size(13.dp)
                                             )
                                             Text(
@@ -2279,7 +2271,7 @@ fun CreatePostBottomSheet(
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 11.sp
                                                 ),
-                                                color = GwowIndigoPrimary
+                                                color = PlaspamIndigoPrimary
                                             )
                                         }
                                     }
@@ -2327,7 +2319,7 @@ fun CreatePostBottomSheet(
                             border = BorderStroke(
                                 width = 1.dp,
                                 color = if (customVideoThumbnailUrl.isNotBlank()) {
-                                    GwowIndigoPrimary.copy(alpha = 0.55f)
+                                    PlaspamIndigoPrimary.copy(alpha = 0.55f)
                                 } else {
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                                 }
@@ -2359,7 +2351,7 @@ fun CreatePostBottomSheet(
                                         )
                                         .border(
                                             1.dp,
-                                            GwowIndigoPrimary.copy(alpha = 0.45f),
+                                            PlaspamIndigoPrimary.copy(alpha = 0.45f),
                                             RoundedCornerShape(12.dp)
                                         )
                                         .clickable {
@@ -2438,8 +2430,8 @@ fun CreatePostBottomSheet(
                                     ) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
-                                            color = GwowIndigoPrimary.copy(alpha = 0.12f),
-                                            border = BorderStroke(1.dp, GwowIndigoPrimary.copy(alpha = 0.4f)),
+                                            color = PlaspamIndigoPrimary.copy(alpha = 0.12f),
+                                            border = BorderStroke(1.dp, PlaspamIndigoPrimary.copy(alpha = 0.4f)),
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
                                                 .clickable {
@@ -2457,7 +2449,7 @@ fun CreatePostBottomSheet(
                                                 Icon(
                                                     imageVector = Icons.Default.Panorama,
                                                     contentDescription = null,
-                                                    tint = GwowIndigoPrimary,
+                                                    tint = PlaspamIndigoPrimary,
                                                     modifier = Modifier.size(13.dp)
                                                 )
                                                 Text(
@@ -2466,7 +2458,7 @@ fun CreatePostBottomSheet(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 11.sp
                                                     ),
-                                                    color = GwowIndigoPrimary
+                                                    color = PlaspamIndigoPrimary
                                                 )
                                             }
                                         }
@@ -2492,7 +2484,7 @@ fun CreatePostBottomSheet(
                         }
                     }
 
-                    // Expandable 3D Emoji Picker for Post Title (preserves Gwow3DEmojiPicker style as requested)
+                    // Expandable 3D Emoji Picker for Post Title (preserves Plaspam3DEmojiPicker style as requested)
                     AnimatedVisibility(
                         visible = isTitleEmojiPickerOpen,
                         enter = fadeIn(),
@@ -2514,7 +2506,7 @@ fun CreatePostBottomSheet(
                                     RoundedCornerShape(14.dp)
                                 )
                         ) {
-                            Gwow3DEmojiPicker(
+                            Plaspam3DEmojiPicker(
                                 onEmojiSelected = { emojiItem ->
                                     postTitle = insertInline3DEmojiInText(postTitle, emojiItem, emojiRepository)
                                 },
@@ -2557,7 +2549,7 @@ fun CreatePostBottomSheet(
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            border = BorderStroke(1.dp, GwowIndigoPrimary.copy(alpha = 0.3f)),
+                            border = BorderStroke(1.dp, PlaspamIndigoPrimary.copy(alpha = 0.3f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -2567,7 +2559,7 @@ fun CreatePostBottomSheet(
                                 Icon(
                                     imageVector = Icons.Default.AutoStories,
                                     contentDescription = null,
-                                    tint = GwowIndigoPrimary,
+                                    tint = PlaspamIndigoPrimary,
                                     modifier = Modifier.size(24.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -2679,7 +2671,7 @@ fun CreatePostBottomSheet(
                         enabled = isTitleValid,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isLiveModeActive) Color(0xFFFF1E8A) else GwowIndigoPrimary,
+                            containerColor = if (isLiveModeActive) Color(0xFFFF1E8A) else PlaspamIndigoPrimary,
                             contentColor = Color.White,
                             disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                             disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -2903,7 +2895,7 @@ private fun SettingsToggleRow(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = GwowIndigoPrimary
+                checkedTrackColor = PlaspamIndigoPrimary
             )
         )
     }

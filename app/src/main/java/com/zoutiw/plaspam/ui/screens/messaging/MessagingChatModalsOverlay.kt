@@ -17,7 +17,6 @@ import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.local.ContactCustomInfo
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
-import com.zoutiw.plaspam.data.mock.MockChatData
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
@@ -52,7 +51,7 @@ internal fun ChatDetailModalsHost(
     muteConfig: ConversationMuteConfig,
     phoneNotifSyncState: PhoneNotificationSyncState,
     contactCustomInfo: ContactCustomInfo,
-    gwowContacts: List<User>,
+    plaspamContacts: List<User>,
     allConversations: List<Conversation>,
     showLocationDialog: Boolean,
     viewingMediaUrl: String?,
@@ -317,7 +316,7 @@ internal fun ChatDetailModalsHost(
             messageToForward = primarySelectedMessage,
             selectedMessagesCount = msgsToForward.size,
             sourceBgSpec = effectiveSourceBgSpec,
-            contacts = gwowContacts.ifEmpty { MockChatData.sampleUsers },
+            contacts = plaspamContacts,
             conversations = allConversations,
             cleanMessagePreview = combinedPreview,
             onDismiss = onDismissForwardModal,

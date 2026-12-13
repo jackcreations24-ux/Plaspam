@@ -2,9 +2,9 @@ package com.zoutiw.plaspam.data.repository
 
 import android.content.Context
 import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
+import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.local.PlaspamDao
 import com.zoutiw.plaspam.data.local.MessageEntity
-import com.zoutiw.plaspam.data.mock.MockChatData
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.MessagePreviewType
@@ -28,10 +28,6 @@ internal class PlaspamMessagingDelegate(
 ) {
     private val _conversationsFlow = MutableStateFlow<List<Conversation>>(emptyList())
     val conversationsFlow: StateFlow<List<Conversation>> = _conversationsFlow.asStateFlow()
-
-    fun seedConversations(conversations: List<Conversation>) {
-        _conversationsFlow.value = conversations
-    }
 
     fun getMessages(conversationId: String): Flow<List<Message>> {
         return dao.getMessagesForConversation(conversationId).map { entities ->
@@ -162,9 +158,9 @@ internal class PlaspamMessagingDelegate(
     }
 
     suspend fun markConversationAsRead(conversationId: String) {
-        MockChatData.markConversationRead(conversationId)
+        PlaspamChatStateStore.markConversationRead(conversationId)
         dao.markAllConversationMessagesStatus(conversationId, MessageStatus.READ.name)
-        val currentList = MockChatData.getEffectiveConversations(_conversationsFlow.value)
+        val currentList = PlaspamChatStateStore.applyReadState(_conversationsFlow.value)
         _conversationsFlow.value = currentList.map { conv ->
             if (conv.id == conversationId) {
                 conv.copy(
@@ -178,7 +174,7 @@ internal class PlaspamMessagingDelegate(
     }
 
     fun ensureDirectConversation(user: User, initialLastMessage: String = ""): Conversation {
-        val currentList = MockChatData.getEffectiveConversations(_conversationsFlow.value)
+        val currentList = PlaspamChatStateStore.applyReadState(_conversationsFlow.value)
         val cleanName = user.name.trim()
         val existing = currentList.find { conv ->
             !conv.isGroup && (

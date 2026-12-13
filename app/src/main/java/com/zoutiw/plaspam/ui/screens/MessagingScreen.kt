@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
-import com.zoutiw.plaspam.data.mock.MockChatData
+import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
@@ -53,7 +53,7 @@ fun MessagingScreen(
 ) {
     val context = LocalContext.current
     var subScreen by remember { mutableStateOf<MessagingSubScreen>(MessagingSubScreen.Conversations) }
-    val gwowContacts = remember { mutableStateListOf(*MockChatData.sampleUsers.toTypedArray()) }
+    val plaspamContacts = remember { mutableStateListOf<User>() }
     val createdConversations = remember { mutableStateListOf<Conversation>() }
     var groupSelectedIds by remember { mutableStateOf(setOf<String>()) }
     var previewAvatarUser by remember { mutableStateOf<User?>(null) }
@@ -61,9 +61,9 @@ fun MessagingScreen(
         mutableStateOf(ChatDraftLocalStore.getDeletedConversationIds(context))
     }
 
-    val readStateVersion = MockChatData.readConversationState.size
+    val readStateVersion = PlaspamChatStateStore.readConversationState.size
     val allUnfilteredConversations = remember(conversations, createdConversations.size, readStateVersion) {
-        val base = if (conversations.isEmpty()) emptyList() else MockChatData.getEffectiveConversations(conversations)
+        val base = PlaspamChatStateStore.applyReadState(conversations)
         createdConversations + base.filter { b -> createdConversations.none { it.id == b.id } }
     }
 
@@ -71,8 +71,8 @@ fun MessagingScreen(
         allUnfilteredConversations.filter { it.id !in deletedConversationIds }
     }
 
-    val knownContactUsers = remember(currentUser, gwowContacts.size, allUnfilteredConversations) {
-        (listOf(currentUser) + gwowContacts + allUnfilteredConversations.map { it.participant } + MockChatData.sampleUsers)
+    val knownContactUsers = remember(currentUser, plaspamContacts.size, allUnfilteredConversations) {
+        (listOf(currentUser) + plaspamContacts + allUnfilteredConversations.map { it.participant })
             .distinctBy { it.id }
     }
 
@@ -121,14 +121,14 @@ fun MessagingScreen(
             phone = phone,
             payloadAvatarUrl = avatarUrl,
             knownUsers = knownContactUsers,
-            phoneContacts = MockChatData.samplePhoneContacts
+            phoneContacts = emptyList()
         )
-        if (isNewUser && gwowContacts.none { it.id == resolvedUser.id }) {
-            gwowContacts.add(0, resolvedUser)
+        if (isNewUser && plaspamContacts.none { it.id == resolvedUser.id }) {
+            plaspamContacts.add(0, resolvedUser)
         } else {
-            val existingIdx = gwowContacts.indexOfFirst { it.id == resolvedUser.id }
-            if (existingIdx >= 0 && gwowContacts[existingIdx].avatarUrl != resolvedUser.avatarUrl && resolvedUser.avatarUrl.isNotBlank()) {
-                gwowContacts[existingIdx] = resolvedUser
+            val existingIdx = plaspamContacts.indexOfFirst { it.id == resolvedUser.id }
+            if (existingIdx >= 0 && plaspamContacts[existingIdx].avatarUrl != resolvedUser.avatarUrl && resolvedUser.avatarUrl.isNotBlank()) {
+                plaspamContacts[existingIdx] = resolvedUser
             }
         }
         openOrCreateChatForUser(resolvedUser)
@@ -193,7 +193,7 @@ fun MessagingScreen(
 
     if (activeConversationId != null) {
         LaunchedEffect(activeConversationId) {
-            MockChatData.markConversationRead(activeConversationId)
+            PlaspamChatStateStore.markConversationRead(activeConversationId)
             onMarkConversationRead(activeConversationId)
         }
         val activeConv = allUnfilteredConversations.find { it.id == activeConversationId }
@@ -201,7 +201,7 @@ fun MessagingScreen(
             conversation = activeConv,
             messages = messages,
             currentUserAvatarUrl = currentUser.avatarUrl,
-            gwowContacts = knownContactUsers,
+            plaspamContacts = knownContactUsers,
             allConversations = allConversations,
             onForwardMessageToUsers = forwardMessageToUsers,
             onBack = onBackToList,
@@ -215,7 +215,7 @@ fun MessagingScreen(
             },
             onRetryMessage = onRetryMessage,
             onMarkRead = {
-                MockChatData.markConversationRead(activeConversationId)
+                PlaspamChatStateStore.markConversationRead(activeConversationId)
                 onMarkConversationRead(activeConversationId)
             },
             onAvatarClick = { user -> previewAvatarUser = user },
@@ -237,7 +237,7 @@ fun MessagingScreen(
                     statuses = statuses,
                     currentUser = currentUser,
                     onSelectConversation = { convId ->
-                        MockChatData.markConversationRead(convId)
+                        PlaspamChatStateStore.markConversationRead(convId)
                         onMarkConversationRead(convId)
                         onSelectConversation(convId)
                     },
@@ -256,7 +256,7 @@ fun MessagingScreen(
             }
             MessagingSubScreen.Contacts -> {
                 ContactsListScreen(
-                    contacts = gwowContacts,
+                    contacts = plaspamContacts,
                     onBack = { subScreen = MessagingSubScreen.Conversations },
                     onSelectContact = { user -> openOrCreateChatForUser(user) },
                     onOpenAddContact = { subScreen = MessagingSubScreen.AddContact },
@@ -272,14 +272,14 @@ fun MessagingScreen(
                 AddContactScreen(
                     onBack = { subScreen = MessagingSubScreen.Contacts },
                     onContactSaved = { newUser ->
-                        gwowContacts.add(0, newUser)
+                        plaspamContacts.add(0, newUser)
                     },
                     modifier = modifier
                 )
             }
             MessagingSubScreen.GroupSelectMembers -> {
                 GroupMemberSelectionScreen(
-                    contacts = gwowContacts,
+                    contacts = plaspamContacts,
                     selectedUserIds = groupSelectedIds,
                     onToggleSelectUser = { userId ->
                         groupSelectedIds = if (groupSelectedIds.contains(userId)) {
@@ -298,7 +298,7 @@ fun MessagingScreen(
             is MessagingSubScreen.GroupFinalize -> {
                 GroupFinalizeScreen(
                     selectedUserIds = currentSub.selectedIds,
-                    allUsers = gwowContacts,
+                    allUsers = plaspamContacts,
                     onBack = { subScreen = MessagingSubScreen.GroupSelectMembers },
                     onGroupCreated = { name, desc, memberIds ->
                         val groupId = "group_${System.currentTimeMillis()}"
@@ -306,7 +306,7 @@ fun MessagingScreen(
                             id = groupId,
                             username = name.lowercase().replace(" ", "_"),
                             name = name,
-                            avatarUrl = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=400&q=80",
+                            avatarUrl = "",
                             bio = desc.ifBlank { "Gwoup Plaspam • ${memberIds.size + 1} manm" }
                         )
                         createdConversations.add(

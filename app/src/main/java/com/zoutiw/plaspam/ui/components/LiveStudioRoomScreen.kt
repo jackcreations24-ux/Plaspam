@@ -168,10 +168,10 @@ import coil.compose.AsyncImage
 import kotlin.math.roundToInt
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.ui.theme.GwowAmber
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.PlaspamAmber
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
@@ -243,28 +243,28 @@ enum class LiveLightingPreset(
         label = "Sinema Neon",
         primaryColor = Color(0xFF6366F1),
         secondaryColor = Color(0xFFEC4899),
-        previewImageUrl = "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=900&q=80"
+        previewImageUrl = ""
     ),
     WARM_GOLD(
         id = "warm_gold",
         label = "Lò Chò VIP",
         primaryColor = Color(0xFFF59E0B),
         secondaryColor = Color(0xFFEF4444),
-        previewImageUrl = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80"
+        previewImageUrl = ""
     ),
     CYBER_CYAN(
         id = "cyber_cyan",
         label = "Cyber Konesans",
         primaryColor = Color(0xFF06B6D4),
         secondaryColor = Color(0xFF3B82F6),
-        previewImageUrl = "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=900&q=80"
+        previewImageUrl = ""
     ),
     NATURAL_PRO(
         id = "natural_pro",
         label = "Natirèl HD",
         primaryColor = Color(0xFF10B981),
         secondaryColor = Color(0xFF0EA5E9),
-        previewImageUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=80"
+        previewImageUrl = ""
     )
 }
 
@@ -549,7 +549,7 @@ fun LiveStudioScreen(
                         text = if (ultraHd60Fps) "PLASPAM PRO • 4K 60FPS • LOW LATENCY" else "PLASPAM STUDIO • 1080P HD",
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = GwowCyanAccent
+                        color = PlaspamCyanAccent
                     )
                 }
 
@@ -668,7 +668,7 @@ fun LiveStudioScreen(
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = Color(0xAA070B14),
-                            border = BorderStroke(1.dp, GwowEmerald.copy(alpha = 0.5f))
+                            border = BorderStroke(1.dp, PlaspamEmerald.copy(alpha = 0.5f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -678,14 +678,14 @@ fun LiveStudioScreen(
                                     modifier = Modifier
                                         .size(7.dp)
                                         .clip(CircleShape)
-                                        .background(GwowEmerald)
+                                        .background(PlaspamEmerald)
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = "5G • 6.8 Mbps • 15ms",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = GwowEmerald
+                                    color = PlaspamEmerald
                                 )
                             }
                         }
@@ -720,7 +720,7 @@ fun LiveStudioScreen(
                                                 .padding(3.dp)
                                         ) {
                                             AsyncImage(
-                                                model = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+                                                model = currentUser?.avatarUrl.orEmpty(),
                                                 contentDescription = null,
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
@@ -754,9 +754,9 @@ fun LiveStudioScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     listOf(
-                                        currentUser?.name?.take(10) ?: "Host (Ou)",
-                                        "Marie L.",
-                                        "Jean-Marc",
+                                        currentUser?.name?.take(10) ?: "Host",
+                                        "Envite 1",
+                                        "Envite 2",
                                         "+ Envite"
                                     ).forEachIndexed { idx, label ->
                                         Surface(
@@ -800,7 +800,7 @@ fun LiveStudioScreen(
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
                                     color = Color(0xCC0F172A),
-                                    border = BorderStroke(1.dp, GwowCyanAccent.copy(alpha = 0.6f)),
+                                    border = BorderStroke(1.dp, PlaspamCyanAccent.copy(alpha = 0.6f)),
                                     modifier = Modifier
                                         .fillMaxWidth(0.88f)
                                         .height(92.dp)
@@ -815,7 +815,7 @@ fun LiveStudioScreen(
                                                 text = "SLIDE 1 • MASTERCLASS LIVE",
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = GwowCyanAccent
+                                                color = PlaspamCyanAccent
                                             )
                                             Spacer(modifier = Modifier.height(3.dp))
                                             Text(
@@ -835,7 +835,7 @@ fun LiveStudioScreen(
                                                 .border(1.5.dp, Color(0xFFEF4444), RoundedCornerShape(10.dp))
                                         ) {
                                             AsyncImage(
-                                                model = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+                                                model = currentUser?.avatarUrl.orEmpty(),
                                                 contentDescription = null,
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier.fillMaxSize()
@@ -855,7 +855,7 @@ fun LiveStudioScreen(
                                         Icon(
                                             imageVector = Icons.Default.Podcasts,
                                             contentDescription = null,
-                                            tint = GwowEmerald,
+                                            tint = PlaspamEmerald,
                                             modifier = Modifier.size(34.dp)
                                         )
                                         Column {
@@ -868,7 +868,7 @@ fun LiveStudioScreen(
                                             Text(
                                                 text = "Mòd radyo & podcast ak mizik sou fon",
                                                 fontSize = 10.sp,
-                                                color = GwowEmerald
+                                                color = PlaspamEmerald
                                             )
                                         }
                                     }
@@ -899,7 +899,7 @@ fun LiveStudioScreen(
                             Icon(
                                 imageVector = if (isMicEnabled) Icons.Default.GraphicEq else Icons.Default.MicOff,
                                 contentDescription = null,
-                                tint = if (isMicEnabled) GwowEmerald else Color(0xFFEF4444),
+                                tint = if (isMicEnabled) PlaspamEmerald else Color(0xFFEF4444),
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(3.dp))
@@ -919,7 +919,7 @@ fun LiveStudioScreen(
                                     val barHeight = size.height * ratio
                                     val x = i * (barWidth * 1.75f)
                                     drawLine(
-                                        color = if (!isMicEnabled) Color.Gray else if (i > 5) Color(0xFFFBBF24) else GwowEmerald,
+                                        color = if (!isMicEnabled) Color.Gray else if (i > 5) Color(0xFFFBBF24) else PlaspamEmerald,
                                         start = Offset(x, (size.height - barHeight) / 2f),
                                         end = Offset(x, (size.height + barHeight) / 2f),
                                         strokeWidth = barWidth,
@@ -932,7 +932,7 @@ fun LiveStudioScreen(
                                 text = if (isMicEnabled) "-6 dB" else "Muet",
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isMicEnabled) GwowEmerald else Color(0xFFEF4444)
+                                color = if (isMicEnabled) PlaspamEmerald else Color(0xFFEF4444)
                             )
                         }
 
@@ -942,7 +942,7 @@ fun LiveStudioScreen(
                                 icon = if (isMicEnabled) Icons.Default.Mic else Icons.Default.MicOff,
                                 label = if (isMicEnabled) "Mikwo" else "Muet",
                                 isActive = isMicEnabled,
-                                activeColor = GwowEmerald,
+                                activeColor = PlaspamEmerald,
                                 onClick = { isMicEnabled = !isMicEnabled },
                                 testTag = "live_studio_toggle_mic_btn"
                             )
@@ -950,7 +950,7 @@ fun LiveStudioScreen(
                                 icon = if (isCameraEnabled) Icons.Default.Videocam else Icons.Default.VideocamOff,
                                 label = if (isCameraEnabled) "Kamera" else "Off",
                                 isActive = isCameraEnabled,
-                                activeColor = GwowCyanAccent,
+                                activeColor = PlaspamCyanAccent,
                                 onClick = { isCameraEnabled = !isCameraEnabled },
                                 testTag = "live_studio_toggle_cam_btn"
                             )
@@ -1070,7 +1070,7 @@ fun LiveStudioScreen(
                                         text = "Sijesyon Tèm Entelijan (1-Tap) :",
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = GwowCyanAccent
+                                        color = PlaspamCyanAccent
                                     )
 
                                     Spacer(modifier = Modifier.height(6.dp))
@@ -1177,10 +1177,10 @@ fun LiveStudioScreen(
                                         val isAdded = selectedHashtags.contains(tag)
                                         Surface(
                                             shape = RoundedCornerShape(50),
-                                            color = if (isAdded) GwowCyanAccent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f),
+                                            color = if (isAdded) PlaspamCyanAccent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f),
                                             border = BorderStroke(
                                                 1.dp,
-                                                if (isAdded) GwowCyanAccent else Color.White.copy(alpha = 0.12f)
+                                                if (isAdded) PlaspamCyanAccent else Color.White.copy(alpha = 0.12f)
                                             ),
                                             modifier = Modifier.clickable {
                                                 if (isAdded) selectedHashtags.remove(tag) else selectedHashtags.add(tag)
@@ -1190,7 +1190,7 @@ fun LiveStudioScreen(
                                                 text = tag,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isAdded) GwowCyanAccent else Color.White.copy(alpha = 0.7f),
+                                                color = if (isAdded) PlaspamCyanAccent else Color.White.copy(alpha = 0.7f),
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                             )
                                         }
@@ -1374,10 +1374,10 @@ fun LiveStudioScreen(
                                         val isSelected = selectedAccess == acc
                                         Surface(
                                             shape = RoundedCornerShape(12.dp),
-                                            color = if (isSelected) GwowEmerald.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.04f),
+                                            color = if (isSelected) PlaspamEmerald.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.04f),
                                             border = BorderStroke(
                                                 1.dp,
-                                                if (isSelected) GwowEmerald else Color.White.copy(alpha = 0.1f)
+                                                if (isSelected) PlaspamEmerald else Color.White.copy(alpha = 0.1f)
                                             ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1390,7 +1390,7 @@ fun LiveStudioScreen(
                                                 Icon(
                                                     imageVector = acc.icon,
                                                     contentDescription = null,
-                                                    tint = if (isSelected) GwowEmerald else Color.White.copy(alpha = 0.7f),
+                                                    tint = if (isSelected) PlaspamEmerald else Color.White.copy(alpha = 0.7f),
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                                 Spacer(modifier = Modifier.width(10.dp))
@@ -1411,7 +1411,7 @@ fun LiveStudioScreen(
                                                     Icon(
                                                         imageVector = Icons.Default.CheckCircle,
                                                         contentDescription = null,
-                                                        tint = GwowEmerald,
+                                                        tint = PlaspamEmerald,
                                                         modifier = Modifier.size(18.dp)
                                                     )
                                                 }
@@ -1425,7 +1425,7 @@ fun LiveStudioScreen(
                                                 text = "Pri Tikè Antre Live la ($ USD) :",
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = GwowEmerald
+                                                color = PlaspamEmerald
                                             )
                                             Spacer(modifier = Modifier.height(6.dp))
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1433,7 +1433,7 @@ fun LiveStudioScreen(
                                                     val isPriceSelected = ticketPriceUsd == price
                                                     Surface(
                                                         shape = RoundedCornerShape(10.dp),
-                                                        color = if (isPriceSelected) GwowEmerald else Color.White.copy(alpha = 0.08f),
+                                                        color = if (isPriceSelected) PlaspamEmerald else Color.White.copy(alpha = 0.08f),
                                                         modifier = Modifier.clickable { ticketPriceUsd = price }
                                                     ) {
                                                         Text(
@@ -1481,7 +1481,7 @@ fun LiveStudioScreen(
                                                     val isGoalSelected = giftGoalTarget == goal
                                                     Surface(
                                                         shape = RoundedCornerShape(8.dp),
-                                                        color = if (isGoalSelected) GwowAmber else Color.White.copy(alpha = 0.08f),
+                                                        color = if (isGoalSelected) PlaspamAmber else Color.White.copy(alpha = 0.08f),
                                                         modifier = Modifier.clickable { giftGoalTarget = goal }
                                                     ) {
                                                         Text(
@@ -1561,7 +1561,7 @@ fun LiveStudioScreen(
                     Text(
                         text = "Pare pou antre nan Ekran Live Room",
                         fontSize = 10.5.sp,
-                        color = GwowCyanAccent
+                        color = PlaspamCyanAccent
                     )
                 }
 
@@ -1611,11 +1611,11 @@ fun LiveRoomScreen(
     var activeStageMode by remember { mutableStateOf(config.stageMode) }
     var isMicMuted by remember { mutableStateOf(!config.isMicEnabled) }
     var isCamOff by remember { mutableStateOf(!config.isCameraEnabled) }
-    var elapsedSeconds by remember { mutableIntStateOf(14) }
-    var liveViewerCount by remember { mutableIntStateOf(1284) }
-    var liveLikesCount by remember { mutableIntStateOf(18420) }
-    var liveRevenueUsd by remember { mutableDoubleStateOf(if (config.accessType == LiveAccessType.PAY_PER_VIEW) 249.75 else 145.00) }
-    var giftsReceivedCount by remember { mutableIntStateOf(38) }
+    var elapsedSeconds by remember { mutableIntStateOf(0) }
+    var liveViewerCount by remember { mutableIntStateOf(0) }
+    var liveLikesCount by remember { mutableIntStateOf(0) }
+    var liveRevenueUsd by remember { mutableDoubleStateOf(0.0) }
+    var giftsReceivedCount by remember { mutableIntStateOf(0) }
     var reactionBurstCounter by remember { mutableIntStateOf(0) }
 
     // Masterclass slide index when in SCREEN_MASTERCLASS mode
@@ -1702,24 +1702,12 @@ fun LiveRoomScreen(
 
     // Resplendent Gift Celebration Banner & 3D Stage Overlay State
     var activeCelebrationGift by remember {
-        mutableStateOf<StatusGiftItem?>(StatusGiftCatalog.firstOrNull { it.id == "gift_crown" })
+        mutableStateOf<StatusGiftItem?>(null)
     }
-    var activeGiftSenderName by remember { mutableStateOf("@sophie_art") }
-    var showGiftCelebration by remember { mutableStateOf(true) }
+    var activeGiftSenderName by remember { mutableStateOf("") }
+    var showGiftCelebration by remember { mutableStateOf(false) }
     var active3dCelebration by remember {
-        mutableStateOf<ActiveGiftCelebration?>(
-            if (config.enableVipGifts) {
-                ActiveGiftCelebration(
-                    id = 1L,
-                    gift = StatusGiftCatalog.firstOrNull { it.id == "gift_crown" } ?: StatusGiftCatalog.first(),
-                    senderName = "Sophie Art",
-                    senderHandle = "@sophie_art",
-                    quantity = 1
-                )
-            } else {
-                null
-            }
-        )
+        mutableStateOf<ActiveGiftCelebration?>(null)
     }
 
     // Gifting Tray state (Categories & Quantity Multiplier)
@@ -1728,36 +1716,11 @@ fun LiveRoomScreen(
         mutableStateOf<StatusGiftItem?>(StatusGiftCatalog.firstOrNull { it.id == "gift_crown" } ?: StatusGiftCatalog.first())
     }
     var selectedGiftQuantity by remember { mutableIntStateOf(1) }
-    var userCoinBalance by remember { mutableIntStateOf(12450) }
+    var userCoinBalance by remember { mutableIntStateOf(0) }
 
     // Pinned Q&A Question on Stage
     val qaQuestions = remember {
-        mutableStateListOf(
-            LiveQuestionItem(
-                id = "q1",
-                askerName = "David K.",
-                askerHandle = "@david_k",
-                question = "Ki pi bon fason pou fikse pri premye Masterclass mwen sou Plaspam?",
-                upvotes = 47,
-                isPinned = config.enableQaBox
-            ),
-            LiveQuestionItem(
-                id = "q2",
-                askerName = "Claire HT",
-                askerHandle = "@claire_ht",
-                question = "Èske replay Live la ap rete disponib pou abòne VIP yo apre emisyon an?",
-                upvotes = 31,
-                isPinned = false
-            ),
-            LiveQuestionItem(
-                id = "q3",
-                askerName = "Marc Antoine",
-                askerHandle = "@marc_dev",
-                question = "Kijan nou ka monte kòm Co-Host nan pwochen sesyon an?",
-                upvotes = 19,
-                isPinned = false
-            )
-        )
+        mutableStateListOf<LiveQuestionItem>()
     }
     val pinnedQuestion = qaQuestions.firstOrNull { it.isPinned }
 
@@ -1765,96 +1728,17 @@ fun LiveRoomScreen(
     var isPollVisibleOnStage by remember { mutableStateOf(config.enableLivePolls) }
     var selectedPollOptionId by remember { mutableStateOf<String?>(null) }
     val pollOptions = remember {
-        mutableStateListOf(
-            LivePollOption("opt1", "🚀 Monetizasyon & Vant VIP", 64),
-            LivePollOption("opt2", "🤖 Zouti AI & Otomatizasyon", 28),
-            LivePollOption("opt3", "🎙️ Teknik Branding & Odyans", 18)
-        )
+        mutableStateListOf<LivePollOption>()
     }
 
     // Co-Host Guests List
     val coHostGuests = remember {
-        mutableStateListOf(
-            LiveCoHostGuest(
-                id = "guest_1",
-                name = "Marie Laurent",
-                handle = "@marie_laurent",
-                roleLabel = "Co-Host VIP",
-                avatarUrl = "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80",
-                isOnStage = true,
-                isMuted = false,
-                isSpeaking = true
-            ),
-            LiveCoHostGuest(
-                id = "guest_2",
-                name = "Jean-Marc Pierre",
-                handle = "@jeanmarc_p",
-                roleLabel = "Ekspè Tech",
-                avatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
-                isOnStage = true,
-                isMuted = false,
-                isSpeaking = false
-            ),
-            LiveCoHostGuest(
-                id = "guest_3",
-                name = "Sophie Art",
-                handle = "@sophie_art",
-                roleLabel = "Kreyatris",
-                avatarUrl = "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80",
-                isOnStage = false,
-                isMuted = false,
-                isSpeaking = false
-            ),
-            LiveCoHostGuest(
-                id = "guest_4",
-                name = "David K.",
-                handle = "@david_k",
-                roleLabel = "Analis Biznis",
-                avatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
-                isOnStage = false,
-                isMuted = false,
-                isSpeaking = false
-            )
-        )
+        mutableStateListOf<LiveCoHostGuest>()
     }
 
     // Real-Time Chat Messages
     val chatMessages = remember {
-        mutableStateListOf(
-            LiveChatMessage(
-                id = "m1",
-                senderName = "Marie Laurent",
-                senderHandle = "@marie_laurent",
-                badge = "CO-HOST",
-                badgeColor = Color(0xFF8B5CF6),
-                message = "Byenvini tout moun nan Live Room Plaspam la! Prepare kesyon nou yo 🔥"
-            ),
-            LiveChatMessage(
-                id = "m2",
-                senderName = "David K.",
-                senderHandle = "@david_k",
-                badge = "VIP",
-                badgeColor = GwowAmber,
-                message = "Kalite son ak imaj 4K a ekstraòdinè jodi a! #PlaspamLive #Masterclass"
-            ),
-            LiveChatMessage(
-                id = "m3",
-                senderName = "Sophie Art",
-                senderHandle = "@sophie_art",
-                badge = "TOP GIFTER",
-                badgeColor = Color(0xFFEC4899),
-                message = "🎁 Voye Kado VIP: Kouwòn Lò pou sipòte emisyon an!",
-                isGiftEvent = true
-            ),
-            LiveChatMessage(
-                id = "m4",
-                senderName = "Claire HT",
-                senderHandle = "@claire_ht",
-                badge = "ABÒNE",
-                badgeColor = GwowCyanAccent,
-                message = "Mèsi @${currentUser?.username ?: "alexandre"} pou pataj konesans sa a 👏"
-            )
-        )
+        mutableStateListOf<LiveChatMessage>()
     }
     var chatInputText by remember { mutableStateOf("") }
 
@@ -1866,15 +1750,11 @@ fun LiveRoomScreen(
         }
     }
 
-    // Increment broadcast timer & live telemetry
+    // Increment broadcast timer
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000)
             elapsedSeconds += 1
-            if (elapsedSeconds % 3 == 0) {
-                liveViewerCount += (1..5).random()
-                liveLikesCount += (4..18).random()
-            }
         }
     }
 
@@ -1987,13 +1867,13 @@ fun LiveRoomScreen(
                                         .clip(CircleShape)
                                         .border(
                                             width = 2.dp,
-                                            color = if (!isMicMuted) GwowEmerald else Color(0xFFEF4444),
+                                            color = if (!isMicMuted) PlaspamEmerald else Color(0xFFEF4444),
                                             shape = CircleShape
                                         )
                                         .padding(3.dp)
                                 ) {
                                     AsyncImage(
-                                        model = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+                                        model = currentUser?.avatarUrl.orEmpty(),
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize().clip(CircleShape)
@@ -2073,9 +1953,9 @@ fun LiveRoomScreen(
                             ) {
                                 // Host Tile
                                 CoHostStageTile(
-                                    name = currentUser?.name ?: "Alexandre (Host)",
+                                    name = currentUser?.name ?: "Host",
                                     role = "Animatè",
-                                    avatarUrl = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+                                    avatarUrl = currentUser?.avatarUrl.orEmpty(),
                                     isSpeaking = !isMicMuted,
                                     isMuted = isMicMuted,
                                     accentColor = Color(0xFFEF4444),
@@ -2103,7 +1983,7 @@ fun LiveRoomScreen(
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = Color(0xDD0B1120),
-                            border = BorderStroke(1.5.dp, GwowCyanAccent.copy(alpha = 0.65f)),
+                            border = BorderStroke(1.5.dp, PlaspamCyanAccent.copy(alpha = 0.65f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
@@ -2114,13 +1994,13 @@ fun LiveRoomScreen(
                                 ) {
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
-                                        color = GwowCyanAccent.copy(alpha = 0.2f)
+                                        color = PlaspamCyanAccent.copy(alpha = 0.2f)
                                     ) {
                                         Text(
                                             text = "${slide.first} (${currentSlideIndex + 1}/${masterclassSlides.size})",
                                             fontSize = 9.5.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = GwowCyanAccent,
+                                            color = PlaspamCyanAccent,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
@@ -2146,7 +2026,7 @@ fun LiveRoomScreen(
                                         }
                                         Surface(
                                             shape = CircleShape,
-                                            color = GwowCyanAccent.copy(alpha = 0.25f),
+                                            color = PlaspamCyanAccent.copy(alpha = 0.25f),
                                             modifier = Modifier
                                                 .size(26.dp)
                                                 .clickable {
@@ -2158,7 +2038,7 @@ fun LiveRoomScreen(
                                                 Icon(
                                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                                     contentDescription = " Pwochèn slide",
-                                                    tint = GwowCyanAccent,
+                                                    tint = PlaspamCyanAccent,
                                                     modifier = Modifier.size(14.dp)
                                                 )
                                             }
@@ -2196,7 +2076,7 @@ fun LiveRoomScreen(
                                             .border(1.5.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
                                     ) {
                                         AsyncImage(
-                                            model = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+                                            model = currentUser?.avatarUrl.orEmpty(),
                                             contentDescription = null,
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier.fillMaxSize()
@@ -2212,7 +2092,7 @@ fun LiveRoomScreen(
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = Color(0xCC0B1120),
-                            border = BorderStroke(1.dp, GwowEmerald.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, PlaspamEmerald.copy(alpha = 0.5f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -2225,14 +2105,14 @@ fun LiveRoomScreen(
                                         modifier = Modifier
                                             .size(48.dp)
                                             .clip(CircleShape)
-                                            .background(GwowEmerald.copy(alpha = 0.2f))
-                                            .border(2.dp, GwowEmerald, CircleShape),
+                                            .background(PlaspamEmerald.copy(alpha = 0.2f))
+                                            .border(2.dp, PlaspamEmerald, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Podcasts,
                                             contentDescription = null,
-                                            tint = GwowEmerald,
+                                            tint = PlaspamEmerald,
                                             modifier = Modifier.size(24.dp)
                                         )
                                     }
@@ -2242,7 +2122,7 @@ fun LiveRoomScreen(
                                             text = "SALON AUDIO VIP • 320 KBPS",
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = GwowEmerald
+                                            color = PlaspamEmerald
                                         )
                                         Text(
                                             text = config.title,
@@ -2329,7 +2209,7 @@ fun LiveRoomScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AsyncImage(
-                            model = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+                            model = currentUser?.avatarUrl.orEmpty(),
                             contentDescription = "Avatar Host",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
@@ -2342,7 +2222,7 @@ fun LiveRoomScreen(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = currentUser?.username ?: "alexandre",
+                                    text = currentUser?.username ?: "itilizate",
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color.White,
@@ -2353,14 +2233,14 @@ fun LiveRoomScreen(
                                 Icon(
                                     imageVector = Icons.Default.Verified,
                                     contentDescription = null,
-                                    tint = GwowCyanAccent,
+                                    tint = PlaspamCyanAccent,
                                     modifier = Modifier.size(10.dp)
                                 )
                             }
                             Text(
                                 text = config.title.ifBlank { "+28 abòne" },
                                 fontSize = 8.5.sp,
-                                color = GwowEmerald,
+                                color = PlaspamEmerald,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -2372,7 +2252,7 @@ fun LiveRoomScreen(
                         // Compact Follow Button ('+' -> 'f')
                         Surface(
                             shape = CircleShape,
-                            color = if (isFollowingHost) GwowCyanAccent.copy(alpha = 0.25f) else Color(0xFFEF4444),
+                            color = if (isFollowingHost) PlaspamCyanAccent.copy(alpha = 0.25f) else Color(0xFFEF4444),
                             modifier = Modifier
                                 .size(22.dp)
                                 .clip(CircleShape)
@@ -2439,7 +2319,7 @@ fun LiveRoomScreen(
                             Icon(
                                 imageVector = Icons.Default.Visibility,
                                 contentDescription = null,
-                                tint = GwowCyanAccent,
+                                tint = PlaspamCyanAccent,
                                 modifier = Modifier.size(12.dp)
                             )
                             Spacer(modifier = Modifier.width(3.dp))
@@ -2459,13 +2339,13 @@ fun LiveRoomScreen(
                             .size(30.dp)
                             .clip(CircleShape)
                             .background(Color(0xCC0F172A))
-                            .border(1.dp, GwowCyanAccent.copy(alpha = 0.35f), CircleShape)
+                            .border(1.dp, PlaspamCyanAccent.copy(alpha = 0.35f), CircleShape)
                             .testTag("live_room_pip_btn")
                     ) {
                         Icon(
                             painter = painterResource(id = com.zoutiw.plaspam.R.drawable.ic_picture_in_picture),
                             contentDescription = "Mete an PiP",
-                            tint = GwowCyanAccent,
+                            tint = PlaspamCyanAccent,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -2527,7 +2407,7 @@ fun LiveRoomScreen(
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = Color(0xAA0B1120),
-                    border = BorderStroke(1.dp, GwowEmerald.copy(alpha = 0.45f))
+                    border = BorderStroke(1.dp, PlaspamEmerald.copy(alpha = 0.45f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
@@ -2537,7 +2417,7 @@ fun LiveRoomScreen(
                             text = "💎 $${String.format("%.2f", liveRevenueUsd)}",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = GwowEmerald
+                            color = PlaspamEmerald
                         )
                     }
                 }
@@ -2547,7 +2427,7 @@ fun LiveRoomScreen(
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = Color(0xAA0B1120),
-                        border = BorderStroke(1.dp, GwowAmber.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, PlaspamAmber.copy(alpha = 0.5f)),
                         modifier = Modifier.clickable { activeDrawer = "gifts" }
                     ) {
                         Row(
@@ -2558,7 +2438,7 @@ fun LiveRoomScreen(
                                 text = "🎁 Objektif Kado: $giftsReceivedCount/${config.giftGoalTarget}",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = GwowAmber
+                                color = PlaspamAmber
                             )
                         }
                     }
@@ -2568,7 +2448,7 @@ fun LiveRoomScreen(
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = Color(0xAA0B1120),
-                    border = BorderStroke(1.dp, GwowCyanAccent.copy(alpha = 0.4f))
+                    border = BorderStroke(1.dp, PlaspamCyanAccent.copy(alpha = 0.4f))
                 ) {
                     Text(
                         text = if (config.accessType == LiveAccessType.PAY_PER_VIEW) {
@@ -2578,7 +2458,7 @@ fun LiveRoomScreen(
                         },
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GwowCyanAccent,
+                        color = PlaspamCyanAccent,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
@@ -2633,7 +2513,7 @@ fun LiveRoomScreen(
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = Color(0xD90F172A),
-                        border = BorderStroke(1.dp, GwowCyanAccent.copy(alpha = 0.6f)),
+                        border = BorderStroke(1.dp, PlaspamCyanAccent.copy(alpha = 0.6f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("live_room_pinned_question_card")
@@ -2645,7 +2525,7 @@ fun LiveRoomScreen(
                             Icon(
                                 imageVector = Icons.Default.QuestionAnswer,
                                 contentDescription = null,
-                                tint = GwowCyanAccent,
+                                tint = PlaspamCyanAccent,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -2654,7 +2534,7 @@ fun LiveRoomScreen(
                                     text = "📌 KESYON EPINGLE • ${q.askerName} (${q.upvotes} votes)",
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = GwowCyanAccent
+                                    color = PlaspamCyanAccent
                                 )
                                 Text(
                                     text = q.question,
@@ -2832,7 +2712,7 @@ fun LiveRoomScreen(
                                 Color(0x990A101F)
                             },
                             border = if (msg.isGiftEvent) {
-                                BorderStroke(1.dp, GwowAmber.copy(alpha = 0.65f))
+                                BorderStroke(1.dp, PlaspamAmber.copy(alpha = 0.65f))
                             } else {
                                 BorderStroke(0.6.dp, Color.White.copy(alpha = 0.10f))
                             },
@@ -2854,7 +2734,7 @@ fun LiveRoomScreen(
                                         .background(
                                             Brush.linearGradient(
                                                 colors = if (msg.isGiftEvent) {
-                                                    listOf(GwowAmber, Color(0xFFEC4899))
+                                                    listOf(PlaspamAmber, Color(0xFFEC4899))
                                                 } else {
                                                     listOf(Color(0xFF6366F1), Color(0xFFA855F7))
                                                 }
@@ -2896,8 +2776,8 @@ fun LiveRoomScreen(
                                 Text(
                                     text = buildStatusSmartStyledText(
                                         rawText = msg.message,
-                                        hashtagColor = GwowCyanAccent,
-                                        mentionColor = GwowAmber
+                                        hashtagColor = PlaspamCyanAccent,
+                                        mentionColor = PlaspamAmber
                                     ),
                                     fontSize = 11.sp,
                                     color = Color.White.copy(alpha = 0.88f),
@@ -2933,7 +2813,7 @@ fun LiveRoomScreen(
                             chatMessages.add(
                                 LiveChatMessage(
                                     id = "host_${System.currentTimeMillis()}",
-                                    senderName = currentUser?.name ?: "Alexandre (Host)",
+                                    senderName = currentUser?.name ?: "Host",
                                     senderHandle = "@${currentUser?.username ?: "host"}",
                                     badge = "HOST",
                                     badgeColor = Color(0xFFEF4444),
@@ -2976,7 +2856,7 @@ fun LiveRoomScreen(
                     color = Color(0xDD111827),
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (isAttachmentOpen) GwowCyanAccent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.18f)
+                        color = if (isAttachmentOpen) PlaspamCyanAccent.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.18f)
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -3005,7 +2885,7 @@ fun LiveRoomScreen(
                                     fontSize = 12.5.sp
                                 ),
                                 singleLine = true,
-                                cursorBrush = SolidColor(GwowCyanAccent),
+                                cursorBrush = SolidColor(PlaspamCyanAccent),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("live_room_chat_input")
@@ -3020,15 +2900,15 @@ fun LiveRoomScreen(
                         Surface(
                             shape = CircleShape,
                             color = when {
-                                !isCommentEmpty -> GwowCyanAccent
-                                isAttachmentOpen -> GwowCyanAccent.copy(alpha = 0.28f)
+                                !isCommentEmpty -> PlaspamCyanAccent
+                                isAttachmentOpen -> PlaspamCyanAccent.copy(alpha = 0.28f)
                                 else -> Color.White.copy(alpha = 0.10f)
                             },
                             border = BorderStroke(
                                 width = 1.dp,
                                 color = when {
-                                    !isCommentEmpty -> GwowCyanAccent
-                                    isAttachmentOpen -> GwowCyanAccent
+                                    !isCommentEmpty -> PlaspamCyanAccent
+                                    isAttachmentOpen -> PlaspamCyanAccent
                                     else -> Color.White.copy(alpha = 0.20f)
                                 }
                             ),
@@ -3042,8 +2922,8 @@ fun LiveRoomScreen(
                                         chatMessages.add(
                                             LiveChatMessage(
                                                 id = "msg_${System.currentTimeMillis()}",
-                                                senderName = currentUser?.name ?: "Alexandre Dupont",
-                                                senderHandle = "@${currentUser?.username ?: "alexandre"}",
+                                                senderName = currentUser?.name ?: "Host",
+                                                senderHandle = "@${currentUser?.username ?: "itilizate"}",
                                                 badge = "HOST",
                                                 badgeColor = Color(0xFFEF4444),
                                                 message = chatInputText.trim()
@@ -3067,7 +2947,7 @@ fun LiveRoomScreen(
                                         Icon(
                                             imageVector = Icons.Default.PersonAdd,
                                             contentDescription = "Envite Co-Host",
-                                            tint = if (isAttachmentOpen) GwowCyanAccent else Color.White,
+                                            tint = if (isAttachmentOpen) PlaspamCyanAccent else Color.White,
                                             modifier = Modifier.size(16.dp)
                                         )
                                     } else {
@@ -3087,10 +2967,10 @@ fun LiveRoomScreen(
                 // Kado VIP Button kept outside directly to the right of the comment input
                 Surface(
                     shape = CircleShape,
-                    color = if (activeDrawer == "gifts") GwowAmber else Color(0xDD111827),
+                    color = if (activeDrawer == "gifts") PlaspamAmber else Color(0xDD111827),
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (activeDrawer == "gifts") Color.White else GwowAmber.copy(alpha = 0.75f)
+                        color = if (activeDrawer == "gifts") Color.White else PlaspamAmber.copy(alpha = 0.75f)
                     ),
                     modifier = Modifier
                         .size(42.dp)
@@ -3104,7 +2984,7 @@ fun LiveRoomScreen(
                         Icon(
                             imageVector = Icons.Default.CardGiftcard,
                             contentDescription = "Kado",
-                            tint = if (activeDrawer == "gifts") Color(0xFF0B1120) else GwowAmber,
+                            tint = if (activeDrawer == "gifts") Color(0xFF0B1120) else PlaspamAmber,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -3201,7 +3081,7 @@ fun LiveRoomScreen(
                                     icon = if (isMicMuted) Icons.Default.MicOff else Icons.Default.Mic,
                                     label = "Mikwo",
                                     statusText = if (isMicMuted) "Muet" else "Aktif",
-                                    accentColor = if (isMicMuted) Color(0xFFEF4444) else GwowEmerald,
+                                    accentColor = if (isMicMuted) Color(0xFFEF4444) else PlaspamEmerald,
                                     isActive = !isMicMuted,
                                     onClick = { isMicMuted = !isMicMuted },
                                     testTag = "live_room_mic_btn",
@@ -3240,7 +3120,7 @@ fun LiveRoomScreen(
                                     icon = Icons.Default.Poll,
                                     label = "Zouti",
                                     statusText = "Sondaj & Q&A",
-                                    accentColor = GwowCyanAccent,
+                                    accentColor = PlaspamCyanAccent,
                                     isActive = isPollVisibleOnStage || pinnedQuestion != null,
                                     onClick = { activeDrawer = "tools" },
                                     testTag = "live_room_tools_btn",
@@ -3271,7 +3151,7 @@ fun LiveRoomScreen(
                                         text = "🎁 Kado & Rekonpans VIP Live",
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = GwowAmber
+                                        color = PlaspamAmber
                                     )
                                     Text(
                                         text = "Glise pou wè tout ${StatusGiftCatalog.size} kado VIP yo epi voye sou scène nan",
@@ -3326,7 +3206,7 @@ fun LiveRoomScreen(
                                                         senderName = currentUser?.name ?: "VIP",
                                                         senderHandle = "@${currentUser?.username ?: "vip"}",
                                                         badge = "KADO VIP",
-                                                        badgeColor = GwowAmber,
+                                                        badgeColor = PlaspamAmber,
                                                         message = "🎁 Voye ${giftItem.label} (${giftItem.tierBadge}) sou scène nan!",
                                                         isGiftEvent = true
                                                     )
@@ -3439,7 +3319,7 @@ fun LiveRoomScreen(
                                                 Text(
                                                     text = if (guest.isOnStage) "🟢 Sou Scène Live la" else "⏳ Mande pou monte sou scène",
                                                     fontSize = 10.sp,
-                                                    color = if (guest.isOnStage) GwowEmerald else GwowAmber
+                                                    color = if (guest.isOnStage) PlaspamEmerald else PlaspamAmber
                                                 )
                                             }
                                             Button(
@@ -3491,7 +3371,7 @@ fun LiveRoomScreen(
                                     text = "📊 Bwat Q&A & Sondaj an Dirèk",
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = GwowCyanAccent
+                                    color = PlaspamCyanAccent
                                 )
                                 IconButton(
                                     onClick = { activeDrawer = null },
@@ -3530,10 +3410,10 @@ fun LiveRoomScreen(
                                 qaQuestions.forEachIndexed { idx, q ->
                                     Surface(
                                         shape = RoundedCornerShape(10.dp),
-                                        color = if (q.isPinned) GwowCyanAccent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.05f),
+                                        color = if (q.isPinned) PlaspamCyanAccent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.05f),
                                         border = BorderStroke(
                                             1.dp,
-                                            if (q.isPinned) GwowCyanAccent else Color.White.copy(alpha = 0.1f)
+                                            if (q.isPinned) PlaspamCyanAccent else Color.White.copy(alpha = 0.1f)
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -3553,7 +3433,7 @@ fun LiveRoomScreen(
                                                     text = "${q.askerName} • 👍 ${q.upvotes}",
                                                     fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = GwowCyanAccent
+                                                    color = PlaspamCyanAccent
                                                 )
                                                 Text(
                                                     text = q.question,
@@ -3566,7 +3446,7 @@ fun LiveRoomScreen(
                                                 text = if (q.isPinned) "Epingle 📌" else "Epingle",
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = if (q.isPinned) GwowAmber else GwowCyanAccent
+                                                color = if (q.isPinned) PlaspamAmber else PlaspamCyanAccent
                                             )
                                         }
                                     }
@@ -3597,7 +3477,7 @@ fun LiveRoomScreen(
                             Text(
                                 text = config.title,
                                 fontSize = 11.5.sp,
-                                color = GwowCyanAccent,
+                                color = PlaspamCyanAccent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -3611,7 +3491,7 @@ fun LiveRoomScreen(
                                 LiveStatSummaryBox(
                                     label = "Espektatè",
                                     value = "$liveViewerCount",
-                                    color = GwowCyanAccent,
+                                    color = PlaspamCyanAccent,
                                     modifier = Modifier.weight(1f)
                                 )
                                 LiveStatSummaryBox(
@@ -3623,7 +3503,7 @@ fun LiveRoomScreen(
                                 LiveStatSummaryBox(
                                     label = "Revni 💎",
                                     value = "$${String.format("%.2f", liveRevenueUsd)}",
-                                    color = GwowEmerald,
+                                    color = PlaspamEmerald,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -3641,7 +3521,7 @@ fun LiveRoomScreen(
                                 },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = GwowIndigoPrimary,
+                                    containerColor = PlaspamIndigoPrimary,
                                     contentColor = Color.White
                                 ),
                                 modifier = Modifier
@@ -3717,14 +3597,14 @@ fun LiveRoomScreen(
                         modifier = Modifier
                             .size(60.dp)
                             .clip(CircleShape)
-                            .background(GwowCyanAccent.copy(alpha = 0.15f))
-                            .border(1.5.dp, GwowCyanAccent.copy(alpha = 0.5f), CircleShape),
+                            .background(PlaspamCyanAccent.copy(alpha = 0.15f))
+                            .border(1.5.dp, PlaspamCyanAccent.copy(alpha = 0.5f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(id = com.zoutiw.plaspam.R.drawable.ic_picture_in_picture),
                             contentDescription = null,
-                            tint = GwowCyanAccent,
+                            tint = PlaspamCyanAccent,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -3745,7 +3625,7 @@ fun LiveRoomScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
                         onClick = { isPipModeActive = false },
-                        colors = ButtonDefaults.buttonColors(containerColor = GwowIndigoPrimary),
+                        colors = ButtonDefaults.buttonColors(containerColor = PlaspamIndigoPrimary),
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.testTag("live_room_pip_restore_btn")
                     ) {
@@ -3829,7 +3709,7 @@ fun LiveRoomScreen(
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = Color(0x991E293B),
-                            border = BorderStroke(1.dp, GwowCyanAccent.copy(alpha = 0.45f)),
+                            border = BorderStroke(1.dp, PlaspamCyanAccent.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -3846,13 +3726,13 @@ fun LiveRoomScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(GwowCyanAccent.copy(alpha = 0.18f)),
+                                        .background(PlaspamCyanAccent.copy(alpha = 0.18f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         painter = painterResource(id = com.zoutiw.plaspam.R.drawable.ic_picture_in_picture),
                                         contentDescription = null,
-                                        tint = GwowCyanAccent,
+                                        tint = PlaspamCyanAccent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -3969,7 +3849,7 @@ fun LiveFloatingPipCard(
             .testTag("live_room_floating_pip_card"),
         shape = RoundedCornerShape(20.dp),
         color = Color(0xFF090E17),
-        border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFFEF4444), GwowCyanAccent))),
+        border = BorderStroke(1.5.dp, Brush.linearGradient(listOf(Color(0xFFEF4444), PlaspamCyanAccent))),
         shadowElevation = 14.dp,
         tonalElevation = 8.dp
     ) {
@@ -4045,7 +3925,7 @@ fun LiveFloatingPipCard(
                             Icon(
                                 imageVector = Icons.Default.Visibility,
                                 contentDescription = null,
-                                tint = GwowCyanAccent,
+                                tint = PlaspamCyanAccent,
                                 modifier = Modifier.size(10.dp)
                             )
                             Spacer(modifier = Modifier.width(2.dp))
@@ -4085,7 +3965,7 @@ fun LiveFloatingPipCard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 AsyncImage(
-                    model = currentUser?.avatarUrl ?: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+                    model = currentUser?.avatarUrl.orEmpty(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -4313,7 +4193,7 @@ private fun CoHostStageTile(
         color = Color(0xCC111827),
         border = BorderStroke(
             width = if (isSpeaking) 1.5.dp else 1.dp,
-            color = if (isSpeaking) GwowEmerald else accentColor.copy(alpha = 0.45f)
+            color = if (isSpeaking) PlaspamEmerald else accentColor.copy(alpha = 0.45f)
         ),
         modifier = modifier.height(92.dp)
     ) {
@@ -4332,13 +4212,13 @@ private fun CoHostStageTile(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .border(1.5.dp, if (isSpeaking) GwowEmerald else accentColor, CircleShape)
+                        .border(1.5.dp, if (isSpeaking) PlaspamEmerald else accentColor, CircleShape)
                 )
                 Box(
                     modifier = Modifier
                         .size(14.dp)
                         .clip(CircleShape)
-                        .background(if (isMuted) Color(0xFFEF4444) else GwowEmerald),
+                        .background(if (isMuted) Color(0xFFEF4444) else PlaspamEmerald),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

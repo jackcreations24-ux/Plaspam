@@ -23,7 +23,7 @@ internal class PlaspamStatusesAndNotificationsDelegate(
     private val currentUser: StateFlow<User>,
     private val uniqueId: (String) -> String
 ) {
-    private val _statusesFlow = MutableStateFlow(buildInitialPlaspamStatuses())
+    private val _statusesFlow = MutableStateFlow<List<StatusItem>>(emptyList())
     val statusesFlow: StateFlow<List<StatusItem>> = _statusesFlow.asStateFlow()
 
     val notificationsFlow: Flow<List<NotificationItem>> = dao.getAllNotifications().map { entities ->

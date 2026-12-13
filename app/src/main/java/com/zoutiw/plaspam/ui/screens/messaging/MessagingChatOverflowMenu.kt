@@ -50,9 +50,9 @@ import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 
 @Composable
 internal fun ChatDetailOverflowMenu(
@@ -85,13 +85,13 @@ internal fun ChatDetailOverflowMenu(
             onClick = { onShowMenuChange(true) },
             modifier = Modifier
                 .size(38.dp)
-                .gwow3DGlassOrb(elevation = 4.dp, isActive = showMenu)
+                .plaspam3DGlassOrb(elevation = 4.dp, isActive = showMenu)
                 .testTag("chat_more_menu_btn")
         ) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription = "Plis opsyon",
-                tint = if (showMenu) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary,
+                tint = if (showMenu) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -109,7 +109,7 @@ internal fun ChatDetailOverflowMenu(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White,
-                        GwowGlassTokens.CoolBorder,
+                        PlaspamGlassTokens.CoolBorder,
                         Color(0xFFC7D2FE).copy(alpha = 0.7f)
                     )
                 )
@@ -120,8 +120,8 @@ internal fun ChatDetailOverflowMenu(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.95f),
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.91f),
-                            GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.89f)
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.91f),
+                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.89f)
                         )
                     ),
                     shape = menuShape
@@ -138,8 +138,8 @@ internal fun ChatDetailOverflowMenu(
                         brush = Brush.horizontalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.30f),
-                                GwowGlassTokens.SecondaryViolet.copy(alpha = 0.35f),
+                                PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.30f),
+                                PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.35f),
                                 Color.Transparent
                             )
                         )
@@ -154,20 +154,20 @@ internal fun ChatDetailOverflowMenu(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.5.sp
                         ),
-                        color = GwowGlassTokens.PrimaryIndigo
+                        color = PlaspamGlassTokens.PrimaryIndigo
                     )
                 },
                 leadingIcon = {
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .gwow3DGlassOrb(elevation = 2.dp),
+                            .plaspam3DGlassOrb(elevation = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Image,
                             contentDescription = null,
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -178,7 +178,7 @@ internal fun ChatDetailOverflowMenu(
                     onHideAttachmentAndEmoji()
                     onShowChangeBgSheet()
                 },
-                colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.PrimaryIndigo),
+                colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.PrimaryIndigo),
                 modifier = Modifier
                     .padding(horizontal = 6.dp, vertical = 2.dp)
                     .clip(RoundedCornerShape(14.dp))
@@ -193,20 +193,20 @@ internal fun ChatDetailOverflowMenu(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.5.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                 },
                 leadingIcon = {
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .gwow3DGlassOrb(elevation = 2.dp),
+                            .plaspam3DGlassOrb(elevation = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = GwowGlassTokens.SecondaryViolet,
+                            tint = PlaspamGlassTokens.SecondaryViolet,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -221,7 +221,7 @@ internal fun ChatDetailOverflowMenu(
                     )
                     onOpenContactInfo(customInfo)
                 },
-                colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.TextPrimary),
+                colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.TextPrimary),
                 modifier = Modifier
                     .padding(horizontal = 6.dp, vertical = 2.dp)
                     .clip(RoundedCornerShape(14.dp))
@@ -236,20 +236,20 @@ internal fun ChatDetailOverflowMenu(
                             fontWeight = if (isChatSearchActive) FontWeight.ExtraBold else FontWeight.SemiBold,
                             fontSize = 13.5.sp
                         ),
-                        color = if (isChatSearchActive) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary
+                        color = if (isChatSearchActive) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary
                     )
                 },
                 leadingIcon = {
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .gwow3DGlassOrb(elevation = 2.dp, isActive = isChatSearchActive),
+                            .plaspam3DGlassOrb(elevation = 2.dp, isActive = isChatSearchActive),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = null,
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -259,7 +259,7 @@ internal fun ChatDetailOverflowMenu(
                     onHideAttachmentAndEmoji()
                     onOpenChatSearch()
                 },
-                colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.TextPrimary),
+                colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.TextPrimary),
                 modifier = Modifier
                     .padding(horizontal = 6.dp, vertical = 2.dp)
                     .clip(RoundedCornerShape(14.dp))
@@ -280,14 +280,14 @@ internal fun ChatDetailOverflowMenu(
                                 fontWeight = if (isConvMutedActive) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 fontSize = 13.5.sp
                             ),
-                            color = if (isConvMutedActive) Color(0xFFD97706) else GwowGlassTokens.TextPrimary
+                            color = if (isConvMutedActive) Color(0xFFD97706) else PlaspamGlassTokens.TextPrimary
                         )
                         Text(
                             text = phoneNotifSyncState.syncSummaryLabel,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.5.sp
                             ),
-                            color = GwowGlassTokens.TextSecondary,
+                            color = PlaspamGlassTokens.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -297,7 +297,7 @@ internal fun ChatDetailOverflowMenu(
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .gwow3DGlassOrb(
+                            .plaspam3DGlassOrb(
                                 elevation = 2.dp,
                                 isActive = isConvMutedActive,
                                 tint = if (isConvMutedActive) Color(0xFFFEF3C7) else Color.White
@@ -311,7 +311,7 @@ internal fun ChatDetailOverflowMenu(
                                 Icons.AutoMirrored.Filled.VolumeUp
                             },
                             contentDescription = null,
-                            tint = if (isConvMutedActive) Color(0xFFD97706) else GwowGlassTokens.PrimaryIndigo,
+                            tint = if (isConvMutedActive) Color(0xFFD97706) else PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -326,7 +326,7 @@ internal fun ChatDetailOverflowMenu(
                     )
                     onOpenMuteModal(syncedCfg, syncedPhone)
                 },
-                colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.TextPrimary),
+                colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.TextPrimary),
                 modifier = Modifier
                     .padding(horizontal = 6.dp, vertical = 2.dp)
                     .clip(RoundedCornerShape(14.dp))
@@ -336,7 +336,7 @@ internal fun ChatDetailOverflowMenu(
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                 thickness = 0.6.dp,
-                color = GwowGlassTokens.CoolBorder.copy(alpha = 0.7f)
+                color = PlaspamGlassTokens.CoolBorder.copy(alpha = 0.7f)
             )
 
             if (isPartnerOnline) {
@@ -349,12 +349,12 @@ internal fun ChatDetailOverflowMenu(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Text(
                                 text = "Mesaj voye yo ap rete sou 1 sèl ba (✓)",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     },
@@ -362,7 +362,7 @@ internal fun ChatDetailOverflowMenu(
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
-                                .gwow3DGlassOrb(elevation = 2.dp),
+                                .plaspam3DGlassOrb(elevation = 2.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -379,7 +379,7 @@ internal fun ChatDetailOverflowMenu(
                         onSetPartnerOnline(false)
                         onShowNotice("$partnerDisplayName dekonekte. Mesaj ki voye yo ap rete sou yon sèl ba (✓) jiskaske li konekte.")
                     },
-                    colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.TextPrimary),
+                    colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.TextPrimary),
                     modifier = Modifier
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                         .clip(RoundedCornerShape(14.dp))
@@ -395,12 +395,12 @@ internal fun ChatDetailOverflowMenu(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.5.sp
                                 ),
-                                color = GwowEmerald
+                                color = PlaspamEmerald
                             )
                             Text(
                                 text = "Mesaj voye yo ap distribye sou 2 ba (✓✓)",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     },
@@ -408,13 +408,13 @@ internal fun ChatDetailOverflowMenu(
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
-                                .gwow3DGlassOrb(elevation = 2.dp, tint = Color(0xFFDCFCE7)),
+                                .plaspam3DGlassOrb(elevation = 2.dp, tint = Color(0xFFDCFCE7)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = GwowEmerald,
+                                tint = PlaspamEmerald,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -425,7 +425,7 @@ internal fun ChatDetailOverflowMenu(
                         onSetPartnerOnline(true)
                         onShowNotice("$partnerDisplayName konekte sou entènèt! Mesaj ki te an atant yo distribye (2 ba ✓✓).")
                     },
-                    colors = MenuDefaults.itemColors(textColor = GwowEmerald),
+                    colors = MenuDefaults.itemColors(textColor = PlaspamEmerald),
                     modifier = Modifier
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                         .clip(RoundedCornerShape(14.dp))
@@ -447,7 +447,7 @@ internal fun ChatDetailOverflowMenu(
                         Text(
                             text = "Siy lekti yo ap monte an ble (✓✓)",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            color = GwowGlassTokens.TextSecondary
+                            color = PlaspamGlassTokens.TextSecondary
                         )
                     }
                 },
@@ -455,7 +455,7 @@ internal fun ChatDetailOverflowMenu(
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .gwow3DGlassOrb(elevation = 2.dp, tint = Color(0xFFE0F2FE)),
+                            .plaspam3DGlassOrb(elevation = 2.dp, tint = Color(0xFFE0F2FE)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -482,7 +482,7 @@ internal fun ChatDetailOverflowMenu(
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                 thickness = 0.6.dp,
-                color = GwowGlassTokens.CoolBorder.copy(alpha = 0.7f)
+                color = PlaspamGlassTokens.CoolBorder.copy(alpha = 0.7f)
             )
 
             DropdownMenuItem(
@@ -493,20 +493,20 @@ internal fun ChatDetailOverflowMenu(
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.5.sp
                         ),
-                        color = GwowGlassTokens.HighlightPink
+                        color = PlaspamGlassTokens.HighlightPink
                     )
                 },
                 leadingIcon = {
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .gwow3DGlassOrb(elevation = 2.dp, tint = Color(0xFFFCE7F3)),
+                            .plaspam3DGlassOrb(elevation = 2.dp, tint = Color(0xFFFCE7F3)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
                             contentDescription = null,
-                            tint = GwowGlassTokens.HighlightPink,
+                            tint = PlaspamGlassTokens.HighlightPink,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -521,7 +521,7 @@ internal fun ChatDetailOverflowMenu(
                         onShowClearAllMessagesDialog()
                     }
                 },
-                colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.HighlightPink),
+                colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.HighlightPink),
                 modifier = Modifier
                     .padding(horizontal = 6.dp, vertical = 2.dp)
                     .clip(RoundedCornerShape(14.dp))
@@ -536,20 +536,20 @@ internal fun ChatDetailOverflowMenu(
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.5.sp
                         ),
-                        color = GwowGlassTokens.HighlightPink
+                        color = PlaspamGlassTokens.HighlightPink
                     )
                 },
                 leadingIcon = {
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .gwow3DGlassOrb(elevation = 2.dp, tint = Color(0xFFFCE7F3)),
+                            .plaspam3DGlassOrb(elevation = 2.dp, tint = Color(0xFFFCE7F3)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = null,
-                            tint = GwowGlassTokens.HighlightPink,
+                            tint = PlaspamGlassTokens.HighlightPink,
                             modifier = Modifier.size(15.dp)
                         )
                     }
@@ -560,7 +560,7 @@ internal fun ChatDetailOverflowMenu(
                     onHideAttachmentAndEmoji()
                     onShowDeleteConversationDialog()
                 },
-                colors = MenuDefaults.itemColors(textColor = GwowGlassTokens.HighlightPink),
+                colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.HighlightPink),
                 modifier = Modifier
                     .padding(horizontal = 6.dp, vertical = 2.dp)
                     .clip(RoundedCornerShape(14.dp))

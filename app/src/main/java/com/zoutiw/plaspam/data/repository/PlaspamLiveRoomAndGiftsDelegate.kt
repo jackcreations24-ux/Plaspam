@@ -27,27 +27,27 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
     private val uniqueId: (String) -> String,
     private val onGiftAppliedToBattle: (roomId: String, sender: User, giftName: String, comboCount: Int, totalCost: Int, targetContenderSide: Int) -> Unit
 ) {
-    private val _userCoinBalance = MutableStateFlow(18500)
+    private val _userCoinBalance = MutableStateFlow(0)
     val userCoinBalance: StateFlow<Int> = _userCoinBalance.asStateFlow()
 
     private val processedGiftTransactions = mutableSetOf<String>()
     private val walletLock = Any()
 
-    private val _liveSessionsFlow = MutableStateFlow(buildInitialPlaspamLiveSessions())
+    private val _liveSessionsFlow = MutableStateFlow<List<LiveRoomSession>>(emptyList())
     val liveSessionsFlow: StateFlow<List<LiveRoomSession>> = _liveSessionsFlow.asStateFlow()
 
     val liveGiftCatalog: List<LiveGiftItem> = buildPlaspamLiveGiftCatalog()
 
-    private val _liveSupportersByRoom = MutableStateFlow(buildInitialPlaspamLiveSupporters())
+    private val _liveSupportersByRoom = MutableStateFlow<Map<String, List<LiveSupporter>>>(emptyMap())
     val liveSupportersByRoom: StateFlow<Map<String, List<LiveSupporter>>> = _liveSupportersByRoom.asStateFlow()
 
-    private val _liveChatByRoom = MutableStateFlow(buildInitialPlaspamLiveChats())
+    private val _liveChatByRoom = MutableStateFlow<Map<String, List<LiveChatMessage>>>(emptyMap())
     val liveChatByRoom: StateFlow<Map<String, List<LiveChatMessage>>> = _liveChatByRoom.asStateFlow()
 
-    private val _liveGuestsByRoom = MutableStateFlow(buildInitialPlaspamLiveGuests())
+    private val _liveGuestsByRoom = MutableStateFlow<Map<String, List<LiveGuestParticipant>>>(emptyMap())
     val liveGuestsByRoom: StateFlow<Map<String, List<LiveGuestParticipant>>> = _liveGuestsByRoom.asStateFlow()
 
-    private val _liveInvitationsByRoom = MutableStateFlow(buildInitialPlaspamLiveInvitations())
+    private val _liveInvitationsByRoom = MutableStateFlow<Map<String, List<LiveGuestInvitation>>>(emptyMap())
     val liveInvitationsByRoom: StateFlow<Map<String, List<LiveGuestInvitation>>> = _liveInvitationsByRoom.asStateFlow()
 
     private val _mutedUsersByRoom = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
@@ -85,17 +85,15 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
             host = post.author,
             title = post.title.ifBlank { "${post.author.name} • Live Session" },
             topicTag = post.tags.firstOrNull() ?: "Plaspam Live",
-            streamUrl = post.mediaUrl.ifBlank {
-                "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
-            },
+            streamUrl = post.mediaUrl,
             thumbnailUrl = post.thumbnailUrl.ifBlank { post.author.avatarUrl },
             isHostBroadcast = isHost,
             isLive = true,
-            startedAtMs = System.currentTimeMillis() - 180_000L,
-            viewerCount = maxOf(140, post.viewsCount / 4),
-            peakViewerCount = maxOf(210, post.viewsCount / 3),
-            likesCount = maxOf(1200, post.likesCount * 10),
-            totalDiamondsEarned = 15400
+            startedAtMs = System.currentTimeMillis(),
+            viewerCount = post.viewsCount.coerceAtLeast(0),
+            peakViewerCount = post.viewsCount.coerceAtLeast(0),
+            likesCount = post.likesCount.coerceAtLeast(0),
+            totalDiamondsEarned = 0
         )
         _liveSessionsFlow.value = listOf(newSession) + _liveSessionsFlow.value
         ensureRoomInitialChatAndSupporters(newSession)
@@ -123,7 +121,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
         }
         if (!_liveSupportersByRoom.value.containsKey(session.id)) {
             _liveSupportersByRoom.value = _liveSupportersByRoom.value.toMutableMap().apply {
-                put(session.id, _liveSupportersByRoom.value["live_room_sarah_102"] ?: emptyList())
+                put(session.id, emptyList())
             }
         }
     }
@@ -151,11 +149,11 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
                 type = PostType.LIVE.name,
                 title = title.ifBlank { "${hostUser.name} • An Dirèk" },
                 content = description.ifBlank { "Sesyon an dirèk ak kominote Plaspam la! Antre nan sal la pou chat ak kado 3D." },
-                mediaUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+                mediaUrl = "",
                 thumbnailUrl = hostUser.avatarUrl,
                 durationMs = 0L,
-                viewsCount = 1,
-                likesCount = 1,
+                viewsCount = 0,
+                likesCount = 0,
                 commentsCount = 0,
                 isLiked = false,
                 isSaved = false,
@@ -496,7 +494,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
                         isMicMuted = false,
                         isCameraOff = false,
                         isSpeaking = true,
-                        streamUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"
+                        streamUrl = ""
                     )
                 )
                 _liveGuestsByRoom.value = _liveGuestsByRoom.value.toMutableMap().apply {

@@ -54,7 +54,7 @@ import com.zoutiw.plaspam.playback.PlaybackViewModel
 import com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper
 import com.zoutiw.plaspam.ui.components.SmartVideoThumbnailImage
 import com.zoutiw.plaspam.ui.components.formatDurationMs
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import kotlinx.coroutines.delay
 
 /**
@@ -80,8 +80,8 @@ fun ReplyMediaThumbnailPreview(
             .shadow(
                 elevation = 4.dp,
                 shape = previewShape,
-                ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                spotColor = GwowGlassTokens.SoftIndigoShadow
+                ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                spotColor = PlaspamGlassTokens.SoftIndigoShadow
             )
             .clip(previewShape)
             .background(Color(0xFF0F172A), previewShape)
@@ -90,7 +90,7 @@ fun ReplyMediaThumbnailPreview(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White.copy(alpha = 0.88f),
-                        GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.55f)
+                        PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.55f)
                     )
                 ),
                 shape = previewShape
@@ -270,7 +270,7 @@ internal fun FullScreenVideoPagerItem(
                 factory = { ctx ->
                     val playerView = try {
                         android.view.LayoutInflater.from(ctx)
-                            .inflate(com.zoutiw.plaspam.R.layout.gwow_texture_player_view, null) as PlayerView
+                            .inflate(com.zoutiw.plaspam.R.layout.plaspam_texture_player_view, null) as PlayerView
                     } catch (_: Exception) {
                         PlayerView(ctx)
                     }
@@ -331,7 +331,7 @@ internal fun FullScreenVideoPagerItem(
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.82f),
+                            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.82f),
                             Color(0xFF0F172A).copy(alpha = 0.85f)
                         )
                     )

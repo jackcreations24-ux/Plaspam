@@ -121,11 +121,11 @@ import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.zoutiw.plaspam.R
 import com.zoutiw.plaspam.data.repository.EmojiRepository
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -638,7 +638,7 @@ fun ChatImageLaboratory(
                     Brush.verticalGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.55f),
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.45f),
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.45f),
                             Color.White.copy(alpha = 0.65f)
                         )
                     )
@@ -672,7 +672,7 @@ fun ChatImageLaboratory(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .gwow3DGlassOrb(elevation = 6.dp, isActive = false)
+                            .plaspam3DGlassOrb(elevation = 6.dp, isActive = false)
                             .clickable { onDismiss() }
                             .testTag("image_lab_close_btn"),
                         contentAlignment = Alignment.Center
@@ -680,7 +680,7 @@ fun ChatImageLaboratory(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fèmen",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(21.dp)
                         )
                     }
@@ -697,7 +697,7 @@ fun ChatImageLaboratory(
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
-                                    .gwow3DGlassOrb(
+                                    .plaspam3DGlassOrb(
                                         elevation = 5.dp,
                                         isActive = false,
                                         tint = Color(0xFFFFE4E6)
@@ -723,7 +723,7 @@ fun ChatImageLaboratory(
                             modifier = Modifier
                                 .size(42.dp)
                                 .alpha(if (canUndo) 1f else 0.42f)
-                                .gwow3DGlassOrb(elevation = if (canUndo) 5.dp else 2.dp, isActive = false)
+                                .plaspam3DGlassOrb(elevation = if (canUndo) 5.dp else 2.dp, isActive = false)
                                 .clickable(enabled = canUndo) { performUndo() }
                                 .testTag("image_lab_undo_btn"),
                             contentAlignment = Alignment.Center
@@ -731,7 +731,7 @@ fun ChatImageLaboratory(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Undo,
                                 contentDescription = "Anile dènye aksyon (Undo)",
-                                tint = GwowGlassTokens.TextPrimary,
+                                tint = PlaspamGlassTokens.TextPrimary,
                                 modifier = Modifier.size(19.dp)
                             )
                         }
@@ -742,7 +742,7 @@ fun ChatImageLaboratory(
                             modifier = Modifier
                                 .size(42.dp)
                                 .alpha(if (canRedo) 1f else 0.42f)
-                                .gwow3DGlassOrb(elevation = if (canRedo) 5.dp else 2.dp, isActive = false)
+                                .plaspam3DGlassOrb(elevation = if (canRedo) 5.dp else 2.dp, isActive = false)
                                 .clickable(enabled = canRedo) { performRedo() }
                                 .testTag("image_lab_redo_btn"),
                             contentAlignment = Alignment.Center
@@ -750,7 +750,7 @@ fun ChatImageLaboratory(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Redo,
                                 contentDescription = "Refè aksyon (Redo)",
-                                tint = GwowGlassTokens.TextPrimary,
+                                tint = PlaspamGlassTokens.TextPrimary,
                                 modifier = Modifier.size(19.dp)
                             )
                         }
@@ -760,7 +760,7 @@ fun ChatImageLaboratory(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .gwow3DGlassOrb(elevation = 6.dp, isActive = isCropActive)
+                                .plaspam3DGlassOrb(elevation = 6.dp, isActive = isCropActive)
                                 .clickable {
                                     labEmojiSheetOpen = false
                                     if (isCropActive) {
@@ -784,7 +784,7 @@ fun ChatImageLaboratory(
                             Icon(
                                 imageVector = if (isCropActive) Icons.Default.Check else Icons.Default.Crop,
                                 contentDescription = "Rekadre imaj la libman",
-                                tint = if (isCropActive) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary,
+                                tint = if (isCropActive) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -794,7 +794,7 @@ fun ChatImageLaboratory(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .gwow3DGlassOrb(elevation = 6.dp, isActive = isStickerActive)
+                                .plaspam3DGlassOrb(elevation = 6.dp, isActive = isStickerActive)
                                 .clickable {
                                     labEmojiSheetOpen = false
                                     if (activeTool == ImageLabToolMode.CROP_FREE) applyCurrentFreeCrop()
@@ -806,7 +806,7 @@ fun ChatImageLaboratory(
                             Icon(
                                 imageVector = Icons.Default.EmojiEmotions,
                                 contentDescription = "Ajoute stikè 3D",
-                                tint = if (isStickerActive) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary,
+                                tint = if (isStickerActive) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -816,7 +816,7 @@ fun ChatImageLaboratory(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .gwow3DGlassOrb(elevation = 6.dp, isActive = isTextActive)
+                                .plaspam3DGlassOrb(elevation = 6.dp, isActive = isTextActive)
                                 .clickable {
                                     labEmojiSheetOpen = false
                                     if (activeTool == ImageLabToolMode.CROP_FREE) applyCurrentFreeCrop()
@@ -835,7 +835,7 @@ fun ChatImageLaboratory(
                             Icon(
                                 imageVector = Icons.Default.Title,
                                 contentDescription = "Ekri tèks sou imaj la",
-                                tint = if (isTextActive) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary,
+                                tint = if (isTextActive) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -845,7 +845,7 @@ fun ChatImageLaboratory(
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .gwow3DGlassOrb(elevation = 6.dp, isActive = isBrushActive)
+                                .plaspam3DGlassOrb(elevation = 6.dp, isActive = isBrushActive)
                                 .clickable {
                                     labEmojiSheetOpen = false
                                     if (activeTool == ImageLabToolMode.CROP_FREE) applyCurrentFreeCrop()
@@ -857,7 +857,7 @@ fun ChatImageLaboratory(
                             Icon(
                                 imageVector = Icons.Default.Brush,
                                 contentDescription = "Desinen ak kreyon",
-                                tint = if (isBrushActive) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary,
+                                tint = if (isBrushActive) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -901,7 +901,7 @@ fun ChatImageLaboratory(
                                         .background(colorItem, CircleShape)
                                         .border(
                                             width = if (isSelected) 2.5.dp else 1.2.dp,
-                                            color = if (isSelected) GwowGlassTokens.PrimaryIndigo else Color.White,
+                                            color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else Color.White,
                                             shape = CircleShape
                                         )
                                         .clickable {
@@ -937,13 +937,13 @@ fun ChatImageLaboratory(
                                         modifier = Modifier
                                             .then(
                                                 if (isFontSelected) {
-                                                    Modifier.gwow3DGlossyPill(
+                                                    Modifier.plaspam3DGlossyPill(
                                                         cornerRadius = 16.dp,
                                                         elevation = 5.dp,
-                                                        gradient = GwowGlassTokens.BrandVioletGradient
+                                                        gradient = PlaspamGlassTokens.BrandVioletGradient
                                                     )
                                                 } else {
-                                                    Modifier.gwow3DFrostedWhitePill(
+                                                    Modifier.plaspam3DFrostedWhitePill(
                                                         cornerRadius = 16.dp,
                                                         elevation = 3.dp
                                                     )
@@ -969,7 +969,7 @@ fun ChatImageLaboratory(
                                             fontFamily = fontOption.toComposeFontFamily(),
                                             fontWeight = fontOption.fontWeight,
                                             fontSize = 13.sp,
-                                            color = if (isFontSelected) Color.White else GwowGlassTokens.TextPrimary
+                                            color = if (isFontSelected) Color.White else PlaspamGlassTokens.TextPrimary
                                         )
                                     }
                                 }
@@ -1282,7 +1282,7 @@ fun ChatImageLaboratory(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (item.isSticker) {
-                                            Gwow3DEmojiImage(
+                                            Plaspam3DEmojiImage(
                                                 filePath = item.stickerAssetPath,
                                                 contentDescription = item.stickerName,
                                                 size = 76.dp,
@@ -1388,7 +1388,7 @@ fun ChatImageLaboratory(
                             .align(Alignment.TopCenter)
                             .padding(top = 8.dp)
                             .fillMaxWidth(0.90f)
-                            .gwowWhiteGlassCard(cornerRadius = 22.dp, elevation = 10.dp)
+                            .plaspamWhiteGlassCard(cornerRadius = 22.dp, elevation = 10.dp)
                             .pointerInput(Unit) {
                                 detectTapGestures { /* consume taps inside editor box */ }
                             }
@@ -1404,7 +1404,7 @@ fun ChatImageLaboratory(
                                     Text(
                                         text = if (editingOverlayId != null) "Modifye tèks la..." else "Ekri sou imaj la...",
                                         style = MaterialTheme.typography.titleMedium.copy(
-                                            color = GwowGlassTokens.TextSecondary
+                                            color = PlaspamGlassTokens.TextSecondary
                                         )
                                     )
                                 }
@@ -1412,12 +1412,12 @@ fun ChatImageLaboratory(
                                     value = pendingOverlayText,
                                     onValueChange = { pendingOverlayText = it },
                                     textStyle = TextStyle(
-                                        color = if (selectedColor == Color.White) GwowGlassTokens.PrimaryIndigo else selectedColor,
+                                        color = if (selectedColor == Color.White) PlaspamGlassTokens.PrimaryIndigo else selectedColor,
                                         fontFamily = selectedFontStyle.toComposeFontFamily(),
                                         fontSize = 19.sp,
                                         fontWeight = selectedFontStyle.fontWeight
                                     ),
-                                    cursorBrush = SolidColor(GwowGlassTokens.PrimaryIndigo),
+                                    cursorBrush = SolidColor(PlaspamGlassTokens.PrimaryIndigo),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("image_lab_text_overlay_input")
@@ -1430,7 +1430,7 @@ fun ChatImageLaboratory(
                                 Box(
                                     modifier = Modifier
                                         .size(38.dp)
-                                        .gwow3DGlassOrb(
+                                        .plaspam3DGlassOrb(
                                             elevation = 4.dp,
                                             isActive = false,
                                             tint = Color(0xFFFFE4E6)
@@ -1453,7 +1453,7 @@ fun ChatImageLaboratory(
                             Box(
                                 modifier = Modifier
                                     .size(38.dp)
-                                    .gwow3DGlossyPill(cornerRadius = 19.dp, elevation = 4.dp)
+                                    .plaspam3DGlossyPill(cornerRadius = 19.dp, elevation = 4.dp)
                                     .clickable {
                                         commitPendingTextOverlay()
                                         activeTool = ImageLabToolMode.NONE
@@ -1480,7 +1480,7 @@ fun ChatImageLaboratory(
                             .fillMaxWidth()
                             .heightIn(max = 230.dp)
                             .padding(horizontal = 4.dp, vertical = 6.dp)
-                            .gwowWhiteGlassCard(cornerRadius = 24.dp, elevation = 10.dp)
+                            .plaspamWhiteGlassCard(cornerRadius = 24.dp, elevation = 10.dp)
                             .padding(12.dp)
                             .testTag("image_lab_sticker_sheet")
                     ) {
@@ -1515,7 +1515,7 @@ fun ChatImageLaboratory(
                                         .testTag("image_lab_sticker_item_${emojiItem.id}"),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Gwow3DEmojiImage(
+                                    Plaspam3DEmojiImage(
                                         filePath = emojiItem.filePath,
                                         contentDescription = emojiItem.name,
                                         size = 46.dp,
@@ -1559,7 +1559,7 @@ fun ChatImageLaboratory(
                                     .background(Color.White.copy(alpha = 0.85f))
                                     .border(
                                         width = if (isSelectedThumb) 2.2.dp else 1.dp,
-                                        color = if (isSelectedThumb) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.CoolBorder,
+                                        color = if (isSelectedThumb) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.CoolBorder,
                                         shape = RoundedCornerShape(12.dp)
                                     )
                                     .clickable {
@@ -1617,15 +1617,15 @@ fun ChatImageLaboratory(
                         .shadow(
                             elevation = 9.dp,
                             shape = composerDockShape,
-                            ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                            spotColor = GwowGlassTokens.SoftIndigoShadow
+                            ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                            spotColor = PlaspamGlassTokens.SoftIndigoShadow
                         )
                         .clip(composerDockShape)
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
                                     Color.White.copy(alpha = 0.94f),
-                                    GwowGlassTokens.SecondaryPearl.copy(alpha = 0.90f)
+                                    PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.90f)
                                 )
                             ),
                             shape = composerDockShape
@@ -1635,7 +1635,7 @@ fun ChatImageLaboratory(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
                                     Color.White,
-                                    GwowGlassTokens.CoolBorder,
+                                    PlaspamGlassTokens.CoolBorder,
                                     Color(0xFFC7D2FE).copy(alpha = 0.65f)
                                 )
                             ),
@@ -1674,7 +1674,7 @@ fun ChatImageLaboratory(
                                 .background(
                                     brush = Brush.verticalGradient(
                                         colors = listOf(
-                                            GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
+                                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
                                             Color.White.copy(alpha = 0.96f)
                                         )
                                     ),
@@ -1684,7 +1684,7 @@ fun ChatImageLaboratory(
                                     width = 1.dp,
                                     brush = Brush.verticalGradient(
                                         colors = listOf(
-                                            GwowGlassTokens.CoolBorder.copy(alpha = 0.9f),
+                                            PlaspamGlassTokens.CoolBorder.copy(alpha = 0.9f),
                                             Color.White
                                         )
                                     ),
@@ -1702,7 +1702,7 @@ fun ChatImageLaboratory(
                                     modifier = Modifier
                                         .padding(bottom = 1.dp)
                                         .size(28.dp)
-                                        .gwow3DGlassOrb(
+                                        .plaspam3DGlassOrb(
                                             elevation = 2.dp,
                                             isActive = imageQueue.size > 1
                                         )
@@ -1721,7 +1721,7 @@ fun ChatImageLaboratory(
                                     Icon(
                                         imageVector = Icons.Default.AddPhotoAlternate,
                                         contentDescription = "Ajoute lòt imaj nan galeri a",
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -1748,9 +1748,9 @@ fun ChatImageLaboratory(
                                         placeholderText = "Tape yon mesaj...",
                                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                                             fontSize = 15.sp,
-                                            color = GwowGlassTokens.TextPrimary
+                                            color = PlaspamGlassTokens.TextPrimary
                                         ),
-                                        cursorColor = GwowGlassTokens.PrimaryIndigo,
+                                        cursorColor = PlaspamGlassTokens.PrimaryIndigo,
                                         maxLines = 6,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1765,7 +1765,7 @@ fun ChatImageLaboratory(
                                     modifier = Modifier
                                         .padding(bottom = 1.dp)
                                         .size(28.dp)
-                                        .gwow3DGlassOrb(elevation = 2.dp, isActive = labEmojiSheetOpen)
+                                        .plaspam3DGlassOrb(elevation = 2.dp, isActive = labEmojiSheetOpen)
                                         .clickable {
                                             keyboardController?.hide()
                                             labEmojiSheetOpen = !labEmojiSheetOpen
@@ -1776,7 +1776,7 @@ fun ChatImageLaboratory(
                                     Icon(
                                         imageVector = Icons.Default.EmojiEmotions,
                                         contentDescription = "Emoji 3D",
-                                        tint = if (labEmojiSheetOpen) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.SecondaryViolet,
+                                        tint = if (labEmojiSheetOpen) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.SecondaryViolet,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -1789,10 +1789,10 @@ fun ChatImageLaboratory(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 19.dp,
                                     elevation = 6.dp,
-                                    gradient = GwowGlassTokens.BrandVioletGradient
+                                    gradient = PlaspamGlassTokens.BrandVioletGradient
                                 )
                                 .clickable(enabled = !isExporting) {
                                     if (isExporting) return@clickable
@@ -1848,7 +1848,7 @@ fun ChatImageLaboratory(
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
-                    Gwow3DEmojiPicker(
+                    Plaspam3DEmojiPicker(
                         onEmojiSelected = { emojiItem ->
                             captionText = insertInline3DEmojiInText(captionText, emojiItem, emojiRepository)
                         },
@@ -2050,7 +2050,7 @@ private fun FreeFormCropOverlay(
         )
         corners.forEach { corner ->
             drawCircle(
-                color = GwowGlassTokens.PrimaryIndigo,
+                color = PlaspamGlassTokens.PrimaryIndigo,
                 radius = handleRadius,
                 center = corner
             )
@@ -2299,7 +2299,7 @@ private fun exportEditedLabBitmap(
 
         val hasTransparency = mutableBmp.hasAlpha() && fallbackUri.toString().lowercase().endsWith(".png")
         val ext = if (hasTransparency) "png" else "jpg"
-        val outFile = File(context.cacheDir, "gwow_lab_img_${System.currentTimeMillis()}.$ext")
+        val outFile = File(context.cacheDir, "plaspam_lab_img_${System.currentTimeMillis()}.$ext")
         FileOutputStream(outFile).use { out ->
             if (hasTransparency) {
                 mutableBmp.compress(Bitmap.CompressFormat.PNG, 100, out)

@@ -65,7 +65,7 @@ class PlatformStabilityTest {
 
         val firstSnapshot = manager.reconcileAndLoadSnapshot()
         assertNotNull(firstSnapshot)
-        val snapshotFile = File(context.filesDir, "gwow_session_snapshot_v1.json")
+        val snapshotFile = File(context.filesDir, "plaspam_session_snapshot_v1.json")
         assertTrue(snapshotFile.exists())
         val firstModified = snapshotFile.lastModified()
         val firstTimestamp = firstSnapshot!!.lastUpdatedEpochMs

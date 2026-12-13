@@ -64,7 +64,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
-import com.zoutiw.plaspam.data.mock.MockChatData
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
@@ -76,9 +75,9 @@ import com.zoutiw.plaspam.ui.components.extractCustomImageUriFromChatBackground
 import com.zoutiw.plaspam.ui.components.formatFileSize
 import com.zoutiw.plaspam.ui.components.getDocumentMetadata
 import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -96,7 +95,7 @@ fun ChatDetailView(
     onAvatarClick: ((User) -> Unit)? = null,
     onOpenAuthorProfile: ((String) -> Unit)? = null,
     currentUserAvatarUrl: String = "",
-    gwowContacts: List<User> = emptyList(),
+    plaspamContacts: List<User> = emptyList(),
     allConversations: List<Conversation> = emptyList(),
     onForwardMessageToUsers: ((users: List<User>, message: Message, sourceBgSpec: String, openChatAfterSend: Boolean) -> Unit)? = null,
     onOpenContactChat: ((name: String, phone: String, avatarUrl: String?) -> Unit)? = null,
@@ -621,12 +620,16 @@ fun ChatDetailView(
             )
         } else if (showContactsScreen) {
             ContactsListScreen(
-                contacts = gwowContacts.ifEmpty { MockChatData.sampleUsers },
+                contacts = plaspamContacts,
                 onBack = { showContactsScreen = false },
                 isShareMode = true,
                 onSelectContact = { user ->
                     showContactsScreen = false
-                    val contactPhone = "+509 " + (30000000 + (abs(user.id.hashCode()) % 10000000))
+                    val contactPhone = Regex("\\+?[0-9][0-9\\s-]{6,}")
+                        .find(user.bio)
+                        ?.value
+                        ?.trim()
+                        .orEmpty()
                     pendingAttachment = PendingChatAttachment.Contact(
                         name = user.name,
                         phone = contactPhone,
@@ -650,7 +653,7 @@ fun ChatDetailView(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(GwowGlassTokens.PrimaryWhite)
+                    .background(PlaspamGlassTokens.PrimaryWhite)
                     .imePadding()
             ) {
                 ChatDetailTopHeader(
@@ -742,7 +745,7 @@ fun ChatDetailView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .gwowWhiteGlassCard(cornerRadius = 16.dp, elevation = 5.dp)
+                            .plaspamWhiteGlassCard(cornerRadius = 16.dp, elevation = 5.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -754,17 +757,17 @@ fun ChatDetailView(
                             Text(
                                 text = notice,
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             if (headerNoticeRequiresSettings) {
                                 Box(
                                     modifier = Modifier
-                                        .gwow3DGlossyPill(
+                                        .plaspam3DGlossyPill(
                                             cornerRadius = 12.dp,
                                             elevation = 3.dp,
-                                            gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                            gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                                         )
                                         .clickable { RuntimePermissionUtils.openAppPermissionSettings(context) }
                                         .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -781,10 +784,10 @@ fun ChatDetailView(
                             }
                             Box(
                                 modifier = Modifier
-                                    .gwow3DGlossyPill(
+                                    .plaspam3DGlossyPill(
                                         cornerRadius = 12.dp,
                                         elevation = 3.dp,
-                                        gradient = GwowGlassTokens.BrandVioletGradient
+                                        gradient = PlaspamGlassTokens.BrandVioletGradient
                                     )
                                     .clickable {
                                         headerNotice = null
@@ -863,7 +866,7 @@ fun ChatDetailView(
                     )
                 }
 
-                val wallpaperBaseColor = activeBgPreset.gradientColors.firstOrNull() ?: GwowGlassTokens.PrimaryWhite
+                val wallpaperBaseColor = activeBgPreset.gradientColors.firstOrNull() ?: PlaspamGlassTokens.PrimaryWhite
                 val doodleTint = if (customBgImageUri != null) {
                     Color.White.copy(alpha = 0.12f)
                 } else {
@@ -983,7 +986,7 @@ fun ChatDetailView(
                                         }
                                     },
                                     onOpenContactChat = onOpenContactChat,
-                                    knownUsers = (gwowContacts + allConversations.map { it.participant }).distinctBy { it.id },
+                                    knownUsers = (plaspamContacts + allConversations.map { it.participant }).distinctBy { it.id },
                                     senderAvatarUrl = senderAvatar,
                                     partnerName = conversation?.participant?.name ?: "Patnè",
                                     bgPreset = activeBgPreset,
@@ -1103,7 +1106,7 @@ fun ChatDetailView(
             muteConfig = muteConfig,
             phoneNotifSyncState = phoneNotifSyncState,
             contactCustomInfo = contactCustomInfo,
-            gwowContacts = gwowContacts,
+            plaspamContacts = plaspamContacts,
             allConversations = allConversations,
             showLocationDialog = showLocationDialog,
             viewingMediaUrl = viewingMediaUrl,

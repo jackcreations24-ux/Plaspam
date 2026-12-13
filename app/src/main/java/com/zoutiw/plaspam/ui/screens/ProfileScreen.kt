@@ -119,8 +119,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.data.mock.MockChatData
-import com.zoutiw.plaspam.data.mock.MockProfileData
+import com.zoutiw.plaspam.data.local.PlaspamLegacyPrefsMigrator
+import com.zoutiw.plaspam.util.PlaspamFormattingUtils
 import com.zoutiw.plaspam.data.model.AppSettings
 import com.zoutiw.plaspam.data.model.BlockedUserRecord
 import com.zoutiw.plaspam.data.model.Comment
@@ -151,13 +151,13 @@ import com.zoutiw.plaspam.ui.components.SkeletonPostCard
 import com.zoutiw.plaspam.ui.components.SkeletonProfileHeader
 import androidx.compose.runtime.collectAsState
 import java.util.UUID
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowBrandWordmark
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamBrandWordmark
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import com.zoutiw.plaspam.util.ProfilePhotoManager
 import com.zoutiw.plaspam.util.ProfilePhotoSetupSheet
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -215,6 +215,7 @@ fun ProfileScreen(
     onUpdateAvatar: (String) -> Unit = {},
     firestoreRepository: PlaspamFirestoreRepository? = null,
     userRole: UserRole = UserRole.USER,
+    liveSessions: List<com.zoutiw.plaspam.data.model.LiveRoomSession> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -246,9 +247,7 @@ fun ProfileScreen(
     val submittedReportsList by effectiveSettingsManager.submittedReports.collectAsState()
 
     val communityCandidates = remember(allPosts, currentUser.id, user.id) {
-        val fromPosts = allPosts.map { it.author }.filter { it.id != currentUser.id }
-        val fromSample = MockChatData.sampleUsers.filter { it.id != currentUser.id }
-        (fromPosts + fromSample).distinctBy { it.id }
+        allPosts.map { it.author }.filter { it.id != currentUser.id }.distinctBy { it.id }
     }
 
     var moderationTargetOverride by remember { mutableStateOf<User?>(null) }
@@ -422,7 +421,7 @@ fun ProfileScreen(
         }
     }
 
-    // Notify parent (MainActivity) whenever any profile sheet is open so GwowBottomNav hides cleanly
+    // Notify parent (MainActivity) whenever any profile sheet is open so PlaspamBottomNav hides cleanly
     val isAnyProfileSheetOpen = (isOwnProfile && (
         showEditProfileSheet ||
             showPhotoSetupSheet ||
@@ -477,18 +476,17 @@ fun ProfileScreen(
         onBack?.invoke()
     }
 
-    val profileMeta = remember(user) { MockProfileData.getMetadataForUser(user) }
     var customCoverUri by rememberSaveable(user.id) {
         mutableStateOf<String?>(effectiveSettingsManager.getCustomCoverUrl(user.id))
     }
     var customLocation by rememberSaveable(user.id) {
-        mutableStateOf(effectiveSettingsManager.getCustomLocation(user.id) ?: profileMeta.location)
+        mutableStateOf(effectiveSettingsManager.getCustomLocation(user.id).orEmpty())
     }
     var customProfession by rememberSaveable(user.id) {
-        mutableStateOf(effectiveSettingsManager.getCustomProfession(user.id) ?: profileMeta.profession)
+        mutableStateOf(effectiveSettingsManager.getCustomProfession(user.id).orEmpty())
     }
 
-    val coverUrl = customCoverUri ?: profileMeta.coverUrl
+    val coverUrl = customCoverUri.orEmpty()
 
     // Android Zero-Permission Photo Picker for Cover Image
     val coverPhotoPickerLauncher = rememberLauncherForActivityResult(
@@ -503,14 +501,6 @@ fun ProfileScreen(
             val fileUri = Uri.parse(persisted)
             isEditingCoverInLab = true
             activeLabImageUri = fileUri
-        } else if (MockProfileData.alternateCoverUrls.isNotEmpty()) {
-            // Only cycle when non-empty fallback covers are configured
-            val nextIdx = (MockProfileData.alternateCoverUrls.indexOf(coverUrl) + 1) %
-                MockProfileData.alternateCoverUrls.size
-            val fallbackCover = MockProfileData.alternateCoverUrls[nextIdx]
-            customCoverUri = fallbackCover
-            effectiveSettingsManager.setCustomCoverUrl(user.id, fallbackCover)
-            Toast.makeText(context, "Banyè pwofil ou mete ajou!", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -528,7 +518,13 @@ fun ProfileScreen(
 
     // Local fallback rate-limit prefs for 2x/month username changes when testing offline
     val rateLimitPrefs = remember(context, user.id) {
-        context.getSharedPreferences("gwow_username_limit_${user.id}", Context.MODE_PRIVATE)
+        context.getSharedPreferences("plaspam_username_limit_${user.id}", Context.MODE_PRIVATE).also { prefs ->
+            PlaspamLegacyPrefsMigrator.migrateIfNeeded(
+                context = context,
+                legacyPrefsName = "gwow_username_limit_${user.id}",
+                targetPrefs = prefs
+            )
+        }
     }
     var localLastUsernameChangeMs by remember(user.id) {
         mutableLongStateOf(rateLimitPrefs.getLong("lastUsernameChangeMs", 0L))
@@ -727,17 +723,17 @@ fun ProfileScreen(
 
     // Statistics calculation using real data strictly
     val friendsCountText = remember(user.followersCount) {
-        MockProfileData.formatCompactCount(user.followersCount)
+        PlaspamFormattingUtils.formatCompactCount(user.followersCount)
     }
     val groupsCountText = remember {
         "0"
     }
     val postsCountText = remember(realUserPosts.size) {
-        MockProfileData.formatCompactCount(realUserPosts.size)
+        PlaspamFormattingUtils.formatCompactCount(realUserPosts.size)
     }
     val savedCountText = remember(allPosts) {
         val realSavedCount = allPosts.count { it.isSaved }
-        MockProfileData.formatCompactCount(realSavedCount)
+        PlaspamFormattingUtils.formatCompactCount(realSavedCount)
     }
 
     Box(
@@ -775,7 +771,7 @@ fun ProfileScreen(
                         coverUrl = coverUrl,
                         location = customLocation,
                         profession = customProfession,
-                        isOnline = profileMeta.isOnline && !isTargetUserBlocked,
+                        isOnline = isOwnProfile && !isTargetUserBlocked,
                         isOwnProfile = isOwnProfile,
                         userRole = effectiveRole,
                         privacySettings = if (isOwnProfile) (cloudProfile?.parsedPrivacy ?: privacySettings) else privacySettings,
@@ -994,6 +990,7 @@ fun ProfileScreen(
                         ProfileStudioBoard(
                             currentUser = user,
                             userPosts = effectiveUserPosts,
+                            liveSessions = liveSessions,
                             onEditPost = { post ->
                                 editingPost = post
                                 editPostTitle = post.title
@@ -1030,10 +1027,10 @@ fun ProfileScreen(
                 !isUsernameInvalidOrBlocked
 
             val fieldColors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = GwowGlassTokens.PrimaryIndigo,
+                focusedBorderColor = PlaspamGlassTokens.PrimaryIndigo,
                 unfocusedBorderColor = Color(0xFFCBD5E1),
                 errorBorderColor = MaterialTheme.colorScheme.error,
-                focusedLabelColor = GwowGlassTokens.PrimaryIndigo,
+                focusedLabelColor = PlaspamGlassTokens.PrimaryIndigo,
                 unfocusedContainerColor = Color(0xFFFBFDFF),
                 focusedContainerColor = Color.White
             )
@@ -1086,10 +1083,10 @@ fun ProfileScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(38.dp)
-                                        .gwow3DGlossyPill(
+                                        .plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 5.dp,
-                                            gradient = GwowGlassTokens.GlossyVioletPinkGradient,
+                                            gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                             shadowColor = Color(0x447C3AED)
                                         ),
                                     contentAlignment = Alignment.Center
@@ -1117,7 +1114,7 @@ fun ProfileScreen(
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Medium
                                         ),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }
@@ -1127,7 +1124,7 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .size(38.dp)
-                                    .gwow3DGlassOrb(elevation = 4.dp)
+                                    .plaspam3DGlassOrb(elevation = 4.dp)
                                     .clickable(enabled = !isSavingProfile) { showEditProfileSheet = false }
                                     .testTag("close_edit_profile_sheet_btn"),
                                 contentAlignment = Alignment.Center
@@ -1135,7 +1132,7 @@ fun ProfileScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "Fèmen",
-                                    tint = GwowGlassTokens.TextPrimary,
+                                    tint = PlaspamGlassTokens.TextPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -1147,7 +1144,7 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwow3DFrostedWhitePill(cornerRadius = 14.dp, elevation = 2.dp)
+                                .plaspam3DFrostedWhitePill(cornerRadius = 14.dp, elevation = 2.dp)
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                                 .testTag("username_monthly_limit_badge")
                         ) {
@@ -1158,7 +1155,7 @@ fun ProfileScreen(
                                 Icon(
                                     imageVector = Icons.Default.Info,
                                     contentDescription = null,
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
@@ -1171,7 +1168,7 @@ fun ProfileScreen(
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold
                                     ),
-                                    color = GwowGlassTokens.TextPrimary
+                                    color = PlaspamGlassTokens.TextPrimary
                                 )
                             }
                         }
@@ -1182,7 +1179,7 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
+                                .plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
                                 .clickable { showPhotoSetupSheet = true }
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                                 .testTag("edit_profile_change_photo_row")
@@ -1199,14 +1196,14 @@ fun ProfileScreen(
                                     Box(
                                         modifier = Modifier
                                             .size(54.dp)
-                                            .gwow3DGlassOrb(elevation = 4.dp, isActive = true)
+                                            .plaspam3DGlassOrb(elevation = 4.dp, isActive = true)
                                             .border(
                                                 width = 2.dp,
                                                 brush = Brush.linearGradient(
                                                     colors = listOf(
                                                         Color.White,
-                                                        GwowGlassTokens.PrimaryIndigo,
-                                                        GwowGlassTokens.SecondaryViolet
+                                                        PlaspamGlassTokens.PrimaryIndigo,
+                                                        PlaspamGlassTokens.SecondaryViolet
                                                     )
                                                 ),
                                                 shape = CircleShape
@@ -1229,16 +1226,16 @@ fun ProfileScreen(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 14.sp
                                         ),
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     )
                                 }
 
                                 Box(
                                     modifier = Modifier
-                                        .gwow3DGlossyPill(
+                                        .plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 3.dp,
-                                            gradient = GwowGlassTokens.GlossyVioletPinkGradient,
+                                            gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                             shadowColor = Color(0x337C3AED)
                                         )
                                         .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -1270,7 +1267,7 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
+                                .plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
                                 .clickable {
                                     coverPhotoPickerLauncher.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -1294,7 +1291,7 @@ fun ProfileScreen(
                                             .clip(RoundedCornerShape(8.dp))
                                             .border(
                                                 width = 1.5.dp,
-                                                color = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.35f),
+                                                color = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.35f),
                                                 shape = RoundedCornerShape(8.dp)
                                             )
                                     ) {
@@ -1313,7 +1310,7 @@ fun ProfileScreen(
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 14.sp
                                             ),
-                                            color = GwowGlassTokens.TextPrimary
+                                            color = PlaspamGlassTokens.TextPrimary
                                         )
                                         Text(
                                             text = "Chanje foto kouvèti pwofil ou a",
@@ -1321,14 +1318,14 @@ fun ProfileScreen(
                                                 fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Medium
                                             ),
-                                            color = GwowGlassTokens.TextSecondary
+                                            color = PlaspamGlassTokens.TextSecondary
                                         )
                                     }
                                 }
 
                                 Box(
                                     modifier = Modifier
-                                        .gwow3DGlossyPill(
+                                        .plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 3.dp,
                                             gradient = Brush.linearGradient(
@@ -1370,11 +1367,11 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwowWhiteGlassCard(
+                                .plaspamWhiteGlassCard(
                                     cornerRadius = 18.dp,
                                     elevation = 3.dp,
-                                    surfaceColor = GwowGlassTokens.PrimaryWhite,
-                                    secondaryColor = GwowGlassTokens.SecondaryPearl
+                                    surfaceColor = PlaspamGlassTokens.PrimaryWhite,
+                                    secondaryColor = PlaspamGlassTokens.SecondaryPearl
                                 )
                                 .padding(12.dp)
                         ) {
@@ -1387,7 +1384,7 @@ fun ProfileScreen(
                                         Icon(
                                             imageVector = Icons.Default.Person,
                                             contentDescription = null,
-                                            tint = GwowGlassTokens.PrimaryIndigo,
+                                            tint = PlaspamGlassTokens.PrimaryIndigo,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     },
@@ -1412,7 +1409,7 @@ fun ProfileScreen(
                                             tint = if (isUsernameInvalidOrBlocked) {
                                                 MaterialTheme.colorScheme.error
                                             } else {
-                                                GwowGlassTokens.PrimaryIndigo
+                                                PlaspamGlassTokens.PrimaryIndigo
                                             },
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -1423,7 +1420,7 @@ fun ProfileScreen(
                                                 CircularProgressIndicator(
                                                     modifier = Modifier.size(18.dp),
                                                     strokeWidth = 2.dp,
-                                                    color = GwowGlassTokens.PrimaryIndigo
+                                                    color = PlaspamGlassTokens.PrimaryIndigo
                                                 )
                                             }
                                             isUsernameInvalidOrBlocked -> {
@@ -1438,7 +1435,7 @@ fun ProfileScreen(
                                                 Icon(
                                                     imageVector = Icons.Default.CheckCircle,
                                                     contentDescription = "Disponib",
-                                                    tint = GwowEmerald,
+                                                    tint = PlaspamEmerald,
                                                     modifier = Modifier.size(20.dp)
                                                 )
                                             }
@@ -1600,13 +1597,13 @@ fun ProfileScreen(
                                 .height(50.dp)
                                 .then(
                                     if (canSubmitProfile) {
-                                        Modifier.gwow3DGlossyPill(
+                                        Modifier.plaspam3DGlossyPill(
                                             cornerRadius = 16.dp,
                                             elevation = 6.dp,
                                             gradient = Brush.horizontalGradient(
                                                 colors = listOf(
-                                                    GwowGlassTokens.PrimaryIndigo,
-                                                    GwowGlassTokens.SecondaryViolet
+                                                    PlaspamGlassTokens.PrimaryIndigo,
+                                                    PlaspamGlassTokens.SecondaryViolet
                                                 )
                                             ),
                                             shadowColor = Color(0x555145E5)
@@ -2227,7 +2224,7 @@ private fun ProfileTopAppBar(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
                 .size(40.dp)
-                .gwow3DGlassOrb(elevation = 4.dp)
+                .plaspam3DGlassOrb(elevation = 4.dp)
                 .clickable { onBack?.invoke() }
                 .testTag("profile_back_btn"),
             contentAlignment = Alignment.Center
@@ -2235,7 +2232,7 @@ private fun ProfileTopAppBar(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Retounen",
-                tint = GwowGlassTokens.PrimaryIndigo,
+                tint = PlaspamGlassTokens.PrimaryIndigo,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -2243,11 +2240,11 @@ private fun ProfileTopAppBar(
         // Center: Plaspam Brand Wordmark inside subtle 3D Frosted Glass Pill for crisp contrast on banner
         Box(
             modifier = Modifier
-                .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 3.dp)
+                .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 3.dp)
                 .padding(horizontal = 14.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
-            GwowBrandWordmark(
+            PlaspamBrandWordmark(
                 fontSize = 21.sp,
                 modifier = Modifier.testTag("profile_brand_wordmark")
             )
@@ -2259,7 +2256,7 @@ private fun ProfileTopAppBar(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .size(40.dp)
-                    .gwow3DGlassOrb(elevation = 4.dp)
+                    .plaspam3DGlassOrb(elevation = 4.dp)
                     .clickable { onToggleOverflowMenu(true) }
                     .testTag("profile_overflow_menu_btn"),
                 contentAlignment = Alignment.Center
@@ -2267,7 +2264,7 @@ private fun ProfileTopAppBar(
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = "Plis opsyon",
-                    tint = GwowGlassTokens.TextPrimary,
+                    tint = PlaspamGlassTokens.TextPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -2287,7 +2284,7 @@ private fun ProfileTopAppBar(
                             Icon(
                                 imageVector = Icons.Default.Shield,
                                 contentDescription = null,
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
@@ -2403,14 +2400,14 @@ private fun ProfileTopAppBar(
                         text = {
                             Text(
                                 text = if (isTargetUserBlocked) "Debloke @$targetUsername" else "Bloke @$targetUsername",
-                                color = if (isTargetUserBlocked) GwowGlassTokens.PrimaryIndigo else MaterialTheme.colorScheme.error
+                                color = if (isTargetUserBlocked) PlaspamGlassTokens.PrimaryIndigo else MaterialTheme.colorScheme.error
                             )
                         },
                         leadingIcon = {
                             Icon(
                                 imageVector = if (isTargetUserBlocked) Icons.Default.LockOpen else Icons.Default.Block,
                                 contentDescription = null,
-                                tint = if (isTargetUserBlocked) GwowGlassTokens.PrimaryIndigo else MaterialTheme.colorScheme.error,
+                                tint = if (isTargetUserBlocked) PlaspamGlassTokens.PrimaryIndigo else MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
@@ -2517,7 +2514,7 @@ private fun ProfileHeaderAndIdentitySection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(GwowGlassTokens.PrimaryWhite)
+            .background(PlaspamGlassTokens.PrimaryWhite)
             .statusBarsPadding()
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -2539,7 +2536,7 @@ private fun ProfileHeaderAndIdentitySection(
                         ),
                         shape = coverBannerShape
                     )
-                    .background(GwowGlassTokens.SubtleIceSurface)
+                    .background(PlaspamGlassTokens.SubtleIceSurface)
             ) {
                 AsyncImage(
                     model = coverUrl,
@@ -2583,7 +2580,7 @@ private fun ProfileHeaderAndIdentitySection(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .size(38.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 5.dp,
                                     gradient = Brush.linearGradient(
@@ -2612,7 +2609,7 @@ private fun ProfileHeaderAndIdentitySection(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .size(38.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 5.dp,
                                     gradient = Brush.linearGradient(
@@ -2662,7 +2659,7 @@ private fun ProfileHeaderAndIdentitySection(
                                     fontSize = 18.sp,
                                     lineHeight = 22.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
@@ -2693,7 +2690,7 @@ private fun ProfileHeaderAndIdentitySection(
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
                                 ),
-                                color = GwowGlassTokens.TextSecondary,
+                                color = PlaspamGlassTokens.TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.testTag("profile_username")
@@ -2710,7 +2707,7 @@ private fun ProfileHeaderAndIdentitySection(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
-                                        .background(GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.12f))
+                                        .background(PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.12f))
                                         .padding(horizontal = 7.dp, vertical = 2.dp)
                                         .testTag("profile_role_access_badge")
                                 ) {
@@ -2720,7 +2717,7 @@ private fun ProfileHeaderAndIdentitySection(
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold
                                         ),
-                                        color = GwowGlassTokens.PrimaryIndigo
+                                        color = PlaspamGlassTokens.PrimaryIndigo
                                     )
                                 }
                             }
@@ -2735,10 +2732,10 @@ private fun ProfileHeaderAndIdentitySection(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .height(36.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 5.dp,
-                                    gradient = GwowGlassTokens.GlossyVioletPinkGradient,
+                                    gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                     shadowColor = Color(0x447C3AED)
                                 )
                                 .clickable { onEditProfileClick() }
@@ -2770,23 +2767,23 @@ private fun ProfileHeaderAndIdentitySection(
                                 .height(36.dp)
                                 .then(
                                     if (isTargetUserBlocked) {
-                                        Modifier.gwow3DGlossyPill(
+                                        Modifier.plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 4.dp,
                                             gradient = Brush.horizontalGradient(
                                                 colors = listOf(
-                                                    GwowGlassTokens.PrimaryIndigo,
-                                                    GwowGlassTokens.SecondaryViolet
+                                                    PlaspamGlassTokens.PrimaryIndigo,
+                                                    PlaspamGlassTokens.SecondaryViolet
                                                 )
                                             )
                                         )
                                     } else if (user.isFollowing) {
-                                        Modifier.gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 3.dp)
+                                        Modifier.plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 3.dp)
                                     } else {
-                                        Modifier.gwow3DGlossyPill(
+                                        Modifier.plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 5.dp,
-                                            gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                            gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                                         )
                                     }
                                 )
@@ -2802,7 +2799,7 @@ private fun ProfileHeaderAndIdentitySection(
                                     else -> "+ Swiv"
                                 },
                                 color = if (!isTargetUserBlocked && user.isFollowing) {
-                                    GwowGlassTokens.TextPrimary
+                                    PlaspamGlassTokens.TextPrimary
                                 } else {
                                     Color.White
                                 },
@@ -2831,8 +2828,8 @@ private fun ProfileHeaderAndIdentitySection(
                         if (isOnline && canSeeActivity) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = GwowEmerald.copy(alpha = 0.12f),
-                                border = BorderStroke(1.dp, GwowEmerald.copy(alpha = 0.35f)),
+                                color = PlaspamEmerald.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, PlaspamEmerald.copy(alpha = 0.35f)),
                                 modifier = Modifier.testTag("profile_activity_status_badge")
                             ) {
                                 Row(
@@ -2844,7 +2841,7 @@ private fun ProfileHeaderAndIdentitySection(
                                         modifier = Modifier
                                             .size(7.dp)
                                             .clip(CircleShape)
-                                            .background(GwowEmerald)
+                                            .background(PlaspamEmerald)
                                     )
                                     Text(
                                         text = if (privacySettings.showLastSeen) "Anliy kounye a" else "Aktif",
@@ -2852,7 +2849,7 @@ private fun ProfileHeaderAndIdentitySection(
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
-                                        color = GwowEmerald
+                                        color = PlaspamEmerald
                                     )
                                 }
                             }
@@ -2861,8 +2858,8 @@ private fun ProfileHeaderAndIdentitySection(
                         if (showEmailChip) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.08f),
-                                border = BorderStroke(1.dp, GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.25f)),
+                                color = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.25f)),
                                 modifier = Modifier.testTag("profile_visible_email_chip")
                             ) {
                                 Row(
@@ -2873,7 +2870,7 @@ private fun ProfileHeaderAndIdentitySection(
                                     Icon(
                                         imageVector = Icons.Default.AlternateEmail,
                                         contentDescription = null,
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier.size(11.dp)
                                     )
                                     Text(
@@ -2882,7 +2879,7 @@ private fun ProfileHeaderAndIdentitySection(
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.SemiBold
                                         ),
-                                        color = GwowGlassTokens.TextPrimary,
+                                        color = PlaspamGlassTokens.TextPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -2893,8 +2890,8 @@ private fun ProfileHeaderAndIdentitySection(
                         if (showPhoneChip) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.08f),
-                                border = BorderStroke(1.dp, GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.25f)),
+                                color = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.25f)),
                                 modifier = Modifier.testTag("profile_visible_phone_chip")
                             ) {
                                 Row(
@@ -2905,7 +2902,7 @@ private fun ProfileHeaderAndIdentitySection(
                                     Icon(
                                         imageVector = Icons.Default.Lock,
                                         contentDescription = null,
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier.size(11.dp)
                                     )
                                     Text(
@@ -2914,7 +2911,7 @@ private fun ProfileHeaderAndIdentitySection(
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.SemiBold
                                         ),
-                                        color = GwowGlassTokens.TextPrimary,
+                                        color = PlaspamGlassTokens.TextPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -2925,7 +2922,7 @@ private fun ProfileHeaderAndIdentitySection(
                         if (isOwnProfile && onOpenPrivacySettings != null) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = GwowGlassTokens.SubtleIceSurface,
+                                color = PlaspamGlassTokens.SubtleIceSurface,
                                 border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50))
@@ -2940,7 +2937,7 @@ private fun ProfileHeaderAndIdentitySection(
                                     Icon(
                                         imageVector = Icons.Default.Lock,
                                         contentDescription = null,
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier.size(11.dp)
                                     )
                                     Text(
@@ -2949,7 +2946,7 @@ private fun ProfileHeaderAndIdentitySection(
                                             fontSize = 10.5.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
-                                        color = GwowGlassTokens.PrimaryIndigo
+                                        color = PlaspamGlassTokens.PrimaryIndigo
                                     )
                                 }
                             }
@@ -2968,7 +2965,7 @@ private fun ProfileHeaderAndIdentitySection(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .gwow3DGlassOrb(elevation = 8.dp, isActive = true)
+                        .plaspam3DGlassOrb(elevation = 8.dp, isActive = true)
                         .border(
                             width = 3.5.dp,
                             brush = Brush.linearGradient(
@@ -3001,10 +2998,10 @@ private fun ProfileHeaderAndIdentitySection(
                             .align(Alignment.BottomEnd)
                             .padding(end = 2.dp, bottom = 2.dp)
                             .size(30.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 50.dp,
                                 elevation = 4.dp,
-                                gradient = GwowGlassTokens.GlossyVioletPinkGradient,
+                                gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                 shadowColor = Color(0x447C3AED)
                             )
                             .border(2.dp, Color.White, CircleShape)
@@ -3030,7 +3027,7 @@ private fun ProfileHeaderAndIdentitySection(
                             .padding(2.5.dp)
                             .background(
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(Color(0xFF34D399), GwowEmerald)
+                                    colors = listOf(Color(0xFF34D399), PlaspamEmerald)
                                 ),
                                 shape = CircleShape
                             )
@@ -3063,7 +3060,7 @@ private fun ProfileHeaderAndIdentitySection(
                         Icon(
                             imageVector = Icons.Default.LocationOn,
                             contentDescription = "Adrès",
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
@@ -3072,7 +3069,7 @@ private fun ProfileHeaderAndIdentitySection(
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = GwowGlassTokens.TextSecondary,
+                            color = PlaspamGlassTokens.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("profile_location_text")
@@ -3097,7 +3094,7 @@ private fun ProfileHeaderAndIdentitySection(
                         Icon(
                             imageVector = Icons.Default.Work,
                             contentDescription = "Pwofesyon",
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
@@ -3106,7 +3103,7 @@ private fun ProfileHeaderAndIdentitySection(
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = GwowGlassTokens.TextSecondary,
+                            color = PlaspamGlassTokens.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("profile_profession_text")
@@ -3126,7 +3123,7 @@ private fun ProfileHeaderAndIdentitySection(
                     lineHeight = 19.sp,
                     fontWeight = FontWeight.Normal
                 ),
-                color = GwowGlassTokens.TextPrimary.copy(alpha = 0.92f),
+                color = PlaspamGlassTokens.TextPrimary.copy(alpha = 0.92f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
@@ -3151,11 +3148,11 @@ private fun ProfileStatisticsPanel(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .gwowWhiteGlassCard(
+            .plaspamWhiteGlassCard(
                 cornerRadius = 20.dp,
                 elevation = 5.dp,
-                surfaceColor = GwowGlassTokens.PrimaryWhite,
-                secondaryColor = GwowGlassTokens.SubtleIceSurface
+                surfaceColor = PlaspamGlassTokens.PrimaryWhite,
+                secondaryColor = PlaspamGlassTokens.SubtleIceSurface
             )
             .testTag("profile_statistics_panel")
     ) {
@@ -3213,7 +3210,7 @@ private fun ProfileStatisticMetricItem(
     icon: ImageVector,
     value: String,
     label: String,
-    tint: Color = GwowGlassTokens.PrimaryIndigo,
+    tint: Color = PlaspamGlassTokens.PrimaryIndigo,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -3237,7 +3234,7 @@ private fun ProfileStatisticMetricItem(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.5.sp
                 ),
-                color = GwowGlassTokens.TextPrimary,
+                color = PlaspamGlassTokens.TextPrimary,
                 maxLines = 1
             )
         }
@@ -3248,7 +3245,7 @@ private fun ProfileStatisticMetricItem(
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium
             ),
-            color = GwowGlassTokens.TextSecondary,
+            color = PlaspamGlassTokens.TextSecondary,
             maxLines = 1
         )
     }
@@ -3295,19 +3292,19 @@ private fun ProfileContentTabsRow(
                     .height(42.dp)
                     .then(
                         if (isSelected) {
-                            Modifier.gwow3DGlossyPill(
+                            Modifier.plaspam3DGlossyPill(
                                 cornerRadius = 50.dp,
                                 elevation = 6.dp,
                                 gradient = Brush.horizontalGradient(
                                     colors = listOf(
-                                        GwowGlassTokens.PrimaryIndigo,
-                                        GwowGlassTokens.SecondaryViolet
+                                        PlaspamGlassTokens.PrimaryIndigo,
+                                        PlaspamGlassTokens.SecondaryViolet
                                     )
                                 ),
                                 shadowColor = Color(0x555145E5)
                             )
                         } else {
-                            Modifier.gwow3DFrostedWhitePill(
+                            Modifier.plaspam3DFrostedWhitePill(
                                 cornerRadius = 50.dp,
                                 elevation = 3.dp
                             )
@@ -3354,11 +3351,7 @@ private fun ProfileMediaGridTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val imageUrl = post.thumbnailUrl.ifBlank {
-        post.mediaUrl.ifBlank {
-            "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80"
-        }
-    }
+    val imageUrl = post.thumbnailUrl.ifBlank { post.mediaUrl }
     val isVideo = post.type == PostType.VIDEO
 
     Box(
@@ -3420,7 +3413,7 @@ private fun ProfileMediaGridTile(
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
-                    text = MockProfileData.formatCompactCount(post.viewsCount),
+                    text = PlaspamFormattingUtils.formatCompactCount(post.viewsCount),
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -3439,7 +3432,7 @@ private fun ProfileMediaGridTile(
                     modifier = Modifier.size(13.dp)
                 )
                 Text(
-                    text = MockProfileData.formatCompactCount(post.likesCount),
+                    text = PlaspamFormattingUtils.formatCompactCount(post.likesCount),
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,

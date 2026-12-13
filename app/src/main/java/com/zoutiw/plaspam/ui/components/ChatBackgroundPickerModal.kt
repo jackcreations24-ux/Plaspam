@@ -54,11 +54,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 
 /**
  * Curated wallpaper preset for Private Chat conversations, with harmonized
@@ -104,40 +104,40 @@ data class ChatBackgroundPreset(
 val ChatBackgroundPresets: List<ChatBackgroundPreset> = listOf(
     ChatBackgroundPreset(
         id = "default",
-        label = "Klasik Gwow",
+        label = "Klasik Plaspam",
         subtitle = "Blan Pèl & Glas",
         gradientColors = listOf(
             Color(0xFFFFFFFF),
             Color(0xFFF8FAFC),
             Color(0xFFEEF2FF)
         ),
-        doodleColor = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.075f),
-        ambientTopColor = GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.06f),
-        ambientBottomColor = GwowGlassTokens.SecondaryViolet.copy(alpha = 0.055f),
+        doodleColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.075f),
+        ambientTopColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.06f),
+        ambientBottomColor = PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.055f),
         isDark = false,
         outgoingBubbleColors = listOf(
-            GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.95f),
+            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.95f),
             Color(0xFF5B4CF0).copy(alpha = 0.96f),
-            GwowGlassTokens.SecondaryViolet.copy(alpha = 0.94f)
+            PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.94f)
         ),
         outgoingBorderColors = listOf(
             Color.White.copy(alpha = 0.45f),
-            GwowGlassTokens.SecondaryViolet.copy(alpha = 0.35f),
-            GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.55f)
+            PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.35f),
+            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.55f)
         ),
         incomingBubbleColors = listOf(
             Color.White.copy(alpha = 0.94f),
-            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.90f),
-            GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.86f)
+            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.90f),
+            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.86f)
         ),
         incomingBorderColors = listOf(
             Color.White.copy(alpha = 0.96f),
-            GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.18f),
-            GwowGlassTokens.SecondaryViolet.copy(alpha = 0.14f)
+            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.18f),
+            PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.14f)
         ),
-        incomingTextColor = GwowGlassTokens.TextPrimary,
-        incomingSecondaryTextColor = GwowGlassTokens.TextSecondary,
-        accentColor = GwowGlassTokens.PrimaryIndigo
+        incomingTextColor = PlaspamGlassTokens.TextPrimary,
+        incomingSecondaryTextColor = PlaspamGlassTokens.TextSecondary,
+        accentColor = PlaspamGlassTokens.PrimaryIndigo
     ),
     ChatBackgroundPreset(
         id = "royal_gold",
@@ -502,7 +502,7 @@ fun extractCustomImageUriFromChatBackground(bgSpec: String): String? {
  * - Live Mini Chat Preview showing incoming & outgoing message bubbles harmonized with the active background
  * - Pick custom image from device gallery ("Chwazi nan Galri")
  * - Reset to classic default ("Reyinisyalize")
- * - Toggle decorative Gwow doodle motifs ("Motif Gwow sou fon an")
+ * - Toggle decorative Plaspam doodle motifs ("Motif Plaspam sou fon an")
  * - Apply to all conversations ("Aplike pou tout chat")
  * - 10 curated gradient & solid presets
  */
@@ -535,7 +535,7 @@ fun ChatBackgroundPickerModal(
                     .width(44.dp)
                     .height(4.5.dp)
                     .clip(CircleShape)
-                    .background(GwowGlassTokens.CoolBorder)
+                    .background(PlaspamGlassTokens.CoolBorder)
             )
         },
         modifier = Modifier.testTag("chat_bg_picker_sheet")
@@ -560,7 +560,7 @@ fun ChatBackgroundPickerModal(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 18.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                     Text(
                         text = "Pèsonalize konvèsasyon ou ak $participantName",
@@ -568,7 +568,7 @@ fun ChatBackgroundPickerModal(
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.5.sp
                         ),
-                        color = GwowGlassTokens.TextSecondary,
+                        color = PlaspamGlassTokens.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -578,13 +578,13 @@ fun ChatBackgroundPickerModal(
                     onClick = onDismiss,
                     modifier = Modifier
                         .size(36.dp)
-                        .gwow3DGlassOrb(elevation = 3.dp)
+                        .plaspam3DGlassOrb(elevation = 3.dp)
                         .testTag("chat_bg_picker_close_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fèmen",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -609,7 +609,7 @@ fun ChatBackgroundPickerModal(
                     )
                     .border(
                         width = 1.dp,
-                        color = GwowGlassTokens.CoolBorder,
+                        color = PlaspamGlassTokens.CoolBorder,
                         shape = previewShape
                     )
                     .testTag("chat_bg_live_preview_card")
@@ -699,10 +699,10 @@ fun ChatBackgroundPickerModal(
                     modifier = Modifier
                         .weight(1f)
                         .height(44.dp)
-                        .gwow3DGlossyPill(
+                        .plaspam3DGlossyPill(
                             cornerRadius = 16.dp,
                             elevation = 5.dp,
-                            gradient = GwowGlassTokens.BrandVioletGradient
+                            gradient = PlaspamGlassTokens.BrandVioletGradient
                         )
                         .clickable { onPickFromGallery() }
                         .padding(horizontal = 12.dp)
@@ -735,10 +735,10 @@ fun ChatBackgroundPickerModal(
                     modifier = Modifier
                         .height(44.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(GwowGlassTokens.SubtleIceSurface)
+                        .background(PlaspamGlassTokens.SubtleIceSurface)
                         .border(
                             width = 1.dp,
-                            color = GwowGlassTokens.CoolBorder,
+                            color = PlaspamGlassTokens.CoolBorder,
                             shape = RoundedCornerShape(16.dp)
                         )
                         .clickable { onResetDefault() }
@@ -753,14 +753,14 @@ fun ChatBackgroundPickerModal(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Reyinisyalize",
-                            tint = GwowGlassTokens.PrimaryIndigo,
+                            tint = PlaspamGlassTokens.PrimaryIndigo,
                             modifier = Modifier.size(17.dp)
                         )
                         Text(
                             text = "Defo",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = GwowGlassTokens.PrimaryIndigo
+                            color = PlaspamGlassTokens.PrimaryIndigo
                         )
                     }
                 }
@@ -770,7 +770,7 @@ fun ChatBackgroundPickerModal(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .gwowWhiteGlassCard(cornerRadius = 16.dp, elevation = 3.dp)
+                    .plaspamWhiteGlassCard(cornerRadius = 16.dp, elevation = 3.dp)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -783,20 +783,20 @@ fun ChatBackgroundPickerModal(
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        tint = GwowGlassTokens.SecondaryViolet,
+                        tint = PlaspamGlassTokens.SecondaryViolet,
                         modifier = Modifier.size(18.dp)
                     )
                     Column {
                         Text(
-                            text = "Motif Gwow sou fon an",
+                            text = "Motif Plaspam sou fon an",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                         Text(
                             text = if (doodlesEnabled) "Ikòn filigran yo aktif" else "Fon koulè ini san motif",
                             fontSize = 11.sp,
-                            color = GwowGlassTokens.TextSecondary
+                            color = PlaspamGlassTokens.TextSecondary
                         )
                     }
                 }
@@ -806,7 +806,7 @@ fun ChatBackgroundPickerModal(
                     onCheckedChange = onToggleDoodles,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
-                        checkedTrackColor = GwowGlassTokens.PrimaryIndigo
+                        checkedTrackColor = PlaspamGlassTokens.PrimaryIndigo
                     ),
                     modifier = Modifier.testTag("chat_bg_toggle_doodles_btn")
                 )
@@ -819,18 +819,18 @@ fun ChatBackgroundPickerModal(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Koulè & Degrade Gwow",
+                    text = "Koulè & Degrade Plaspam",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary
+                    color = PlaspamGlassTokens.TextPrimary
                 )
 
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(GwowGlassTokens.PrimaryIndigo.copy(alpha = 0.10f))
+                        .background(PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.10f))
                         .clickable { onApplyToAllChats() }
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                         .testTag("chat_bg_apply_all_btn")
@@ -839,14 +839,14 @@ fun ChatBackgroundPickerModal(
                         text = "Aplike pou tout chat",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GwowGlassTokens.PrimaryIndigo
+                        color = PlaspamGlassTokens.PrimaryIndigo
                     )
                 }
             }
 
             HorizontalDivider(
                 thickness = 0.6.dp,
-                color = GwowGlassTokens.CoolBorder.copy(alpha = 0.6f)
+                color = PlaspamGlassTokens.CoolBorder.copy(alpha = 0.6f)
             )
 
             // 6. Grid of Curated Color & Gradient Presets
@@ -874,11 +874,11 @@ fun ChatBackgroundPickerModal(
                                 BorderStroke(
                                     width = if (isSelected) 2.5.dp else 1.dp,
                                     color = if (isSelected) {
-                                        GwowEmerald
+                                        PlaspamEmerald
                                     } else if (preset.isDark) {
                                         Color.White.copy(alpha = 0.18f)
                                     } else {
-                                        GwowGlassTokens.CoolBorder
+                                        PlaspamGlassTokens.CoolBorder
                                     }
                                 ),
                                 shape = cardShape
@@ -895,7 +895,7 @@ fun ChatBackgroundPickerModal(
                                 text = preset.label,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (preset.isDark) Color.White else GwowGlassTokens.TextPrimary,
+                                color = if (preset.isDark) Color.White else PlaspamGlassTokens.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -906,7 +906,7 @@ fun ChatBackgroundPickerModal(
                                 color = if (preset.isDark) {
                                     Color.White.copy(alpha = 0.78f)
                                 } else {
-                                    GwowGlassTokens.TextSecondary
+                                    PlaspamGlassTokens.TextSecondary
                                 },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -918,7 +918,7 @@ fun ChatBackgroundPickerModal(
                                 modifier = Modifier
                                     .size(24.dp)
                                     .align(Alignment.TopEnd)
-                                    .background(GwowEmerald, CircleShape)
+                                    .background(PlaspamEmerald, CircleShape)
                                     .border(1.5.dp, Color.White, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {

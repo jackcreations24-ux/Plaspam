@@ -77,14 +77,14 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Post
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.GwowIndigoPrimary
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.draw.shadow
@@ -227,7 +227,7 @@ fun SharePostBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = GwowGlassTokens.PrimaryBackground,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -252,7 +252,7 @@ fun SharePostBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(GwowGlassTokens.PrimaryBackground)
+                .background(PlaspamGlassTokens.PrimaryBackground)
                 .padding(top = 4.dp, bottom = 22.dp)
                 .testTag("share_post_bottom_sheet_content"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -272,10 +272,10 @@ fun SharePostBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(28.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 9.dp,
                                 elevation = 3.dp,
-                                gradient = GwowGlassTokens.BrandVioletGradient
+                                gradient = PlaspamGlassTokens.BrandVioletGradient
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -296,14 +296,14 @@ fun SharePostBottomSheet(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.5.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .gwow3DGlassOrb(elevation = 3.dp)
+                        .plaspam3DGlassOrb(elevation = 3.dp)
                         .clickable {
                             when {
                                 showQrDialog -> showQrDialog = false
@@ -317,7 +317,7 @@ fun SharePostBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Fèmen",
-                        tint = GwowGlassTokens.TextPrimary,
+                        tint = PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -334,7 +334,7 @@ fun SharePostBottomSheet(
                     Text(
                         text = "Chwazi rezon ou vle siyalize kontni sa a:",
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = GwowGlassTokens.TextSecondary
+                        color = PlaspamGlassTokens.TextSecondary
                     )
                     reportReasons.forEachIndexed { idx, reason ->
                         val isSelectedReason = selectedReportReason == reason
@@ -360,7 +360,7 @@ fun SharePostBottomSheet(
                                     text = reason,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (isSelectedReason) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelectedReason) Color(0xFFE11D48) else GwowGlassTokens.TextPrimary
+                                        color = if (isSelectedReason) Color(0xFFE11D48) else PlaspamGlassTokens.TextPrimary
                                     )
                                 )
                                 if (isSelectedReason) {
@@ -379,7 +379,7 @@ fun SharePostBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(42.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 14.dp,
                                 elevation = 4.dp,
                                 gradient = Brush.horizontalGradient(
@@ -418,7 +418,7 @@ fun SharePostBottomSheet(
                     Box(
                         modifier = Modifier
                             .size(176.dp)
-                            .gwowWhiteGlassCard(
+                            .plaspamWhiteGlassCard(
                                 cornerRadius = 22.dp,
                                 elevation = 6.dp
                             )
@@ -428,7 +428,7 @@ fun SharePostBottomSheet(
                         Icon(
                             imageVector = Icons.Default.QrCode2,
                             contentDescription = "QR Code",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(140.dp)
                         )
                     }
@@ -436,7 +436,7 @@ fun SharePostBottomSheet(
                     Text(
                         text = post.title.ifBlank { post.content.ifBlank { shareLink } },
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        color = GwowGlassTokens.TextSecondary,
+                        color = PlaspamGlassTokens.TextSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center
@@ -445,10 +445,10 @@ fun SharePostBottomSheet(
                     Box(
                         modifier = Modifier
                             .height(38.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 50.dp,
                                 elevation = 4.dp,
-                                gradient = GwowGlassTokens.BrandVioletGradient
+                                gradient = PlaspamGlassTokens.BrandVioletGradient
                             )
                             .clickable { showQrDialog = false }
                             .padding(horizontal = 24.dp)
@@ -469,11 +469,11 @@ fun SharePostBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp)
-                        .gwowWhiteGlassCard(
+                        .plaspamWhiteGlassCard(
                             cornerRadius = 16.dp,
                             elevation = 3.dp,
-                            surfaceColor = GwowGlassTokens.SecondaryBackground,
-                            secondaryColor = GwowGlassTokens.SubtleSurface
+                            surfaceColor = PlaspamGlassTokens.SecondaryBackground,
+                            secondaryColor = PlaspamGlassTokens.SubtleSurface
                         )
                         .padding(horizontal = 11.dp, vertical = 9.dp)
                 ) {
@@ -499,7 +499,7 @@ fun SharePostBottomSheet(
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 ),
-                                color = GwowGlassTokens.PrimaryIndigo,
+                                color = PlaspamGlassTokens.PrimaryIndigo,
                                 maxLines = 1
                             )
                             Spacer(modifier = Modifier.height(1.dp))
@@ -509,7 +509,7 @@ fun SharePostBottomSheet(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary,
+                                color = PlaspamGlassTokens.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -531,7 +531,7 @@ fun SharePostBottomSheet(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                     Surface(
                         shape = RoundedCornerShape(50),
@@ -546,7 +546,7 @@ fun SharePostBottomSheet(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (selectedContactIds.isNotEmpty()) FontWeight.ExtraBold else FontWeight.Medium,
                                 fontSize = 11.sp,
-                                color = if (selectedContactIds.isNotEmpty()) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextSecondary
+                                color = if (selectedContactIds.isNotEmpty()) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextSecondary
                             ),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                         )
@@ -649,7 +649,7 @@ fun SharePostBottomSheet(
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                color = if (isSelected) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary,
+                                color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -667,7 +667,7 @@ fun SharePostBottomSheet(
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp)
                             .height(40.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 14.dp,
                                 elevation = 5.dp,
                                 gradient = Brush.horizontalGradient(
@@ -718,7 +718,7 @@ fun SharePostBottomSheet(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp
                     ),
-                    color = GwowGlassTokens.TextPrimary,
+                    color = PlaspamGlassTokens.TextPrimary,
                     modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 2.dp)
                 )
 
@@ -771,7 +771,7 @@ fun SharePostBottomSheet(
                             onClick = {
                                 try {
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                    val clip = ClipData.newPlainText("Gwow Link", shareLink)
+                                    val clip = ClipData.newPlainText("Plaspam Link", shareLink)
                                     clipboard?.setPrimaryClip(clip)
                                     Toast.makeText(context, "Lyen kopye nan clipboard!", Toast.LENGTH_SHORT).show()
                                 } catch (e: Exception) {
@@ -783,13 +783,13 @@ fun SharePostBottomSheet(
                             Box(
                                 modifier = Modifier
                                     .size(46.dp)
-                                    .gwow3DGlassOrb(elevation = 4.dp, tint = Color(0xFFEEF2FF)),
+                                    .plaspam3DGlassOrb(elevation = 4.dp, tint = Color(0xFFEEF2FF)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ContentCopy,
                                     contentDescription = "Kopye lyen",
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(19.dp)
                                 )
                             }
@@ -828,7 +828,7 @@ fun SharePostBottomSheet(
                             onClick = {
                                 if (onShareToStatus != null) {
                                     onShareToStatus(
-                                        post.title.ifBlank { "Pataje sou Gwow" },
+                                        post.title.ifBlank { "Pataje sou Plaspam" },
                                         post.content.ifBlank { post.title.ifBlank { shareLink } }
                                     )
                                 }
@@ -886,7 +886,7 @@ fun SharePostBottomSheet(
                             }
                         ) {
                             Share3DJewelOrb(
-                                gradient = GwowGlassTokens.BrandVioletGradient
+                                gradient = PlaspamGlassTokens.BrandVioletGradient
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.QrCode2,
@@ -918,7 +918,7 @@ fun SharePostBottomSheet(
                             }
                         ) {
                             Share3DJewelOrb(
-                                gradient = GwowGlassTokens.LivePinkPurpleGradient
+                                gradient = PlaspamGlassTokens.LivePinkPurpleGradient
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ChatBubbleOutline,
@@ -991,7 +991,7 @@ private fun ShareActionItem(
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold
             ),
-            color = GwowGlassTokens.TextPrimary,
+            color = PlaspamGlassTokens.TextPrimary,
             maxLines = 1
         )
     }

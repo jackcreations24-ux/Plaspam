@@ -62,10 +62,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.data.mock.MockChatData
+import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.ui.theme.GwowCyanAccent
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
 
 /**
  * Polished, dedicated Contacts Screen displaying users on Plaspam and invite-ready address book contacts.
@@ -80,7 +80,7 @@ fun ContactsListScreen(
     onOpenGroupSelect: () -> Unit = {},
     onAvatarClick: ((User) -> Unit)? = null,
     isShareMode: Boolean = false,
-    onSelectPhoneContact: ((MockChatData.PhoneContact) -> Unit)? = null,
+    onSelectPhoneContact: ((PlaspamChatStateStore.PhoneContact) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -90,7 +90,7 @@ fun ContactsListScreen(
     BackHandler(onBack = onBack)
 
     val allPlaspamContacts = contacts
-    val allPhoneContacts = remember { MockChatData.samplePhoneContacts }
+    val allPhoneContacts = remember { emptyList<PlaspamChatStateStore.PhoneContact>() }
 
     val filteredPlaspamContacts = remember(allPlaspamContacts, searchQuery) {
         if (searchQuery.isBlank()) allPlaspamContacts else {
@@ -285,7 +285,7 @@ fun ContactsListScreen(
 
             // Section 1: Contacts on Plaspam
             if (filteredPlaspamContacts.isNotEmpty()) {
-                item(key = "header_gwow_contacts") {
+                item(key = "header_plaspam_contacts") {
                     Text(
                         text = "KONTAK SOU PLASPAM (${filteredPlaspamContacts.size})",
                         style = MaterialTheme.typography.labelSmall.copy(
@@ -298,7 +298,7 @@ fun ContactsListScreen(
                     )
                 }
 
-                items(filteredPlaspamContacts, key = { "gwow_${it.id}" }) { user ->
+                items(filteredPlaspamContacts, key = { "plaspam_${it.id}" }) { user ->
                     PlaspamContactRowItem(
                         user = user,
                         isShareMode = isShareMode,
@@ -424,7 +424,7 @@ private fun PlaspamContactRowItem(
         color = Color.Transparent,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("gwow_contact_${user.id}")
+            .testTag("plaspam_contact_${user.id}")
     ) {
         Row(
             modifier = Modifier
@@ -472,7 +472,7 @@ private fun PlaspamContactRowItem(
                 Box(
                     modifier = Modifier
                         .size(11.dp)
-                        .background(GwowEmerald, CircleShape)
+                        .background(PlaspamEmerald, CircleShape)
                         .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
                         .align(Alignment.BottomEnd)
                 )
@@ -497,7 +497,7 @@ private fun PlaspamContactRowItem(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = "Verifye",
-                            tint = GwowCyanAccent,
+                            tint = PlaspamCyanAccent,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -535,7 +535,7 @@ private fun PlaspamContactRowItem(
 
 @Composable
 private fun PhoneContactRowItem(
-    contact: MockChatData.PhoneContact,
+    contact: PlaspamChatStateStore.PhoneContact,
     isShareMode: Boolean = false,
     onAction: () -> Unit
 ) {
@@ -621,7 +621,7 @@ fun AddContactScreen(
     var name by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
-    var avatarUrl by remember { mutableStateOf("https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80") }
+    var avatarUrl by remember { mutableStateOf("") }
 
     BackHandler(onBack = onBack)
 

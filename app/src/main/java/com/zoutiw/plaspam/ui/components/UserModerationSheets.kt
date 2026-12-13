@@ -76,12 +76,12 @@ import com.zoutiw.plaspam.data.model.BlockedUserRecord
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.model.UserModerationReport
 import com.zoutiw.plaspam.data.model.UserReportReason
-import com.zoutiw.plaspam.ui.theme.GwowEmerald
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DFrostedWhitePill
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
-import com.zoutiw.plaspam.ui.theme.gwowWhiteGlassCard
+import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
 import com.zoutiw.plaspam.util.ProfilePhotoManager
 
 /**
@@ -100,7 +100,7 @@ fun ProfileBlockedUserBanner(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .gwowWhiteGlassCard(
+            .plaspamWhiteGlassCard(
                 cornerRadius = 22.dp,
                 elevation = 6.dp,
                 surfaceColor = Color(0xFFFFF8F8),
@@ -126,7 +126,7 @@ fun ProfileBlockedUserBanner(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 50.dp,
                                 elevation = 4.dp,
                                 gradient = Brush.linearGradient(
@@ -187,7 +187,7 @@ fun ProfileBlockedUserBanner(
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp
                 ),
-                color = GwowGlassTokens.TextSecondary
+                color = PlaspamGlassTokens.TextSecondary
             )
 
             Row(
@@ -201,11 +201,11 @@ fun ProfileBlockedUserBanner(
                         .weight(1f)
                         .minimumInteractiveComponentSize()
                         .height(42.dp)
-                        .gwow3DGlossyPill(
+                        .plaspam3DGlossyPill(
                             cornerRadius = 50.dp,
                             elevation = 5.dp,
                             gradient = Brush.horizontalGradient(
-                                colors = listOf(GwowGlassTokens.PrimaryIndigo, GwowGlassTokens.SecondaryViolet)
+                                colors = listOf(PlaspamGlassTokens.PrimaryIndigo, PlaspamGlassTokens.SecondaryViolet)
                             ),
                             shadowColor = Color(0x444F46E5)
                         )
@@ -239,7 +239,7 @@ fun ProfileBlockedUserBanner(
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .height(42.dp)
-                        .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                        .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                         .clickable { onToggleRevealPosts() }
                         .padding(horizontal = 12.dp)
                         .testTag("profile_blocked_toggle_posts_btn"),
@@ -252,7 +252,7 @@ fun ProfileBlockedUserBanner(
                         Icon(
                             imageVector = if (revealBlockedPosts) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                             contentDescription = null,
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
@@ -261,7 +261,7 @@ fun ProfileBlockedUserBanner(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     }
                 }
@@ -271,7 +271,7 @@ fun ProfileBlockedUserBanner(
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .height(42.dp)
-                        .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                        .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                         .clickable { onReportClick() }
                         .padding(horizontal = 12.dp)
                         .testTag("profile_blocked_report_btn"),
@@ -385,7 +385,7 @@ fun BlockUserConfirmationSheet(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 5.dp,
                                     gradient = Brush.linearGradient(
@@ -418,7 +418,7 @@ fun BlockUserConfirmationSheet(
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Medium
                                 ),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -427,7 +427,7 @@ fun BlockUserConfirmationSheet(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(38.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp)
+                            .plaspam3DGlassOrb(elevation = 4.dp)
                             .clickable(enabled = !isSubmitting) { onDismiss() }
                             .testTag("close_block_user_sheet_btn"),
                         contentAlignment = Alignment.Center
@@ -435,7 +435,7 @@ fun BlockUserConfirmationSheet(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fèmen",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -449,7 +449,7 @@ fun BlockUserConfirmationSheet(
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -462,13 +462,13 @@ fun BlockUserConfirmationSheet(
                                 modifier = Modifier
                                     .then(
                                         if (isSelected) {
-                                            Modifier.gwow3DGlossyPill(
+                                            Modifier.plaspam3DGlossyPill(
                                                 cornerRadius = 50.dp,
                                                 elevation = 4.dp,
-                                                gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                                gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                                             )
                                         } else {
-                                            Modifier.gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                                            Modifier.plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                                         }
                                     )
                                     .clickable { selectedTarget = candidate }
@@ -481,7 +481,7 @@ fun BlockUserConfirmationSheet(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 11.5.sp
                                     ),
-                                    color = if (isSelected) Color.White else GwowGlassTokens.TextPrimary
+                                    color = if (isSelected) Color.White else PlaspamGlassTokens.TextPrimary
                                 )
                             }
                         }
@@ -492,7 +492,7 @@ fun BlockUserConfirmationSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gwowWhiteGlassCard(cornerRadius = 18.dp, elevation = 3.dp)
+                        .plaspamWhiteGlassCard(cornerRadius = 18.dp, elevation = 3.dp)
                         .padding(12.dp)
                         .testTag("block_target_user_card")
                 ) {
@@ -516,7 +516,7 @@ fun BlockUserConfirmationSheet(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 14.5.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             Text(
                                 text = "@${selectedTarget.username}",
@@ -524,7 +524,7 @@ fun BlockUserConfirmationSheet(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 ),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -534,7 +534,7 @@ fun BlockUserConfirmationSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
+                        .plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
                         .padding(12.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -544,7 +544,7 @@ fun BlockUserConfirmationSheet(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                         BlockConsequenceRow(
                             text = "Pòs, videyo ak estati li yo p'ap parèt nan fil aktiyalite w ankò."
@@ -566,7 +566,7 @@ fun BlockUserConfirmationSheet(
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
                     presetBlockReasons.forEachIndexed { idx, reasonText ->
                         val isSelected = selectedReason == reasonText
@@ -602,7 +602,7 @@ fun BlockUserConfirmationSheet(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 12.5.sp
                                     ),
-                                    color = if (isSelected) Color(0xFF991B1B) else GwowGlassTokens.TextPrimary
+                                    color = if (isSelected) Color(0xFF991B1B) else PlaspamGlassTokens.TextPrimary
                                 )
                             }
                         }
@@ -617,7 +617,7 @@ fun BlockUserConfirmationSheet(
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
                         .height(48.dp)
-                        .gwow3DGlossyPill(
+                        .plaspam3DGlossyPill(
                             cornerRadius = 50.dp,
                             elevation = 6.dp,
                             gradient = Brush.horizontalGradient(
@@ -668,7 +668,7 @@ fun BlockUserConfirmationSheet(
                             .weight(1f)
                             .minimumInteractiveComponentSize()
                             .height(42.dp)
-                            .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                            .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                             .clickable(enabled = !isSubmitting) {
                                 onOpenReportInstead(selectedTarget)
                             }
@@ -701,7 +701,7 @@ fun BlockUserConfirmationSheet(
                             .weight(1f)
                             .minimumInteractiveComponentSize()
                             .height(42.dp)
-                            .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                            .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                             .clickable(enabled = !isSubmitting) { onDismiss() }
                             .testTag("cancel_block_user_btn"),
                         contentAlignment = Alignment.Center
@@ -712,7 +712,7 @@ fun BlockUserConfirmationSheet(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.5.sp
                             ),
-                            color = GwowGlassTokens.TextPrimary
+                            color = PlaspamGlassTokens.TextPrimary
                         )
                     }
                 }
@@ -741,7 +741,7 @@ private fun BlockConsequenceRow(text: String) {
                 fontSize = 12.sp,
                 lineHeight = 16.5.sp
             ),
-            color = GwowGlassTokens.TextSecondary
+            color = PlaspamGlassTokens.TextSecondary
         )
     }
 }
@@ -781,9 +781,9 @@ fun ReportUserModerationSheet(
     var alsoBlockUser by rememberSaveable { mutableStateOf(true) }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = GwowGlassTokens.PrimaryIndigo,
+        focusedBorderColor = PlaspamGlassTokens.PrimaryIndigo,
         unfocusedBorderColor = Color(0xFFCBD5E1),
-        focusedLabelColor = GwowGlassTokens.PrimaryIndigo,
+        focusedLabelColor = PlaspamGlassTokens.PrimaryIndigo,
         unfocusedContainerColor = Color(0xFFFBFDFF),
         focusedContainerColor = Color.White
     )
@@ -836,7 +836,7 @@ fun ReportUserModerationSheet(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 5.dp,
                                     gradient = Brush.linearGradient(
@@ -869,7 +869,7 @@ fun ReportUserModerationSheet(
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Medium
                                 ),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -878,7 +878,7 @@ fun ReportUserModerationSheet(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(38.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp)
+                            .plaspam3DGlassOrb(elevation = 4.dp)
                             .clickable(enabled = !isSubmitting) { onDismiss() }
                             .testTag("close_report_user_sheet_btn"),
                         contentAlignment = Alignment.Center
@@ -886,7 +886,7 @@ fun ReportUserModerationSheet(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fèmen",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -899,7 +899,7 @@ fun ReportUserModerationSheet(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .gwowWhiteGlassCard(
+                            .plaspamWhiteGlassCard(
                                 cornerRadius = 20.dp,
                                 elevation = 4.dp,
                                 surfaceColor = Color(0xFFF0FDF4),
@@ -917,13 +917,13 @@ fun ReportUserModerationSheet(
                                 modifier = Modifier
                                     .size(54.dp)
                                     .clip(CircleShape)
-                                    .background(GwowEmerald.copy(alpha = 0.16f)),
+                                    .background(PlaspamEmerald.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    tint = GwowEmerald,
+                                    tint = PlaspamEmerald,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
@@ -951,7 +951,7 @@ fun ReportUserModerationSheet(
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = Color.White,
-                                border = BorderStroke(1.dp, GwowEmerald.copy(alpha = 0.3f)),
+                                border = BorderStroke(1.dp, PlaspamEmerald.copy(alpha = 0.3f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -964,12 +964,12 @@ fun ReportUserModerationSheet(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 11.5.sp
                                         ),
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     )
                                     Text(
                                         text = "Estati: An revizyon pa moderatè • ${if (submittedReport.alsoBlocked) "Kont lan bloke tou" else "Rapò sèlman"}",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }
@@ -981,10 +981,10 @@ fun ReportUserModerationSheet(
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
                                     .height(46.dp)
-                                    .gwow3DGlossyPill(
+                                    .plaspam3DGlossyPill(
                                         cornerRadius = 50.dp,
                                         elevation = 5.dp,
-                                        gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                        gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                                     )
                                     .clickable { onDismiss() }
                                     .testTag("close_report_confirmation_btn"),
@@ -1011,7 +1011,7 @@ fun ReportUserModerationSheet(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 ),
-                                color = GwowGlassTokens.TextPrimary
+                                color = PlaspamGlassTokens.TextPrimary
                             )
                             if (communityCandidates.isNotEmpty()) {
                                 FlowRow(
@@ -1025,13 +1025,13 @@ fun ReportUserModerationSheet(
                                             modifier = Modifier
                                                 .then(
                                                     if (isSelected) {
-                                                        Modifier.gwow3DGlossyPill(
+                                                        Modifier.plaspam3DGlossyPill(
                                                             cornerRadius = 50.dp,
                                                             elevation = 4.dp,
-                                                            gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                                            gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                                                         )
                                                     } else {
-                                                        Modifier.gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                                                        Modifier.plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                                                     }
                                                 )
                                                 .clickable {
@@ -1047,7 +1047,7 @@ fun ReportUserModerationSheet(
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 11.5.sp
                                                 ),
-                                                color = if (isSelected) Color.White else GwowGlassTokens.TextPrimary
+                                                color = if (isSelected) Color.White else PlaspamGlassTokens.TextPrimary
                                             )
                                         }
                                     }
@@ -1062,7 +1062,7 @@ fun ReportUserModerationSheet(
                                     Icon(
                                         imageVector = Icons.Default.AlternateEmail,
                                         contentDescription = null,
-                                        tint = GwowGlassTokens.PrimaryIndigo,
+                                        tint = PlaspamGlassTokens.PrimaryIndigo,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 },
@@ -1079,7 +1079,7 @@ fun ReportUserModerationSheet(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
+                                .plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             Row(
@@ -1101,12 +1101,12 @@ fun ReportUserModerationSheet(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 13.sp
                                         ),
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     )
                                     Text(
                                         text = "@${selectedTarget.username} • Rapò w la konfidansyèl",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }
@@ -1120,7 +1120,7 @@ fun ReportUserModerationSheet(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.5.sp
                         ),
-                        color = GwowGlassTokens.TextPrimary
+                        color = PlaspamGlassTokens.TextPrimary
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1135,7 +1135,7 @@ fun ReportUserModerationSheet(
                                     )
                                     .border(
                                         width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) GwowGlassTokens.PrimaryIndigo else Color(0xFFE2E8F0),
+                                        color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else Color(0xFFE2E8F0),
                                         shape = RoundedCornerShape(14.dp)
                                     )
                                     .clickable { selectedReason = reason }
@@ -1149,7 +1149,7 @@ fun ReportUserModerationSheet(
                                     Icon(
                                         imageVector = if (isSelected) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
                                         contentDescription = null,
-                                        tint = if (isSelected) GwowGlassTokens.PrimaryIndigo else Color(0xFF94A3B8),
+                                        tint = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else Color(0xFF94A3B8),
                                         modifier = Modifier.size(19.dp)
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
@@ -1159,7 +1159,7 @@ fun ReportUserModerationSheet(
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 13.sp
                                             ),
-                                            color = if (isSelected) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextPrimary
+                                            color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextPrimary
                                         )
                                         Text(
                                             text = reason.subtitle,
@@ -1167,7 +1167,7 @@ fun ReportUserModerationSheet(
                                                 fontSize = 11.sp,
                                                 lineHeight = 14.5.sp
                                             ),
-                                            color = GwowGlassTokens.TextSecondary
+                                            color = PlaspamGlassTokens.TextSecondary
                                         )
                                     }
                                 }
@@ -1194,7 +1194,7 @@ fun ReportUserModerationSheet(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .gwow3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
+                            .plaspam3DFrostedWhitePill(cornerRadius = 16.dp, elevation = 2.dp)
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Row(
@@ -1220,12 +1220,12 @@ fun ReportUserModerationSheet(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 12.5.sp
                                         ),
-                                        color = GwowGlassTokens.TextPrimary
+                                        color = PlaspamGlassTokens.TextPrimary
                                     )
                                     Text(
                                         text = "Kache tout pòs ak mesaj li yo imedyatman",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                        color = GwowGlassTokens.TextSecondary
+                                        color = PlaspamGlassTokens.TextSecondary
                                     )
                                 }
                             }
@@ -1269,10 +1269,10 @@ fun ReportUserModerationSheet(
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .height(48.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 50.dp,
                                 elevation = 6.dp,
-                                gradient = GwowGlassTokens.GlossyVioletPinkGradient,
+                                gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                 shadowColor = Color(0x557C3AED)
                             )
                             .clickable(enabled = !isSubmitting) {
@@ -1391,10 +1391,10 @@ fun BlockedUsersManagementSheet(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .gwow3DGlossyPill(
+                                .plaspam3DGlossyPill(
                                     cornerRadius = 50.dp,
                                     elevation = 5.dp,
-                                    gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                    gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1418,7 +1418,7 @@ fun BlockedUsersManagementSheet(
                             Text(
                                 text = "Jere kont ou bloke yo ak rapò ou voye yo",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                color = GwowGlassTokens.TextSecondary
+                                color = PlaspamGlassTokens.TextSecondary
                             )
                         }
                     }
@@ -1427,7 +1427,7 @@ fun BlockedUsersManagementSheet(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(38.dp)
-                            .gwow3DGlassOrb(elevation = 4.dp)
+                            .plaspam3DGlassOrb(elevation = 4.dp)
                             .clickable { onDismiss() }
                             .testTag("close_blocked_users_sheet_btn"),
                         contentAlignment = Alignment.Center
@@ -1435,7 +1435,7 @@ fun BlockedUsersManagementSheet(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Fèmen",
-                            tint = GwowGlassTokens.TextPrimary,
+                            tint = PlaspamGlassTokens.TextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1459,18 +1459,18 @@ fun BlockedUsersManagementSheet(
                                 .height(40.dp)
                                 .then(
                                     if (isSelected) {
-                                        Modifier.gwow3DGlossyPill(
+                                        Modifier.plaspam3DGlossyPill(
                                             cornerRadius = 50.dp,
                                             elevation = 4.dp,
                                             gradient = Brush.horizontalGradient(
                                                 colors = listOf(
-                                                    GwowGlassTokens.PrimaryIndigo,
-                                                    GwowGlassTokens.SecondaryViolet
+                                                    PlaspamGlassTokens.PrimaryIndigo,
+                                                    PlaspamGlassTokens.SecondaryViolet
                                                 )
                                             )
                                         )
                                     } else {
-                                        Modifier.gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
+                                        Modifier.plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 2.dp)
                                     }
                                 )
                                 .clickable { activeTab = idx }
@@ -1483,7 +1483,7 @@ fun BlockedUsersManagementSheet(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 12.sp
                                 ),
-                                color = if (isSelected) Color.White else GwowGlassTokens.TextPrimary
+                                color = if (isSelected) Color.White else PlaspamGlassTokens.TextPrimary
                             )
                         }
                     }
@@ -1494,7 +1494,7 @@ fun BlockedUsersManagementSheet(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwowWhiteGlassCard(cornerRadius = 18.dp, elevation = 2.dp)
+                                .plaspamWhiteGlassCard(cornerRadius = 18.dp, elevation = 2.dp)
                                 .padding(20.dp)
                                 .testTag("empty_blocked_users_state")
                         ) {
@@ -1506,7 +1506,7 @@ fun BlockedUsersManagementSheet(
                                 Icon(
                                     imageVector = Icons.Default.GppGood,
                                     contentDescription = null,
-                                    tint = GwowEmerald,
+                                    tint = PlaspamEmerald,
                                     modifier = Modifier.size(34.dp)
                                 )
                                 Text(
@@ -1514,13 +1514,13 @@ fun BlockedUsersManagementSheet(
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.ExtraBold
                                     ),
-                                    color = GwowGlassTokens.TextPrimary,
+                                    color = PlaspamGlassTokens.TextPrimary,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "Lè ou bloke yon itilizatè sou pwofil li, li pral parèt isit la epi ou ka debloke l nenpòt lè.",
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                    color = GwowGlassTokens.TextSecondary,
+                                    color = PlaspamGlassTokens.TextSecondary,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -1531,7 +1531,7 @@ fun BlockedUsersManagementSheet(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .gwowWhiteGlassCard(cornerRadius = 16.dp, elevation = 3.dp)
+                                        .plaspamWhiteGlassCard(cornerRadius = 16.dp, elevation = 3.dp)
                                         .padding(12.dp)
                                         .testTag("blocked_user_card_${record.blockedUid}")
                                 ) {
@@ -1560,14 +1560,14 @@ fun BlockedUsersManagementSheet(
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontSize = 13.5.sp
                                                     ),
-                                                    color = GwowGlassTokens.TextPrimary,
+                                                    color = PlaspamGlassTokens.TextPrimary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
                                                     text = "@${record.blockedUsername} • ${record.reason}",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                    color = GwowGlassTokens.TextSecondary,
+                                                    color = PlaspamGlassTokens.TextSecondary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
@@ -1580,13 +1580,13 @@ fun BlockedUsersManagementSheet(
                                             modifier = Modifier
                                                 .minimumInteractiveComponentSize()
                                                 .height(36.dp)
-                                                .gwow3DGlossyPill(
+                                                .plaspam3DGlossyPill(
                                                     cornerRadius = 50.dp,
                                                     elevation = 3.dp,
                                                     gradient = Brush.horizontalGradient(
                                                         colors = listOf(
-                                                            GwowGlassTokens.PrimaryIndigo,
-                                                            GwowGlassTokens.SecondaryViolet
+                                                            PlaspamGlassTokens.PrimaryIndigo,
+                                                            PlaspamGlassTokens.SecondaryViolet
                                                         )
                                                     )
                                                 )
@@ -1614,7 +1614,7 @@ fun BlockedUsersManagementSheet(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .gwowWhiteGlassCard(cornerRadius = 18.dp, elevation = 2.dp)
+                                .plaspamWhiteGlassCard(cornerRadius = 18.dp, elevation = 2.dp)
                                 .padding(20.dp)
                                 .testTag("empty_submitted_reports_state")
                         ) {
@@ -1626,7 +1626,7 @@ fun BlockedUsersManagementSheet(
                                 Icon(
                                     imageVector = Icons.Default.Flag,
                                     contentDescription = null,
-                                    tint = GwowGlassTokens.PrimaryIndigo,
+                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                     modifier = Modifier.size(32.dp)
                                 )
                                 Text(
@@ -1634,13 +1634,13 @@ fun BlockedUsersManagementSheet(
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.ExtraBold
                                     ),
-                                    color = GwowGlassTokens.TextPrimary,
+                                    color = PlaspamGlassTokens.TextPrimary,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "Tout rapò ou voye sou kont ki vyole règ kominote Plaspam yo ap parèt isit la avèk estati verifikasyon yo.",
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                    color = GwowGlassTokens.TextSecondary,
+                                    color = PlaspamGlassTokens.TextSecondary,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -1651,7 +1651,7 @@ fun BlockedUsersManagementSheet(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .gwowWhiteGlassCard(cornerRadius = 16.dp, elevation = 3.dp)
+                                        .plaspamWhiteGlassCard(cornerRadius = 16.dp, elevation = 3.dp)
                                         .padding(12.dp)
                                         .testTag("submitted_report_card_${report.reportId}")
                                 ) {
@@ -1667,12 +1667,12 @@ fun BlockedUsersManagementSheet(
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 13.5.sp
                                                 ),
-                                                color = GwowGlassTokens.TextPrimary
+                                                color = PlaspamGlassTokens.TextPrimary
                                             )
                                             Surface(
                                                 shape = RoundedCornerShape(50),
-                                                color = GwowEmerald.copy(alpha = 0.12f),
-                                                border = BorderStroke(1.dp, GwowEmerald.copy(alpha = 0.35f))
+                                                color = PlaspamEmerald.copy(alpha = 0.12f),
+                                                border = BorderStroke(1.dp, PlaspamEmerald.copy(alpha = 0.35f))
                                             ) {
                                                 Text(
                                                     text = "An Revizyon",
@@ -1680,7 +1680,7 @@ fun BlockedUsersManagementSheet(
                                                         fontWeight = FontWeight.ExtraBold,
                                                         fontSize = 10.sp
                                                     ),
-                                                    color = GwowEmerald,
+                                                    color = PlaspamEmerald,
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                                 )
                                             }
@@ -1691,13 +1691,13 @@ fun BlockedUsersManagementSheet(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 11.5.sp
                                             ),
-                                            color = GwowGlassTokens.PrimaryIndigo
+                                            color = PlaspamGlassTokens.PrimaryIndigo
                                         )
                                         if (report.details.isNotBlank()) {
                                             Text(
                                                 text = report.details,
                                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-                                                color = GwowGlassTokens.TextSecondary
+                                                color = PlaspamGlassTokens.TextSecondary
                                             )
                                         }
                                     }
@@ -1719,7 +1719,7 @@ fun BlockedUsersManagementSheet(
                             .weight(1f)
                             .minimumInteractiveComponentSize()
                             .height(44.dp)
-                            .gwow3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 3.dp)
+                            .plaspam3DFrostedWhitePill(cornerRadius = 50.dp, elevation = 3.dp)
                             .clickable { onOpenBlockNewUser() }
                             .testTag("safety_sheet_open_block_btn"),
                         contentAlignment = Alignment.Center
@@ -1750,10 +1750,10 @@ fun BlockedUsersManagementSheet(
                             .weight(1f)
                             .minimumInteractiveComponentSize()
                             .height(44.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = 50.dp,
                                 elevation = 4.dp,
-                                gradient = GwowGlassTokens.GlossyVioletPinkGradient
+                                gradient = PlaspamGlassTokens.GlossyVioletPinkGradient
                             )
                             .clickable { onOpenReportNewUser() }
                             .testTag("safety_sheet_open_report_btn"),

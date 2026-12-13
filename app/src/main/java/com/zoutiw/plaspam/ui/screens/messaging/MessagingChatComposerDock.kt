@@ -67,8 +67,8 @@ import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatReplyComposerBanner
 import com.zoutiw.plaspam.ui.components.ChatVoiceRecorderSession
-import com.zoutiw.plaspam.ui.components.Gwow3DEmojiPicker
-import com.zoutiw.plaspam.ui.components.GwowVirtualGiftBottomSheet
+import com.zoutiw.plaspam.ui.components.Plaspam3DEmojiPicker
+import com.zoutiw.plaspam.ui.components.PlaspamVirtualGiftBottomSheet
 import com.zoutiw.plaspam.ui.components.HoldVoiceRecordingInlineBar
 import com.zoutiw.plaspam.ui.components.Inline3DEmojiInputField
 import com.zoutiw.plaspam.ui.components.LockedVoiceRecorderStudioDock
@@ -80,9 +80,9 @@ import com.zoutiw.plaspam.ui.components.encodeQuotedReplyPrefix
 import com.zoutiw.plaspam.ui.components.insertInline3DEmojiInText
 import com.zoutiw.plaspam.ui.components.normalizeInline3DEmojisForStorage
 import com.zoutiw.plaspam.ui.components.parseTextAnd3DEmojis
-import com.zoutiw.plaspam.ui.theme.GwowGlassTokens
-import com.zoutiw.plaspam.ui.theme.gwow3DGlassOrb
-import com.zoutiw.plaspam.ui.theme.gwow3DGlossyPill
+import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
 import kotlin.math.abs
 
 /**
@@ -236,7 +236,7 @@ internal fun ChatComposerDockSection(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 11.5.sp
                     ),
-                    color = GwowGlassTokens.PrimaryIndigo
+                    color = PlaspamGlassTokens.PrimaryIndigo
                 )
             }
         }
@@ -249,15 +249,15 @@ internal fun ChatComposerDockSection(
                 .shadow(
                     elevation = 9.dp,
                     shape = composerDockShape,
-                    ambientColor = GwowGlassTokens.SoftIndigoShadow,
-                    spotColor = GwowGlassTokens.SoftIndigoShadow
+                    ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
+                    spotColor = PlaspamGlassTokens.SoftIndigoShadow
                 )
                 .clip(composerDockShape)
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White.copy(alpha = 0.94f),
-                            GwowGlassTokens.SecondaryPearl.copy(alpha = 0.90f)
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.90f)
                         )
                     ),
                     shape = composerDockShape
@@ -267,7 +267,7 @@ internal fun ChatComposerDockSection(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.White,
-                            GwowGlassTokens.CoolBorder,
+                            PlaspamGlassTokens.CoolBorder,
                             Color(0xFFC7D2FE).copy(alpha = 0.65f)
                         )
                     ),
@@ -327,7 +327,7 @@ internal fun ChatComposerDockSection(
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
-                                .gwow3DGlassOrb(elevation = 4.dp, isActive = attachmentPanelOpen)
+                                .plaspam3DGlassOrb(elevation = 4.dp, isActive = attachmentPanelOpen)
                                 .clickable {
                                     keyboardController?.hide()
                                     onSetEmojiSheetOpen(false)
@@ -338,7 +338,7 @@ internal fun ChatComposerDockSection(
                             Icon(
                                 imageVector = Icons.Default.AttachFile,
                                 contentDescription = "Atachman",
-                                tint = if (attachmentPanelOpen) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.TextSecondary,
+                                tint = if (attachmentPanelOpen) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.TextSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -355,7 +355,7 @@ internal fun ChatComposerDockSection(
                                 .background(
                                     brush = Brush.verticalGradient(
                                         colors = listOf(
-                                            GwowGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
+                                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
                                             Color.White.copy(alpha = 0.96f)
                                         )
                                     ),
@@ -365,7 +365,7 @@ internal fun ChatComposerDockSection(
                                     width = 1.dp,
                                     brush = Brush.verticalGradient(
                                         colors = listOf(
-                                            GwowGlassTokens.CoolBorder.copy(alpha = 0.9f),
+                                            PlaspamGlassTokens.CoolBorder.copy(alpha = 0.9f),
                                             Color.White
                                         )
                                     ),
@@ -404,9 +404,9 @@ internal fun ChatComposerDockSection(
                                         placeholderText = "Tape yon mesaj...",
                                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                                             fontSize = 15.sp,
-                                            color = GwowGlassTokens.TextPrimary
+                                            color = PlaspamGlassTokens.TextPrimary
                                         ),
-                                        cursorColor = GwowGlassTokens.PrimaryIndigo,
+                                        cursorColor = PlaspamGlassTokens.PrimaryIndigo,
                                         maxLines = 6,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -423,7 +423,7 @@ internal fun ChatComposerDockSection(
                                     modifier = Modifier
                                         .padding(bottom = 1.dp)
                                         .size(28.dp)
-                                        .gwow3DGlassOrb(elevation = 2.dp, isActive = showChatVirtualGiftSheet)
+                                        .plaspam3DGlassOrb(elevation = 2.dp, isActive = showChatVirtualGiftSheet)
                                         .clickable {
                                             keyboardController?.hide()
                                             onSetAttachmentPanelOpen(false)
@@ -442,7 +442,7 @@ internal fun ChatComposerDockSection(
                                 }
 
                                 if (showChatVirtualGiftSheet) {
-                                    GwowVirtualGiftBottomSheet(
+                                    PlaspamVirtualGiftBottomSheet(
                                         surface = VirtualGiftSurface.PRIVATE_CHAT,
                                         recipientName = partnerDisplayName,
                                         recipientId = conversationIdOrEmpty,
@@ -466,7 +466,7 @@ internal fun ChatComposerDockSection(
                                     modifier = Modifier
                                         .padding(bottom = 1.dp)
                                         .size(28.dp)
-                                        .gwow3DGlassOrb(elevation = 2.dp, isActive = emojiSheetOpen)
+                                        .plaspam3DGlassOrb(elevation = 2.dp, isActive = emojiSheetOpen)
                                         .clickable {
                                             keyboardController?.hide()
                                             onSetAttachmentPanelOpen(false)
@@ -478,7 +478,7 @@ internal fun ChatComposerDockSection(
                                     Icon(
                                         imageVector = Icons.Default.EmojiEmotions,
                                         contentDescription = "Emoji ak stickers",
-                                        tint = if (emojiSheetOpen) GwowGlassTokens.PrimaryIndigo else GwowGlassTokens.SecondaryViolet,
+                                        tint = if (emojiSheetOpen) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.SecondaryViolet,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -491,7 +491,7 @@ internal fun ChatComposerDockSection(
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
-                                .gwow3DGlassOrb(elevation = 4.dp, isActive = showInChatCameraOverlay)
+                                .plaspam3DGlassOrb(elevation = 4.dp, isActive = showInChatCameraOverlay)
                                 .clickable { onTriggerCameraCapture() }
                                 .testTag("chat_camera_button"),
                             contentAlignment = Alignment.Center
@@ -499,7 +499,7 @@ internal fun ChatComposerDockSection(
                             Icon(
                                 imageVector = Icons.Default.PhotoCamera,
                                 contentDescription = "Kamera",
-                                tint = GwowGlassTokens.PrimaryIndigo,
+                                tint = PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -535,15 +535,15 @@ internal fun ChatComposerDockSection(
                     Box(
                         modifier = Modifier
                             .size(if (voiceSession.phase == VoiceRecorderPhase.HOLD_RECORDING) 42.dp else 36.dp)
-                            .gwow3DGlossyPill(
+                            .plaspam3DGlossyPill(
                                 cornerRadius = if (voiceSession.phase == VoiceRecorderPhase.HOLD_RECORDING) 21.dp else 18.dp,
                                 elevation = if (voiceSession.phase == VoiceRecorderPhase.HOLD_RECORDING) 9.dp else 6.dp,
                                 gradient = if (canSend) {
-                                    GwowGlassTokens.BrandVioletGradient
+                                    PlaspamGlassTokens.BrandVioletGradient
                                 } else if (voiceSession.phase == VoiceRecorderPhase.HOLD_RECORDING) {
                                     Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFFEC4899)))
                                 } else {
-                                    GwowGlassTokens.GlossyVioletPinkGradient
+                                    PlaspamGlassTokens.GlossyVioletPinkGradient
                                 }
                             )
                             .then(
@@ -709,7 +709,7 @@ internal fun ChatComposerDockSection(
             exit = fadeOut()
         ) {
             val emojiRepo = remember { EmojiRepository.getInstance(context) }
-            Gwow3DEmojiPicker(
+            Plaspam3DEmojiPicker(
                 onEmojiSelected = { emojiItem ->
                     inputText = insertInline3DEmojiInText(inputText, emojiItem, emojiRepo)
                 },
