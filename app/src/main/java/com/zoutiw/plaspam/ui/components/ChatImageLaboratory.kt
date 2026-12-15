@@ -2050,7 +2050,7 @@ private fun FreeFormCropOverlay(
         )
         corners.forEach { corner ->
             drawCircle(
-                color = PlaspamGlassTokens.PrimaryIndigo,
+                color = Color(0xFF6366F1),
                 radius = handleRadius,
                 center = corner
             )

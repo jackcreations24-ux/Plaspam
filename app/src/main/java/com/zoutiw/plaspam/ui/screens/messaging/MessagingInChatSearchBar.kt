@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.PlaspamRose
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
@@ -96,13 +97,14 @@ fun ChatInConversationSearchBar(
         }
     }
 
+    val isDark = LocalIsDarkTheme.current
     val barShape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .shadow(
-                elevation = 7.dp,
+                elevation = if (isDark) 0.dp else 7.dp,
                 shape = barShape,
                 ambientColor = bgPreset.accentColor.copy(alpha = 0.22f),
                 spotColor = bgPreset.accentColor.copy(alpha = 0.26f)
@@ -110,10 +112,17 @@ fun ChatInConversationSearchBar(
             .clip(barShape)
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.96f),
-                        PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
-                    )
+                    colors = if (isDark) {
+                        listOf(
+                            Color(0xFF0B1120).copy(alpha = 0.98f),
+                            Color(0xFF0F172A).copy(alpha = 0.95f)
+                        )
+                    } else {
+                        listOf(
+                            Color.White.copy(alpha = 0.96f),
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
+                        )
+                    }
                 ),
                 shape = barShape
             )

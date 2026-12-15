@@ -37,6 +37,9 @@ internal class PlaspamAuthPhoneOtpDelegate(
     fun selectCountry(country: CountryDialCode) {
         uiState.value = uiState.value.copy(
             selectedCountry = country,
+            optionalSelectedCountry = country,
+            isCountryAutoDetected = false,
+            countryLocationMessage = null,
             errorMessage = null
         )
         sessionPersistenceManager.saveFromUiState(uiState.value)

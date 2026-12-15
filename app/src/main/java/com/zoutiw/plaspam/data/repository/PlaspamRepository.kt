@@ -160,12 +160,6 @@ class PlaspamRepository(private val context: Context) {
             uniqueId = ::uniqueId
         )
         livePKBattleByRoom = liveBattleDelegate.livePKBattleByRoom
-        coroutineScope.launch {
-            runCatching { context.applicationContext.deleteDatabase("gwow_database.db") }
-            runCatching { dao.deleteLegacyDemoPosts() }
-            runCatching { dao.deleteLegacyDemoMessages() }
-            runCatching { dao.deleteLegacyDemoNotifications() }
-        }
     }
 
     fun clearUserDataOnLogout() {

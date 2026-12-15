@@ -80,6 +80,7 @@ import com.zoutiw.plaspam.ui.components.encodeQuotedReplyPrefix
 import com.zoutiw.plaspam.ui.components.insertInline3DEmojiInText
 import com.zoutiw.plaspam.ui.components.normalizeInline3DEmojisForStorage
 import com.zoutiw.plaspam.ui.components.parseTextAnd3DEmojis
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
@@ -208,13 +209,14 @@ internal fun ChatComposerDockSection(
             )
         }
 
+        val isDark = LocalIsDarkTheme.current
         if (isBlocked) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 3.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFFFEE2E2).copy(alpha = 0.95f))
+                    .background(if (isDark) Color(0xFF3F1219).copy(alpha = 0.95f) else Color(0xFFFEE2E2).copy(alpha = 0.95f))
                     .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.45f), RoundedCornerShape(16.dp))
                     .clickable { onUnblockContact() }
                     .padding(horizontal = 12.dp, vertical = 7.dp)
@@ -228,7 +230,7 @@ internal fun ChatComposerDockSection(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp
                     ),
-                    color = Color(0xFFB91C1C)
+                    color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C)
                 )
                 Text(
                     text = "Debloke",
@@ -247,7 +249,7 @@ internal fun ChatComposerDockSection(
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 6.dp)
                 .shadow(
-                    elevation = 9.dp,
+                    elevation = if (isDark) 0.dp else 9.dp,
                     shape = composerDockShape,
                     ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
                     spotColor = PlaspamGlassTokens.SoftIndigoShadow
@@ -255,21 +257,36 @@ internal fun ChatComposerDockSection(
                 .clip(composerDockShape)
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.94f),
-                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.90f)
-                        )
+                        colors = if (isDark) {
+                            listOf(
+                                Color(0xFF0B1120).copy(alpha = 0.98f),
+                                Color(0xFF0F172A).copy(alpha = 0.96f)
+                            )
+                        } else {
+                            listOf(
+                                Color.White.copy(alpha = 0.94f),
+                                PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.90f)
+                            )
+                        }
                     ),
                     shape = composerDockShape
                 )
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White,
-                            PlaspamGlassTokens.CoolBorder,
-                            Color(0xFFC7D2FE).copy(alpha = 0.65f)
-                        )
+                        colors = if (isDark) {
+                            listOf(
+                                Color(0xFF334155).copy(alpha = 0.72f),
+                                Color(0xFF1E293B),
+                                Color(0xFF818CF8).copy(alpha = 0.25f)
+                            )
+                        } else {
+                            listOf(
+                                Color.White,
+                                PlaspamGlassTokens.CoolBorder,
+                                Color(0xFFC7D2FE).copy(alpha = 0.65f)
+                            )
+                        }
                     ),
                     shape = composerDockShape
                 )
@@ -281,11 +298,19 @@ internal fun ChatComposerDockSection(
                     .blur(12.dp)
                     .background(
                         brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.6f),
-                                Color(0xFFEEF2FF).copy(alpha = 0.3f),
-                                Color.White.copy(alpha = 0.6f)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF0B1120).copy(alpha = 0.65f),
+                                    Color(0xFF1E1B4B).copy(alpha = 0.28f),
+                                    Color(0xFF0B1120).copy(alpha = 0.65f)
+                                )
+                            } else {
+                                listOf(
+                                    Color.White.copy(alpha = 0.6f),
+                                    Color(0xFFEEF2FF).copy(alpha = 0.3f),
+                                    Color.White.copy(alpha = 0.6f)
+                                )
+                            }
                         )
                     )
             )
@@ -354,20 +379,34 @@ internal fun ChatComposerDockSection(
                                 .clip(inputCapsuleShape)
                                 .background(
                                     brush = Brush.verticalGradient(
-                                        colors = listOf(
-                                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
-                                            Color.White.copy(alpha = 0.96f)
-                                        )
+                                        colors = if (isDark) {
+                                            listOf(
+                                                Color(0xFF0F172A),
+                                                Color(0xFF131D31)
+                                            )
+                                        } else {
+                                            listOf(
+                                                PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
+                                                Color.White.copy(alpha = 0.96f)
+                                            )
+                                        }
                                     ),
                                     shape = inputCapsuleShape
                                 )
                                 .border(
                                     width = 1.dp,
                                     brush = Brush.verticalGradient(
-                                        colors = listOf(
-                                            PlaspamGlassTokens.CoolBorder.copy(alpha = 0.9f),
-                                            Color.White
-                                        )
+                                        colors = if (isDark) {
+                                            listOf(
+                                                Color(0xFF334155),
+                                                Color(0xFF1E293B)
+                                            )
+                                        } else {
+                                            listOf(
+                                                PlaspamGlassTokens.CoolBorder.copy(alpha = 0.9f),
+                                                Color.White
+                                            )
+                                        }
                                     ),
                                     shape = inputCapsuleShape
                                 )

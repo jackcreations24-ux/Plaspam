@@ -96,33 +96,50 @@ internal fun ChatDetailOverflowMenu(
             )
         }
 
+        val isDarkMenu = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
         val menuShape = RoundedCornerShape(22.dp)
         DropdownMenu(
             expanded = showMenu,
             onDismissRequest = { onShowMenuChange(false) },
             shape = menuShape,
-            containerColor = Color.White.copy(alpha = 0.94f),
+            containerColor = if (isDarkMenu) Color(0xF50B1120) else Color.White.copy(alpha = 0.94f),
             tonalElevation = 0.dp,
             shadowElevation = 14.dp,
             border = BorderStroke(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White,
-                        PlaspamGlassTokens.CoolBorder,
-                        Color(0xFFC7D2FE).copy(alpha = 0.7f)
-                    )
+                    colors = if (isDarkMenu) {
+                        listOf(
+                            Color(0xFF334155),
+                            Color(0xFF1E293B),
+                            Color(0xFF312E81)
+                        )
+                    } else {
+                        listOf(
+                            Color.White,
+                            PlaspamGlassTokens.CoolBorder,
+                            Color(0xFFC7D2FE).copy(alpha = 0.7f)
+                        )
+                    }
                 )
             ),
             modifier = Modifier
                 .widthIn(min = 240.dp, max = 280.dp)
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.95f),
-                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.91f),
-                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.89f)
-                        )
+                        colors = if (isDarkMenu) {
+                            listOf(
+                                Color(0xFA0F172A),
+                                Color(0xF50B1120),
+                                Color(0xF2070B14)
+                            )
+                        } else {
+                            listOf(
+                                Color.White.copy(alpha = 0.95f),
+                                PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.91f),
+                                PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.89f)
+                            )
+                        }
                     ),
                     shape = menuShape
                 )

@@ -131,16 +131,19 @@ fun PlaspamTopBar(
 ) {
     val isDark = LocalIsDarkTheme.current
     val appLanguage = LocalAppLanguage.current
+    val topBarBg = if (isDark) Color(0xFF000000) else PlaspamGlassTokens.PrimaryWhite
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = PlaspamGlassTokens.PrimaryWhite,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("plaspam_top_bar"),
+        color = topBarBg,
         shadowElevation = 2.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(PlaspamGlassTokens.PrimaryWhite)
+                    .background(topBarBg)
                     .statusBarsPadding()
             ) {
                 if (!isSearchActive) {
@@ -189,7 +192,7 @@ fun PlaspamTopBar(
                                                     )
                                                 )
                                             )
-                                            .border(1.5.dp, Color.White, CircleShape),
+                                            .border(1.5.dp, if (isDark) Color(0xFF000000) else Color.White, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
@@ -454,6 +457,7 @@ fun PlaspamBottomNav(
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 12.dp, vertical = 6.dp)
+            .testTag("plaspam_bottom_nav")
     ) {
         // Translucent 3D Glass Dock with soft ambient reflections
         Box(
@@ -463,8 +467,8 @@ fun PlaspamBottomNav(
                 .plaspamWhiteGlassCard(
                     cornerRadius = 30.dp,
                     elevation = 10.dp,
-                    surfaceColor = if (isDark) Color(0xFA131928) else Color(0xFAFFFFFF),
-                    secondaryColor = if (isDark) Color(0xF51B2336) else Color(0xF5F4F7FB)
+                    surfaceColor = if (isDark) Color(0xFA0B1120) else Color(0xFAFFFFFF),
+                    secondaryColor = if (isDark) Color(0xF5131D31) else Color(0xF5F4F7FB)
                 )
         ) {
             // Subtle pastel blue-left and pink-right ambient glass reflection
@@ -563,6 +567,7 @@ private fun BottomNavCustomItem(
     modifier: Modifier = Modifier,
     unreadCount: Int = 0
 ) {
+    val isDark = LocalIsDarkTheme.current
     Box(
         modifier = modifier
             .fillMaxHeight()
@@ -607,7 +612,7 @@ private fun BottomNavCustomItem(
                         )
                     }
                 } else if (icon != null) {
-                    // 3D Glossy Orb for Active vs Frosted Pearl Glass Orb for Inactive
+                    // 3D Glossy Orb for Active vs Frosted Glass Orb for Inactive
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -650,7 +655,7 @@ private fun BottomNavCustomItem(
                                     colors = listOf(Color(0xFFFF4B4B), Color(0xFFDC2626))
                                 )
                             )
-                            .border(1.5.dp, Color.White, CircleShape),
+                            .border(1.5.dp, if (isDark) Color(0xFF0B1120) else Color.White, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(

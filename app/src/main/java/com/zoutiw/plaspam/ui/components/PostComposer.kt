@@ -114,6 +114,7 @@ import com.zoutiw.plaspam.R
 import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
@@ -750,6 +751,7 @@ fun CreatePostBottomSheet(
         }
     }
 
+    val isDark = LocalIsDarkTheme.current
     val isAnyLabActive = activeEditingImageUri != null || activeEditingVideoUri != null
 
     ModalBottomSheet(
@@ -757,7 +759,7 @@ fun CreatePostBottomSheet(
             onDismiss()
         },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         dragHandle = {
             if (!isAnyLabActive) {
                 Box(
@@ -1111,13 +1113,13 @@ fun CreatePostBottomSheet(
                                         Surface(
                                             shape = RoundedCornerShape(50),
                                             color = if (customVideoThumbnailUrl.isNotBlank()) {
-                                                PlaspamIndigoPrimary.copy(alpha = 0.14f)
+                                                PlaspamIndigoPrimary.copy(alpha = if (isDark) 0.28f else 0.14f)
                                             } else {
-                                                Color(0xFFEEF2FF)
+                                                if (isDark) Color(0xFF1E1B4B) else Color(0xFFEEF2FF)
                                             },
                                             border = BorderStroke(
                                                 1.dp,
-                                                if (customVideoThumbnailUrl.isNotBlank()) PlaspamIndigoPrimary else Color(0xFFC7D2FE)
+                                                if (customVideoThumbnailUrl.isNotBlank()) PlaspamIndigoPrimary else PlaspamGlassTokens.CoolBorder
                                             ),
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
@@ -1136,7 +1138,7 @@ fun CreatePostBottomSheet(
                                                 Icon(
                                                     imageVector = Icons.Default.PhotoLibrary,
                                                     contentDescription = "Enpòte minyati pèsonalize",
-                                                    tint = PlaspamIndigoPrimary,
+                                                    tint = PlaspamGlassTokens.PrimaryIndigo,
                                                     modifier = Modifier.size(13.dp)
                                                 )
                                                 Text(
@@ -1145,7 +1147,7 @@ fun CreatePostBottomSheet(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 11.sp
                                                     ),
-                                                    color = PlaspamIndigoPrimary
+                                                    color = PlaspamGlassTokens.PrimaryIndigo
                                                 )
                                             }
                                         }
@@ -1155,7 +1157,7 @@ fun CreatePostBottomSheet(
                                                 modifier = Modifier
                                                     .size(24.dp)
                                                     .clip(CircleShape)
-                                                    .background(Color(0xFFE2E8F0))
+                                                    .background(if (isDark) Color(0xFF1E293B) else Color(0xFFE2E8F0))
                                                     .clickable { customVideoThumbnailUrl = "" }
                                                     .testTag("post_custom_thumbnail_reset_btn"),
                                                 contentAlignment = Alignment.Center
@@ -1163,7 +1165,7 @@ fun CreatePostBottomSheet(
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
                                                     contentDescription = "Retire minyati pèsonalize",
-                                                    tint = Color(0xFF334155),
+                                                    tint = PlaspamGlassTokens.TextPrimary,
                                                     modifier = Modifier.size(13.dp)
                                                 )
                                             }
@@ -1175,13 +1177,13 @@ fun CreatePostBottomSheet(
                                         Surface(
                                             shape = RoundedCornerShape(50),
                                             color = if (isSegmentTrimmed) {
-                                                Color(0xFFFF1E8A).copy(alpha = 0.14f)
+                                                Color(0xFFFF1E8A).copy(alpha = if (isDark) 0.28f else 0.14f)
                                             } else {
-                                                Color(0xFFFDF2F8)
+                                                if (isDark) Color(0xFF2B1020) else Color(0xFFFDF2F8)
                                             },
                                             border = BorderStroke(
                                                 1.dp,
-                                                if (isSegmentTrimmed) Color(0xFFFF1E8A) else Color(0xFFFBCFE8)
+                                                if (isSegmentTrimmed) Color(0xFFFF1E8A) else if (isDark) Color(0xFF831843) else Color(0xFFFBCFE8)
                                             ),
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
@@ -1198,7 +1200,7 @@ fun CreatePostBottomSheet(
                                                 Icon(
                                                     imageVector = Icons.Default.ContentCut,
                                                     contentDescription = "Koupe segman videyo",
-                                                    tint = Color(0xFFFF1E8A),
+                                                    tint = if (isDark) Color(0xFFF472B6) else Color(0xFFFF1E8A),
                                                     modifier = Modifier.size(13.dp)
                                                 )
                                                 Text(
@@ -1207,7 +1209,7 @@ fun CreatePostBottomSheet(
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 11.sp
                                                     ),
-                                                    color = Color(0xFFFF1E8A)
+                                                    color = if (isDark) Color(0xFFF472B6) else Color(0xFFFF1E8A)
                                                 )
                                             }
                                         }
@@ -1227,10 +1229,10 @@ fun CreatePostBottomSheet(
                                     .fillMaxWidth()
                                     .padding(bottom = 8.dp)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(Color(0xFFF8FAFC))
+                                    .background(if (isDark) Color(0xFF0F172A) else Color(0xFFF8FAFC))
                                     .border(
                                         width = 1.dp,
-                                        color = PlaspamIndigoPrimary.copy(alpha = 0.25f),
+                                        color = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.30f),
                                         shape = RoundedCornerShape(16.dp)
                                     )
                                     .padding(10.dp)
@@ -1578,7 +1580,7 @@ fun CreatePostBottomSheet(
                                             modifier = Modifier
                                                 .size(24.dp)
                                                 .clip(CircleShape)
-                                                .background(Color(0xFFE2E8F0))
+                                                .background(if (isDark) Color(0xFF1E293B) else Color(0xFFE2E8F0))
                                                 .clickable {
                                                     attachedMediaUrl = ""
                                                     attachedMediaType = ""
@@ -1590,7 +1592,7 @@ fun CreatePostBottomSheet(
                                             Icon(
                                                 imageVector = Icons.Default.Close,
                                                 contentDescription = "Retire pòs odyo",
-                                                tint = Color(0xFF334155),
+                                                tint = PlaspamGlassTokens.TextPrimary,
                                                 modifier = Modifier.size(13.dp)
                                             )
                                         }

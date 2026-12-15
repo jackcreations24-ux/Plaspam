@@ -76,6 +76,7 @@ import com.zoutiw.plaspam.data.model.BlockedUserRecord
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.model.UserModerationReport
 import com.zoutiw.plaspam.data.model.UserReportReason
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
@@ -97,14 +98,15 @@ fun ProfileBlockedUserBanner(
     onReportClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
     Box(
         modifier = modifier
             .fillMaxWidth()
             .plaspamWhiteGlassCard(
                 cornerRadius = 22.dp,
                 elevation = 6.dp,
-                surfaceColor = Color(0xFFFFF8F8),
-                secondaryColor = Color(0xFFFEF2F2)
+                surfaceColor = if (isDark) Color(0xFF2A0D12) else Color(0xFFFFF8F8),
+                secondaryColor = if (isDark) Color(0xFF1A090D) else Color(0xFFFEF2F2)
             )
             .padding(16.dp)
             .testTag("profile_blocked_state_banner")
@@ -151,7 +153,7 @@ fun ProfileBlockedUserBanner(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 15.sp
                             ),
-                            color = Color(0xFF991B1B)
+                            color = if (isDark) Color(0xFFFCA5A5) else Color(0xFF991B1B)
                         )
                         Text(
                             text = if (blockReason.isNotBlank()) "Rezon: $blockReason" else "Kont sa a bloke pou sekirite w",
@@ -159,15 +161,15 @@ fun ProfileBlockedUserBanner(
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = Color(0xFFB91C1C)
+                            color = if (isDark) Color(0xFFFECACA) else Color(0xFFB91C1C)
                         )
                     }
                 }
 
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color(0xFFFEE2E2),
-                    border = BorderStroke(1.dp, Color(0xFFFCA5A5))
+                    color = if (isDark) Color(0xFF450A0A) else Color(0xFFFEE2E2),
+                    border = BorderStroke(1.dp, if (isDark) Color(0xFFEF4444).copy(alpha = 0.55f) else Color(0xFFFCA5A5))
                 ) {
                     Text(
                         text = "Bloke",
@@ -175,7 +177,7 @@ fun ProfileBlockedUserBanner(
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.ExtraBold
                         ),
-                        color = Color(0xFFB91C1C),
+                        color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -337,10 +339,11 @@ fun BlockUserConfirmationSheet(
     }
     var selectedReason by rememberSaveable { mutableStateOf(presetBlockReasons.first()) }
 
+    val isDark = LocalIsDarkTheme.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(Color.Black.copy(alpha = if (isDark) 0.72f else 0.6f))
             .clickable(enabled = !isSubmitting) { onDismiss() }
             .testTag("block_user_sheet"),
         contentAlignment = Alignment.BottomCenter
@@ -350,8 +353,8 @@ fun BlockUserConfirmationSheet(
                 .fillMaxWidth()
                 .clickable(enabled = false) {},
             shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp
+            color = PlaspamGlassTokens.PrimaryBackground,
+            tonalElevation = if (isDark) 0.dp else 8.dp
         ) {
             Column(
                 modifier = Modifier
@@ -369,7 +372,7 @@ fun BlockUserConfirmationSheet(
                         .width(42.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xFFCBD5E1))
+                        .background(PlaspamGlassTokens.CoolBorder)
                 )
 
                 // Header
@@ -575,11 +578,15 @@ fun BlockUserConfirmationSheet(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isSelected) Color(0xFFFEF2F2) else Color(0xFFF8FAFC)
+                                    if (isSelected) {
+                                        if (isDark) Color(0xFF3F1219) else Color(0xFFFEF2F2)
+                                    } else {
+                                        if (isDark) Color(0xFF0F172A) else Color(0xFFF8FAFC)
+                                    }
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = if (isSelected) Color(0xFFEF4444) else Color(0xFFE2E8F0),
+                                    color = if (isSelected) Color(0xFFEF4444) else PlaspamGlassTokens.CoolBorder,
                                     shape = RoundedCornerShape(12.dp)
                                 )
                                 .clickable { selectedReason = reasonText }
@@ -593,7 +600,11 @@ fun BlockUserConfirmationSheet(
                                 Icon(
                                     imageVector = if (isSelected) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
                                     contentDescription = null,
-                                    tint = if (isSelected) Color(0xFFDC2626) else Color(0xFF94A3B8),
+                                    tint = if (isSelected) {
+                                        if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
+                                    } else {
+                                        Color(0xFF94A3B8)
+                                    },
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
@@ -602,7 +613,11 @@ fun BlockUserConfirmationSheet(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         fontSize = 12.5.sp
                                     ),
-                                    color = if (isSelected) Color(0xFF991B1B) else PlaspamGlassTokens.TextPrimary
+                                    color = if (isSelected) {
+                                        if (isDark) Color(0xFFFCA5A5) else Color(0xFF991B1B)
+                                    } else {
+                                        PlaspamGlassTokens.TextPrimary
+                                    }
                                 )
                             }
                         }
@@ -780,18 +795,25 @@ fun ReportUserModerationSheet(
     var detailsInput by rememberSaveable { mutableStateOf("") }
     var alsoBlockUser by rememberSaveable { mutableStateOf(true) }
 
+    val isDark = LocalIsDarkTheme.current
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = PlaspamGlassTokens.PrimaryIndigo,
-        unfocusedBorderColor = Color(0xFFCBD5E1),
+        unfocusedBorderColor = PlaspamGlassTokens.CoolBorder,
         focusedLabelColor = PlaspamGlassTokens.PrimaryIndigo,
-        unfocusedContainerColor = Color(0xFFFBFDFF),
-        focusedContainerColor = Color.White
+        unfocusedLabelColor = PlaspamGlassTokens.TextSecondary,
+        focusedTextColor = PlaspamGlassTokens.TextPrimary,
+        unfocusedTextColor = PlaspamGlassTokens.TextPrimary,
+        focusedPlaceholderColor = PlaspamGlassTokens.TextSecondary,
+        unfocusedPlaceholderColor = PlaspamGlassTokens.TextSecondary,
+        cursorColor = PlaspamGlassTokens.PrimaryIndigo,
+        unfocusedContainerColor = if (isDark) Color(0xFF0F172A) else Color(0xFFFBFDFF),
+        focusedContainerColor = if (isDark) Color(0xFF131D31) else Color.White
     )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(Color.Black.copy(alpha = if (isDark) 0.72f else 0.6f))
             .clickable(enabled = !isSubmitting) { onDismiss() }
             .testTag("report_user_sheet"),
         contentAlignment = Alignment.BottomCenter
@@ -801,8 +823,8 @@ fun ReportUserModerationSheet(
                 .fillMaxWidth()
                 .clickable(enabled = false) {},
             shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp
+            color = PlaspamGlassTokens.PrimaryBackground,
+            tonalElevation = if (isDark) 0.dp else 8.dp
         ) {
             Column(
                 modifier = Modifier
@@ -820,7 +842,7 @@ fun ReportUserModerationSheet(
                         .width(42.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xFFCBD5E1))
+                        .background(PlaspamGlassTokens.CoolBorder)
                 )
 
                 // Sheet Header
@@ -902,8 +924,8 @@ fun ReportUserModerationSheet(
                             .plaspamWhiteGlassCard(
                                 cornerRadius = 20.dp,
                                 elevation = 4.dp,
-                                surfaceColor = Color(0xFFF0FDF4),
-                                secondaryColor = Color(0xFFECFDF5)
+                                surfaceColor = if (isDark) Color(0xFF06291E) else Color(0xFFF0FDF4),
+                                secondaryColor = if (isDark) Color(0xFF041D16) else Color(0xFFECFDF5)
                             )
                             .padding(18.dp)
                             .testTag("report_submitted_confirmation_card")
@@ -934,7 +956,7 @@ fun ReportUserModerationSheet(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 17.sp
                                 ),
-                                color = Color(0xFF065F46),
+                                color = if (isDark) Color(0xFF6EE7B7) else Color(0xFF065F46),
                                 textAlign = TextAlign.Center
                             )
 
@@ -944,14 +966,14 @@ fun ReportUserModerationSheet(
                                     fontSize = 12.5.sp,
                                     lineHeight = 18.sp
                                 ),
-                                color = Color(0xFF047857),
+                                color = if (isDark) Color(0xFFA7F3D0) else Color(0xFF047857),
                                 textAlign = TextAlign.Center
                             )
 
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = Color.White,
-                                border = BorderStroke(1.dp, PlaspamEmerald.copy(alpha = 0.3f)),
+                                color = if (isDark) Color(0xFF0F172A) else Color.White,
+                                border = BorderStroke(1.dp, PlaspamEmerald.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -1131,11 +1153,15 @@ fun ReportUserModerationSheet(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(
-                                        if (isSelected) Color(0xFFEEF2FF) else Color(0xFFF8FAFC)
+                                        if (isSelected) {
+                                            if (isDark) Color(0xFF1E1B4B) else Color(0xFFEEF2FF)
+                                        } else {
+                                            if (isDark) Color(0xFF0F172A) else Color(0xFFF8FAFC)
+                                        }
                                     )
                                     .border(
                                         width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else Color(0xFFE2E8F0),
+                                        color = if (isSelected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.CoolBorder,
                                         shape = RoundedCornerShape(14.dp)
                                     )
                                     .clickable { selectedReason = reason }
@@ -1247,8 +1273,8 @@ fun ReportUserModerationSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFEF2F2))
-                                .border(1.dp, Color(0xFFFCA5A5), RoundedCornerShape(12.dp))
+                                .background(if (isDark) Color(0xFF3F1219) else Color(0xFFFEF2F2))
+                                .border(1.dp, if (isDark) Color(0xFFEF4444).copy(alpha = 0.55f) else Color(0xFFFCA5A5), RoundedCornerShape(12.dp))
                                 .padding(10.dp)
                                 .testTag("report_error_banner")
                         ) {
@@ -1258,7 +1284,7 @@ fun ReportUserModerationSheet(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 ),
-                                color = Color(0xFFB91C1C)
+                                color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C)
                             )
                         }
                     }
@@ -1344,10 +1370,11 @@ fun BlockedUsersManagementSheet(
 ) {
     var activeTab by rememberSaveable { mutableIntStateOf(0) }
 
+    val isDark = LocalIsDarkTheme.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(Color.Black.copy(alpha = if (isDark) 0.72f else 0.6f))
             .clickable { onDismiss() }
             .testTag("blocked_users_management_sheet"),
         contentAlignment = Alignment.BottomCenter
@@ -1357,8 +1384,8 @@ fun BlockedUsersManagementSheet(
                 .fillMaxWidth()
                 .clickable(enabled = false) {},
             shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp
+            color = PlaspamGlassTokens.PrimaryBackground,
+            tonalElevation = if (isDark) 0.dp else 8.dp
         ) {
             Column(
                 modifier = Modifier
@@ -1375,7 +1402,7 @@ fun BlockedUsersManagementSheet(
                         .width(42.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xFFCBD5E1))
+                        .background(PlaspamGlassTokens.CoolBorder)
                 )
 
                 // Header
@@ -1707,7 +1734,7 @@ fun BlockedUsersManagementSheet(
                     }
                 }
 
-                HorizontalDivider(color = Color(0xFFE2E8F0))
+                HorizontalDivider(color = PlaspamGlassTokens.CoolBorder)
 
                 // Quick Actions to Block or Report a User
                 Row(

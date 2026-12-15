@@ -91,6 +91,7 @@ import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.ui.components.formatCount
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
@@ -187,19 +188,29 @@ fun StudioEditPostScreen(
         }
     }
 
+    val isDark = LocalIsDarkTheme.current
+    val softIndigoChipBg = if (isDark) Color(0xFF1E1B4B) else Color(0xFFEEF2FF)
+    val softAmberBg = if (isDark) Color(0xFF3A2506) else Color(0xFFFEF3C7)
+    val amberInk = if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
+    val amberSubInk = if (isDark) Color(0xFFFDE68A) else Color(0xFF78350F)
+
     val borderlessFieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = Color.Transparent,
         unfocusedBorderColor = Color.Transparent,
         disabledBorderColor = Color.Transparent,
         errorBorderColor = Color.Transparent,
-        focusedContainerColor = Color.White,
-        unfocusedContainerColor = Color.White
+        focusedContainerColor = PlaspamGlassTokens.PrimaryWhite,
+        unfocusedContainerColor = PlaspamGlassTokens.PrimaryWhite,
+        focusedTextColor = PlaspamGlassTokens.TextPrimary,
+        unfocusedTextColor = PlaspamGlassTokens.TextPrimary,
+        focusedLabelColor = PlaspamGlassTokens.PrimaryIndigo,
+        unfocusedLabelColor = PlaspamGlassTokens.TextSecondary
     )
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(PlaspamGlassTokens.PrimaryWhite)
+            .background(PlaspamGlassTokens.PrimaryBackground)
             .testTag("studio_edit_post_screen")
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -207,8 +218,8 @@ fun StudioEditPostScreen(
             // 1. CLEAN TOP APP BAR (Back Orb, "Edite Piblikasyon", Save Pill)
             // ==============================================================
             Surface(
-                color = PlaspamGlassTokens.PrimaryWhite,
-                shadowElevation = 2.dp,
+                color = PlaspamGlassTokens.PrimaryBackground,
+                shadowElevation = if (isDark) 0.dp else 2.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
@@ -319,8 +330,8 @@ fun StudioEditPostScreen(
                 // ----------------------------------------------------------
                 item(key = "section_feed_post_card") {
                     Surface(
-                        color = Color.White,
-                        shadowElevation = 2.dp,
+                        color = PlaspamGlassTokens.PrimaryWhite,
+                        shadowElevation = if (isDark) 0.dp else 2.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("edit_post_live_feed_card")
@@ -412,7 +423,7 @@ fun StudioEditPostScreen(
                                     if (isMonetized && priceUsd > 0.0) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
-                                            color = Color(0xFFFEF3C7)
+                                            color = softAmberBg
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
@@ -422,14 +433,14 @@ fun StudioEditPostScreen(
                                                 Icon(
                                                     imageVector = Icons.Default.Lock,
                                                     contentDescription = null,
-                                                    tint = Color(0xFFB45309),
+                                                    tint = amberInk,
                                                     modifier = Modifier.size(12.dp)
                                                 )
                                                 Text(
                                                     text = "$${String.format("%.2f", priceUsd)}",
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 11.sp,
-                                                    color = Color(0xFFB45309)
+                                                    color = amberInk
                                                 )
                                             }
                                         }
@@ -520,7 +531,7 @@ fun StudioEditPostScreen(
                                         tagsList.forEach { tag ->
                                             Surface(
                                                 shape = RoundedCornerShape(50),
-                                                color = Color(0xFFF0F4FF)
+                                                color = softIndigoChipBg
                                             ) {
                                                 Text(
                                                     text = "#$tag",
@@ -542,7 +553,7 @@ fun StudioEditPostScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(16f / 9f)
-                                    .background(Color(0xFFF1F5F9))
+                                    .background(PlaspamGlassTokens.SubtleIceSurface)
                             ) {
                                 AsyncImage(
                                     model = thumbnailUrl,
@@ -559,7 +570,7 @@ fun StudioEditPostScreen(
                                         .size(34.dp)
                                         .shadow(4.dp, CircleShape)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.92f))
+                                        .background(PlaspamGlassTokens.PrimaryWhite.copy(alpha = 0.92f))
                                         .clickable {
                                             thumbnailPickerLauncher.launch(
                                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -634,7 +645,7 @@ fun StudioEditPostScreen(
                             }
 
                             HorizontalDivider(
-                                color = Color(0xFFF1F5F9),
+                                color = PlaspamGlassTokens.CoolBorder,
                                 thickness = 0.75.dp,
                                 modifier = Modifier.padding(horizontal = 14.dp)
                             )
@@ -733,7 +744,7 @@ fun StudioEditPostScreen(
                                             }
                                         },
                                         shape = RoundedCornerShape(50),
-                                        color = Color(0xFFEEF2FF)
+                                        color = softIndigoChipBg
                                     ) {
                                         Text(
                                             text = "+#$quickTag",
@@ -765,7 +776,7 @@ fun StudioEditPostScreen(
                                 Surface(
                                     onClick = { selectedAudience = audience },
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (isSelected) Color(0xFFEEF2FF) else Color.White,
+                                    color = if (isSelected) softIndigoChipBg else PlaspamGlassTokens.PrimaryWhite,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -780,7 +791,7 @@ fun StudioEditPostScreen(
                                                 .size(36.dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (isSelected) PlaspamGlassTokens.PrimaryIndigo else Color(0xFFF1F5F9)
+                                                    if (isSelected) PlaspamGlassTokens.PrimaryIndigo else PlaspamGlassTokens.SubtleIceSurface
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -888,7 +899,7 @@ fun StudioEditPostScreen(
                                                     customPriceInput = preset.toString()
                                                 },
                                                 shape = RoundedCornerShape(10.dp),
-                                                color = if (isSelected) Color(0xFFF59E0B) else Color(0xFFFEF3C7),
+                                                color = if (isSelected) Color(0xFFF59E0B) else softAmberBg,
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .height(38.dp)
@@ -898,7 +909,7 @@ fun StudioEditPostScreen(
                                                         text = "$$preset",
                                                         fontWeight = FontWeight.Bold,
                                                         fontSize = 11.sp,
-                                                        color = if (isSelected) Color.White else Color(0xFF92400E)
+                                                        color = if (isSelected) Color.White else amberInk
                                                     )
                                                 }
                                             }
@@ -917,7 +928,7 @@ fun StudioEditPostScreen(
                                             Icon(
                                                 imageVector = Icons.Default.AttachMoney,
                                                 contentDescription = null,
-                                                tint = Color(0xFFB45309)
+                                                tint = amberInk
                                             )
                                         },
                                         singleLine = true,
@@ -931,7 +942,7 @@ fun StudioEditPostScreen(
                                     val platformFee = priceUsd * 0.15
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
-                                        color = Color(0xFFFEF3C7).copy(alpha = 0.65f)
+                                        color = if (isDark) softAmberBg else Color(0xFFFEF3C7).copy(alpha = 0.65f)
                                     ) {
                                         Row(
                                             modifier = Modifier
@@ -944,19 +955,19 @@ fun StudioEditPostScreen(
                                                 Text(
                                                     text = "Ou resevwa 85% sou chak vant:",
                                                     fontSize = 11.sp,
-                                                    color = Color(0xFF78350F)
+                                                    color = amberSubInk
                                                 )
                                                 Text(
                                                     text = "+$${String.format("%.2f", creatorEarn)} USD dirèk nan bous ou",
                                                     fontWeight = FontWeight.ExtraBold,
                                                     fontSize = 13.sp,
-                                                    color = Color(0xFFB45309)
+                                                    color = amberInk
                                                 )
                                             }
                                             Text(
                                                 text = "Frè Plaspam: 15%\n($${String.format("%.2f", platformFee)})",
                                                 fontSize = 10.sp,
-                                                color = Color(0xFF92400E),
+                                                color = amberSubInk,
                                                 textAlign = TextAlign.End
                                             )
                                         }
@@ -1019,7 +1030,7 @@ fun StudioEditPostScreen(
                                     tagsList.forEach { tag ->
                                         Surface(
                                             shape = RoundedCornerShape(50),
-                                            color = Color(0xFFEEF2FF)
+                                            color = softIndigoChipBg
                                         ) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
@@ -1222,7 +1233,7 @@ private fun EditSectionCard(
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = Color(0xFFF8FAFC),
+        color = PlaspamGlassTokens.SecondaryPearl,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(

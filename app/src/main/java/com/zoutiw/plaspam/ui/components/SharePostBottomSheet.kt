@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Post
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
 import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
@@ -223,6 +224,7 @@ fun SharePostBottomSheet(
         list.distinctBy { it.id }.take(25)
     }
 
+    val isDark = LocalIsDarkTheme.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -237,11 +239,19 @@ fun SharePostBottomSheet(
                     .clip(CircleShape)
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(
-                                Color(0xFFCBD5E1),
-                                Color(0xFFA5B4FC),
-                                Color(0xFFCBD5E1)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF334155),
+                                    Color(0xFF818CF8),
+                                    Color(0xFF334155)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFCBD5E1),
+                                    Color(0xFFA5B4FC),
+                                    Color(0xFFCBD5E1)
+                                )
+                            }
                         )
                     )
             )
@@ -340,10 +350,14 @@ fun SharePostBottomSheet(
                         val isSelectedReason = selectedReportReason == reason
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = if (isSelectedReason) Color(0xFFFFF1F2) else Color(0xFFF8FAFC),
+                            color = if (isSelectedReason) {
+                                if (isDark) Color(0xFF3F1219) else Color(0xFFFFF1F2)
+                            } else {
+                                if (isDark) Color(0xFF0F172A) else Color(0xFFF8FAFC)
+                            },
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (isSelectedReason) Color(0xFFF43F5E) else Color(0xFFE2E8F0)
+                                color = if (isSelectedReason) Color(0xFFF43F5E) else PlaspamGlassTokens.CoolBorder
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -360,14 +374,18 @@ fun SharePostBottomSheet(
                                     text = reason,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (isSelectedReason) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelectedReason) Color(0xFFE11D48) else PlaspamGlassTokens.TextPrimary
+                                        color = if (isSelectedReason) {
+                                            if (isDark) Color(0xFFFCA5A5) else Color(0xFFE11D48)
+                                        } else {
+                                            PlaspamGlassTokens.TextPrimary
+                                        }
                                     )
                                 )
                                 if (isSelectedReason) {
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = Color(0xFFE11D48),
+                                        tint = if (isDark) Color(0xFFFCA5A5) else Color(0xFFE11D48),
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -535,10 +553,18 @@ fun SharePostBottomSheet(
                     )
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = if (selectedContactIds.isNotEmpty()) Color(0xFFEEF2FF) else Color(0xFFF8FAFC),
+                        color = if (selectedContactIds.isNotEmpty()) {
+                            if (isDark) Color(0xFF1E1B4B) else Color(0xFFEEF2FF)
+                        } else {
+                            if (isDark) Color(0xFF0F172A) else Color(0xFFF8FAFC)
+                        },
                         border = BorderStroke(
                             1.dp,
-                            if (selectedContactIds.isNotEmpty()) Color(0xFFC7D2FE) else Color(0xFFE2E8F0)
+                            if (selectedContactIds.isNotEmpty()) {
+                                if (isDark) Color(0xFF4F46E5) else Color(0xFFC7D2FE)
+                            } else {
+                                PlaspamGlassTokens.CoolBorder
+                            }
                         )
                     ) {
                         Text(
@@ -603,10 +629,11 @@ fun SharePostBottomSheet(
                                                 )
                                             } else {
                                                 Brush.linearGradient(
-                                                    colors = listOf(
-                                                        Color(0xFFE2E8F0),
-                                                        Color(0xFFC7D2FE)
-                                                    )
+                                                    colors = if (isDark) {
+                                                        listOf(Color(0xFF1E293B), Color(0xFF334155))
+                                                    } else {
+                                                        listOf(Color(0xFFE2E8F0), Color(0xFFC7D2FE))
+                                                    }
                                                 )
                                             },
                                             shape = CircleShape
@@ -628,7 +655,7 @@ fun SharePostBottomSheet(
                                                 ),
                                                 CircleShape
                                             )
-                                            .border(1.5.dp, Color.White, CircleShape),
+                                            .border(1.5.dp, PlaspamGlassTokens.PrimaryBackground, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -783,7 +810,10 @@ fun SharePostBottomSheet(
                             Box(
                                 modifier = Modifier
                                     .size(46.dp)
-                                    .plaspam3DGlassOrb(elevation = 4.dp, tint = Color(0xFFEEF2FF)),
+                                    .plaspam3DGlassOrb(
+                                        elevation = 4.dp,
+                                        tint = if (isDark) Color(0xFF1E1B4B) else Color(0xFFEEF2FF)
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(

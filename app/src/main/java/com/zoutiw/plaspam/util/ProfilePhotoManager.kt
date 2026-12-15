@@ -55,6 +55,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
@@ -246,10 +247,11 @@ fun ProfilePhotoSetupSheet(
         }
     }
 
+    val isDark = LocalIsDarkTheme.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(Color.Black.copy(alpha = if (isDark) 0.72f else 0.6f))
             .clickable { onDismiss() }
             .testTag("profile_photo_setup_sheet"),
         contentAlignment = Alignment.BottomCenter
@@ -259,8 +261,8 @@ fun ProfilePhotoSetupSheet(
                 .fillMaxWidth()
                 .clickable(enabled = false) {},
             shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp
+            color = PlaspamGlassTokens.PrimaryBackground,
+            tonalElevation = if (isDark) 0.dp else 8.dp
         ) {
             Column(
                 modifier = Modifier
@@ -275,7 +277,7 @@ fun ProfilePhotoSetupSheet(
                         .width(42.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Color(0xFFCBD5E1))
+                        .background(PlaspamGlassTokens.CoolBorder)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -514,8 +516,12 @@ fun ProfilePhotoSetupSheet(
                             .minimumInteractiveComponentSize()
                             .height(42.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFFEF2F2))
-                            .border(1.dp, Color(0xFFFECACA), RoundedCornerShape(14.dp))
+                            .background(if (isDark) Color(0xFF3F1219) else Color(0xFFFEF2F2))
+                            .border(
+                                1.dp,
+                                if (isDark) Color(0xFFEF4444).copy(alpha = 0.55f) else Color(0xFFFECACA),
+                                RoundedCornerShape(14.dp)
+                            )
                             .clickable {
                                 onPhotoSelected(ProfilePhotoManager.DEFAULT_AVATAR_URL)
                                 onDismiss()
@@ -530,12 +536,12 @@ fun ProfilePhotoSetupSheet(
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
                                 contentDescription = null,
-                                tint = Color(0xFFDC2626),
+                                tint = if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626),
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Retire foto pwofil la",
-                                color = Color(0xFFDC2626),
+                                color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.5.sp
                             )

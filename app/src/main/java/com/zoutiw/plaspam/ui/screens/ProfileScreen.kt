@@ -1026,13 +1026,17 @@ fun ProfileScreen(
                 editName.trim().isNotBlank() &&
                 !isUsernameInvalidOrBlocked
 
+            val isDarkSheet = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
             val fieldColors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = PlaspamGlassTokens.PrimaryIndigo,
-                unfocusedBorderColor = Color(0xFFCBD5E1),
+                unfocusedBorderColor = PlaspamGlassTokens.CoolBorder,
                 errorBorderColor = MaterialTheme.colorScheme.error,
                 focusedLabelColor = PlaspamGlassTokens.PrimaryIndigo,
-                unfocusedContainerColor = Color(0xFFFBFDFF),
-                focusedContainerColor = Color.White
+                unfocusedLabelColor = PlaspamGlassTokens.TextSecondary,
+                focusedTextColor = PlaspamGlassTokens.TextPrimary,
+                unfocusedTextColor = PlaspamGlassTokens.TextPrimary,
+                unfocusedContainerColor = if (isDarkSheet) Color(0xFF0F172A) else Color(0xFFFBFDFF),
+                focusedContainerColor = if (isDarkSheet) Color(0xFF131D31) else Color.White
             )
 
             Box(
@@ -1045,10 +1049,11 @@ fun ProfileScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = false) {},
+                        .clickable(enabled = false) {}
+                        .testTag("profile_edit_details_sheet"),
                     shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 8.dp
+                    color = PlaspamGlassTokens.PrimaryBackground,
+                    tonalElevation = if (isDarkSheet) 0.dp else 8.dp
                 ) {
                     Column(
                         modifier = Modifier
@@ -1065,7 +1070,7 @@ fun ProfileScreen(
                                 .width(42.dp)
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(Color(0xFFCBD5E1))
+                                .background(PlaspamGlassTokens.CoolBorder)
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
@@ -1457,28 +1462,28 @@ fun ProfileScreen(
                                     val (statusText, statusColor, statusBg) = when (statusSnapshot) {
                                         is UsernameAvailabilityStatus.Available -> Triple(
                                             "✓ @${statusSnapshot.normalizedUsername} disponib",
-                                            Color(0xFF047857),
-                                            Color(0xFFECFDF5)
+                                            if (isDarkSheet) Color(0xFF34D399) else Color(0xFF047857),
+                                            if (isDarkSheet) Color(0xFF064E3B) else Color(0xFFECFDF5)
                                         )
                                         is UsernameAvailabilityStatus.InvalidOrReserved -> Triple(
                                             statusSnapshot.message,
-                                            MaterialTheme.colorScheme.error,
-                                            Color(0xFFFEF2F2)
+                                            if (isDarkSheet) Color(0xFFFCA5A5) else MaterialTheme.colorScheme.error,
+                                            if (isDarkSheet) Color(0xFF3F1219) else Color(0xFFFEF2F2)
                                         )
                                         is UsernameAvailabilityStatus.Taken -> Triple(
                                             statusSnapshot.message,
-                                            MaterialTheme.colorScheme.error,
-                                            Color(0xFFFEF2F2)
+                                            if (isDarkSheet) Color(0xFFFCA5A5) else MaterialTheme.colorScheme.error,
+                                            if (isDarkSheet) Color(0xFF3F1219) else Color(0xFFFEF2F2)
                                         )
                                         is UsernameAvailabilityStatus.MonthlyLimitReached -> Triple(
                                             statusSnapshot.message,
-                                            MaterialTheme.colorScheme.error,
-                                            Color(0xFFFEF2F2)
+                                            if (isDarkSheet) Color(0xFFFCA5A5) else MaterialTheme.colorScheme.error,
+                                            if (isDarkSheet) Color(0xFF3F1219) else Color(0xFFFEF2F2)
                                         )
                                         is UsernameAvailabilityStatus.Error -> Triple(
                                             statusSnapshot.message,
-                                            MaterialTheme.colorScheme.error,
-                                            Color(0xFFFEF2F2)
+                                            if (isDarkSheet) Color(0xFFFCA5A5) else MaterialTheme.colorScheme.error,
+                                            if (isDarkSheet) Color(0xFF3F1219) else Color(0xFFFEF2F2)
                                         )
                                         is UsernameAvailabilityStatus.Unchanged -> Triple("", Color.Unspecified, Color.Transparent)
                                     }
@@ -1571,7 +1576,7 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFFFEF2F2))
+                                    .background(if (isDarkSheet) Color(0xFF3F1219) else Color(0xFFFEF2F2))
                                     .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                                     .testTag("edit_profile_error_banner")
@@ -2514,9 +2519,10 @@ private fun ProfileHeaderAndIdentitySection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PlaspamGlassTokens.PrimaryWhite)
+            .background(PlaspamGlassTokens.PrimaryBackground)
             .statusBarsPadding()
     ) {
+        val isDarkHeader = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
         Box(modifier = Modifier.fillMaxWidth()) {
             // 1. Full-Width Cover Banner Reaching Directly Under Native Status Bar
             // (0.dp horizontal padding, flat top corners, 22.dp rounded bottom corners)
@@ -2528,11 +2534,19 @@ private fun ProfileHeaderAndIdentitySection(
                     .border(
                         width = 1.5.dp,
                         brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFFFFFFFF).copy(alpha = 0.7f),
-                                Color(0xFFC7D2FE),
-                                Color(0xFFE9D5FF)
-                            )
+                            colors = if (isDarkHeader) {
+                                listOf(
+                                    Color(0xFF334155),
+                                    Color(0xFF312E81),
+                                    Color(0xFF4C1D95)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFFFFFFF).copy(alpha = 0.7f),
+                                    Color(0xFFC7D2FE),
+                                    Color(0xFFE9D5FF)
+                                )
+                            }
                         ),
                         shape = coverBannerShape
                     )
@@ -2923,7 +2937,7 @@ private fun ProfileHeaderAndIdentitySection(
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = PlaspamGlassTokens.SubtleIceSurface,
-                                border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                                border = BorderStroke(1.dp, PlaspamGlassTokens.CoolBorder),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50))
                                     .clickable { onOpenPrivacySettings() }
@@ -3004,7 +3018,7 @@ private fun ProfileHeaderAndIdentitySection(
                                 gradient = PlaspamGlassTokens.GlossyVioletPinkGradient,
                                 shadowColor = Color(0x447C3AED)
                             )
-                            .border(2.dp, Color.White, CircleShape)
+                            .border(2.dp, PlaspamGlassTokens.PrimaryBackground, CircleShape)
                             .clickable { onAvatarCameraClick() }
                             .testTag("profile_avatar_camera_badge"),
                         contentAlignment = Alignment.Center
@@ -3023,7 +3037,7 @@ private fun ProfileHeaderAndIdentitySection(
                             .padding(end = 4.dp, bottom = 4.dp)
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(Color.White)
+                            .background(PlaspamGlassTokens.PrimaryBackground)
                             .padding(2.5.dp)
                             .background(
                                 brush = Brush.verticalGradient(
@@ -3257,7 +3271,7 @@ private fun ProfileStatisticDivider() {
         modifier = Modifier
             .width(1.dp)
             .height(30.dp)
-            .background(Color(0xFFE2E8F0))
+            .background(PlaspamGlassTokens.CoolBorder)
     )
 }
 
@@ -3322,7 +3336,7 @@ private fun ProfileContentTabsRow(
                     Icon(
                         imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
                         contentDescription = null,
-                        tint = if (isSelected) Color.White else Color(0xFF334155),
+                        tint = if (isSelected) Color.White else PlaspamGlassTokens.TextPrimary,
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -3332,7 +3346,7 @@ private fun ProfileContentTabsRow(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold
                         ),
-                        color = if (isSelected) Color.White else Color(0xFF334155),
+                        color = if (isSelected) Color.White else PlaspamGlassTokens.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

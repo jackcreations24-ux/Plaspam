@@ -336,6 +336,10 @@ fun PostCard(
     val customReaction = reactionsMap[post.id]
     var reactionSpringTrigger by remember(post.id) { mutableIntStateOf(0) }
 
+    val isDark = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
+    val cardBg = if (isDark) Color(0xFF0B1120) else PlaspamGlassTokens.PrimaryWhite
+    val cardBorder = if (isDark) Color(0xFF1E293B) else PlaspamGlassTokens.CoolBorder
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -343,13 +347,13 @@ fun PostCard(
             .plaspamWhiteGlassCard(
                 cornerRadius = 22.dp,
                 elevation = 4.dp,
-                surfaceColor = PlaspamGlassTokens.PrimaryWhite,
-                secondaryColor = PlaspamGlassTokens.PrimaryWhite
+                surfaceColor = cardBg,
+                secondaryColor = cardBg
             )
             .testTag("post_card_${post.id}"),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = PlaspamGlassTokens.PrimaryWhite
+            containerColor = cardBg
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 0.dp,
@@ -357,7 +361,7 @@ fun PostCard(
         ),
         border = BorderStroke(
             width = 1.dp,
-            color = PlaspamGlassTokens.CoolBorder
+            color = cardBorder
         )
     ) {
         Column(
@@ -1146,16 +1150,17 @@ fun PostContent(
                     .distinct()
                     .take(3)
                     .forEach { tag ->
+                        val isDarkTag = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color(0xFFF0F4FF),
-                            border = BorderStroke(1.dp, Color(0xFFDCE4FF))
+                            color = if (isDarkTag) Color(0xFF1E1B4B) else Color(0xFFF0F4FF),
+                            border = BorderStroke(1.dp, if (isDarkTag) Color(0xFF3730A3) else Color(0xFFDCE4FF))
                         ) {
                             Text(
                                 text = "#$tag",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = PlaspamGlassTokens.PrimaryIndigo,
+                                color = if (isDarkTag) Color(0xFFC7D2FE) else PlaspamGlassTokens.PrimaryIndigo,
                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp)
                             )
                         }

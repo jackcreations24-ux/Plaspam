@@ -55,14 +55,14 @@ val DarkGlassColorScheme =
     onSecondaryContainer = Color(0xFFF3E8FF),
     tertiary = PlaspamHighlightPink,
     onTertiary = Color.White,
-    background = Color(0xFF0F172A),
+    background = Color(0xFF000000),
     onBackground = Color(0xFFF8FAFC),
-    surface = Color(0xFF1E293B),
+    surface = Color(0xFF0B1120),
     onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF334155),
+    surfaceVariant = Color(0xFF131D31),
     onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF475569),
-    outlineVariant = Color(0x33475569),
+    outline = Color(0xFF334155),
+    outlineVariant = Color(0x33334155),
   )
 
 @Composable

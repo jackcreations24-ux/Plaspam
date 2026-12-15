@@ -132,6 +132,7 @@ import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.repository.EmojiRepository
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.PlaspamRose
@@ -468,19 +469,20 @@ fun ChatLongPressContextualHeader(
                 )
             }
 
+            val isDark = LocalIsDarkTheme.current
             val menuShape = RoundedCornerShape(22.dp)
             DropdownMenu(
                 expanded = showSelectionMoreMenu,
                 onDismissRequest = { showSelectionMoreMenu = false },
                 shape = menuShape,
-                containerColor = Color.White.copy(alpha = 0.96f),
+                containerColor = if (isDark) Color(0xFF0B1120).copy(alpha = 0.98f) else Color.White.copy(alpha = 0.96f),
                 tonalElevation = 0.dp,
                 shadowElevation = 14.dp,
                 border = BorderStroke(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White,
+                            if (isDark) Color(0xFF1E293B) else Color.White,
                             PlaspamGlassTokens.CoolBorder,
                             bgPreset.accentColor.copy(alpha = 0.45f)
                         )
@@ -491,8 +493,8 @@ fun ChatLongPressContextualHeader(
                     .background(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.97f),
-                                PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
+                                if (isDark) Color(0xFF0B1120).copy(alpha = 0.98f) else Color.White.copy(alpha = 0.97f),
+                                if (isDark) Color(0xFF111827).copy(alpha = 0.96f) else PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
                             )
                         ),
                         shape = menuShape
@@ -919,7 +921,7 @@ fun ChatForwardMessageContactsModal(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         modifier = Modifier.testTag("chat_forward_contacts_modal")
     ) {
@@ -1209,7 +1211,7 @@ fun ChatForwardMessageContactsModal(
                                     modifier = Modifier
                                         .size(11.dp)
                                         .background(PlaspamEmerald, CircleShape)
-                                        .border(1.8.dp, Color.White, CircleShape)
+                                        .border(1.8.dp, PlaspamGlassTokens.PrimaryWhite, CircleShape)
                                         .align(Alignment.BottomEnd)
                                 )
                             }
@@ -1253,7 +1255,7 @@ fun ChatForwardMessageContactsModal(
                                     .size(26.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (isSelected) sourcePreset.accentColor else Color.White
+                                        if (isSelected) sourcePreset.accentColor else PlaspamGlassTokens.SubtleIceSurface
                                     )
                                     .border(
                                         width = 1.5.dp,
@@ -1402,10 +1404,11 @@ fun ChatConversationQrScreen(
         }
     }
 
+    val isDark = LocalIsDarkTheme.current
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(PlaspamGlassTokens.PrimaryWhite)
+            .background(PlaspamGlassTokens.PrimaryBackground)
             .testTag("chat_qr_code_screen")
     ) {
         // 1. 3D Glassmorphism QR Screen Header with Share Button
@@ -1423,8 +1426,8 @@ fun ChatConversationQrScreen(
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.97f),
-                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
+                            if (isDark) Color(0xFF0B1120).copy(alpha = 0.98f) else Color.White.copy(alpha = 0.97f),
+                            if (isDark) Color(0xFF0F172A).copy(alpha = 0.96f) else PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
                         )
                     ),
                     shape = headerShape
@@ -1433,7 +1436,7 @@ fun ChatConversationQrScreen(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White,
+                            if (isDark) Color(0xFF1E293B) else Color.White,
                             PlaspamGlassTokens.CoolBorder,
                             bgPreset.accentColor.copy(alpha = 0.45f)
                         )
@@ -2252,6 +2255,7 @@ fun ChatClearAllMessagesConfirmDialog(
     var keepLocked by remember { mutableStateOf(lockedMessagesCount > 0) }
 
     Dialog(onDismissRequest = onDismiss) {
+        val isDark = LocalIsDarkTheme.current
         val cardShape = RoundedCornerShape(26.dp)
         Box(
             modifier = Modifier
@@ -2266,8 +2270,8 @@ fun ChatClearAllMessagesConfirmDialog(
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.98f),
-                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.95f)
+                            if (isDark) Color(0xFF0B1120).copy(alpha = 0.99f) else Color.White.copy(alpha = 0.98f),
+                            if (isDark) Color(0xFF111827).copy(alpha = 0.97f) else PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.95f)
                         )
                     ),
                     shape = cardShape
@@ -2276,7 +2280,7 @@ fun ChatClearAllMessagesConfirmDialog(
                     width = 1.2.dp,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White,
+                            if (isDark) Color(0xFF1E293B) else Color.White,
                             bgPreset.accentColor.copy(alpha = 0.45f),
                             PlaspamRose.copy(alpha = 0.35f)
                         )
@@ -2293,7 +2297,10 @@ fun ChatClearAllMessagesConfirmDialog(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .plaspam3DGlassOrb(elevation = 4.dp, tint = Color(0xFFFCE7F3)),
+                        .plaspam3DGlassOrb(
+                            elevation = 4.dp,
+                            tint = if (isDark) Color(0xFF3F1219) else Color(0xFFFCE7F3)
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -2330,7 +2337,7 @@ fun ChatClearAllMessagesConfirmDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFFFEF3C7).copy(alpha = 0.65f))
+                            .background(if (isDark) Color(0xFF3A2506) else Color(0xFFFEF3C7).copy(alpha = 0.65f))
                             .border(
                                 width = 1.dp,
                                 color = Color(0xFFF59E0B).copy(alpha = 0.45f),
@@ -2350,7 +2357,7 @@ fun ChatClearAllMessagesConfirmDialog(
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = Color(0xFFD97706),
+                                tint = if (isDark) Color(0xFFFCD34D) else Color(0xFFD97706),
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
@@ -2359,14 +2366,16 @@ fun ChatClearAllMessagesConfirmDialog(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
                                 ),
-                                color = Color(0xFF92400E)
+                                color = if (isDark) Color(0xFFFDE68A) else Color(0xFF92400E)
                             )
                         }
                         Box(
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
-                                .background(if (keepLocked) Color(0xFFD97706) else Color.White)
+                                .background(
+                                    if (keepLocked) Color(0xFFD97706) else PlaspamGlassTokens.SubtleIceSurface
+                                )
                                 .border(1.dp, Color(0xFFD97706), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
@@ -2482,6 +2491,7 @@ fun ChatMuteNotificationsModal(
         )
     }
 
+    val isDark = LocalIsDarkTheme.current
     Dialog(onDismissRequest = onDismiss) {
         val cardShape = RoundedCornerShape(28.dp)
         Box(
@@ -2497,8 +2507,8 @@ fun ChatMuteNotificationsModal(
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.98f),
-                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.95f)
+                            if (isDark) Color(0xFF0B1120).copy(alpha = 0.99f) else Color.White.copy(alpha = 0.98f),
+                            if (isDark) Color(0xFF111827).copy(alpha = 0.97f) else PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.95f)
                         )
                     ),
                     shape = cardShape
@@ -2507,7 +2517,7 @@ fun ChatMuteNotificationsModal(
                     width = 1.2.dp,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White,
+                            if (isDark) Color(0xFF1E293B) else Color.White,
                             bgPreset.accentColor.copy(alpha = 0.45f),
                             PlaspamGlassTokens.CoolBorder
                         )
@@ -2539,7 +2549,7 @@ fun ChatMuteNotificationsModal(
                                     elevation = 4.dp,
                                     isActive = true,
                                     tint = if (phoneSyncState.effectiveMuted) {
-                                        Color(0xFFFEF3C7)
+                                        if (isDark) Color(0xFF3A2506) else Color(0xFFFEF3C7)
                                     } else {
                                         bgPreset.accentColor.copy(alpha = 0.14f)
                                     }
@@ -2554,7 +2564,7 @@ fun ChatMuteNotificationsModal(
                                 },
                                 contentDescription = null,
                                 tint = if (phoneSyncState.effectiveMuted) {
-                                    Color(0xFFD97706)
+                                    if (isDark) Color(0xFFFCD34D) else Color(0xFFD97706)
                                 } else {
                                     bgPreset.accentColor
                                 },
@@ -2655,9 +2665,9 @@ fun ChatMuteNotificationsModal(
                                 .clip(CircleShape)
                                 .background(
                                     if (phoneSyncState.effectiveMuted) {
-                                        Color(0xFFFEF3C7)
+                                        if (isDark) Color(0xFF3A2506) else Color(0xFFFEF3C7)
                                     } else {
-                                        Color(0xFFD1FAE5)
+                                        if (isDark) Color(0xFF064E3B) else Color(0xFFD1FAE5)
                                     }
                                 )
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
@@ -2669,9 +2679,9 @@ fun ChatMuteNotificationsModal(
                                     fontSize = 10.sp
                                 ),
                                 color = if (phoneSyncState.effectiveMuted) {
-                                    Color(0xFFB45309)
+                                    if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309)
                                 } else {
-                                    Color(0xFF047857)
+                                    if (isDark) Color(0xFF6EE7B7) else Color(0xFF047857)
                                 }
                             )
                         }
@@ -2704,7 +2714,7 @@ fun ChatMuteNotificationsModal(
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color.White.copy(alpha = 0.85f))
+                                .background(if (isDark) Color(0xFF1E293B) else Color.White.copy(alpha = 0.85f))
                                 .border(0.8.dp, bgPreset.accentColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
                                 .clickable { onOpenPhoneNotificationSettings() }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -2788,7 +2798,7 @@ fun ChatMuteNotificationsModal(
                                     modifier = Modifier
                                         .size(22.dp)
                                         .clip(CircleShape)
-                                        .background(if (isSelected) bgPreset.accentColor else Color.White)
+                                        .background(if (isSelected) bgPreset.accentColor else PlaspamGlassTokens.SubtleIceSurface)
                                         .border(
                                             width = 1.5.dp,
                                             color = if (isSelected) bgPreset.accentColor else PlaspamGlassTokens.CoolBorder,
@@ -2856,7 +2866,7 @@ fun ChatMuteNotificationsModal(
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
-                                .background(if (showSilentVisual) bgPreset.accentColor else Color.White)
+                                .background(if (showSilentVisual) bgPreset.accentColor else PlaspamGlassTokens.SubtleIceSurface)
                                 .border(1.2.dp, bgPreset.accentColor, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
@@ -2915,7 +2925,7 @@ fun ChatMuteNotificationsModal(
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
-                                .background(if (vibrateEnabled) bgPreset.accentColor else Color.White)
+                                .background(if (vibrateEnabled) bgPreset.accentColor else PlaspamGlassTokens.SubtleIceSurface)
                                 .border(1.2.dp, bgPreset.accentColor, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
@@ -2936,7 +2946,7 @@ fun ChatMuteNotificationsModal(
                     Surface(
                         onClick = onUnmute,
                         shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFECFDF5),
+                        color = if (isDark) Color(0xFF064E3B) else Color(0xFFECFDF5),
                         border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.55f)),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2952,7 +2962,7 @@ fun ChatMuteNotificationsModal(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = null,
-                                tint = Color(0xFF047857),
+                                tint = if (isDark) Color(0xFF6EE7B7) else Color(0xFF047857),
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -2962,7 +2972,7 @@ fun ChatMuteNotificationsModal(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 12.5.sp
                                 ),
-                                color = Color(0xFF047857)
+                                color = if (isDark) Color(0xFF6EE7B7) else Color(0xFF047857)
                             )
                         }
                     }
@@ -3123,11 +3133,12 @@ fun ChatContactInfoModalSheet(
 
     val isMutedNow = muteConfig.isCurrentlyActive() || phoneSyncState.effectiveMuted
 
+    val isDark = LocalIsDarkTheme.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = Color.Transparent,
-        scrimColor = Color(0xFF0F172A).copy(alpha = 0.28f),
+        scrimColor = Color.Black.copy(alpha = if (isDark) 0.72f else 0.32f),
         dragHandle = null,
         modifier = Modifier.testTag("chat_contact_info_modal")
     ) {
@@ -3135,6 +3146,7 @@ fun ChatContactInfoModalSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("chat_contact_info_sheet_content")
                 .shadow(
                     elevation = 16.dp,
                     shape = sheetShape,
@@ -3144,11 +3156,19 @@ fun ChatContactInfoModalSheet(
                 .clip(sheetShape)
                 .background(
                     brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.98f),
-                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.96f),
-                            PlaspamGlassTokens.PrimaryWhite
-                        )
+                        colors = if (isDark) {
+                            listOf(
+                                Color(0xFF050814),
+                                Color(0xFF000000),
+                                Color(0xFF000000)
+                            )
+                        } else {
+                            listOf(
+                                Color.White.copy(alpha = 0.98f),
+                                PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.96f),
+                                PlaspamGlassTokens.PrimaryWhite
+                            )
+                        }
                     ),
                     shape = sheetShape
                 )
@@ -3156,7 +3176,7 @@ fun ChatContactInfoModalSheet(
                     width = 1.dp,
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            Color.White,
+                            if (isDark) Color(0xFF1E293B) else Color.White,
                             bgPreset.accentColor.copy(alpha = 0.28f),
                             PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.18f)
                         )
@@ -3281,7 +3301,7 @@ fun ChatContactInfoModalSheet(
                                 width = 3.dp,
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        Color.White,
+                                        if (isDark) Color(0xFF1E293B) else Color.White,
                                         bgPreset.accentColor.copy(alpha = 0.55f),
                                         PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.55f)
                                     )
@@ -3308,7 +3328,7 @@ fun ChatContactInfoModalSheet(
                                     if (contactCustomInfo.isBlocked) Color(0xFFEF4444) else PlaspamEmerald,
                                     CircleShape
                                 )
-                                .border(2.5.dp, Color.White, CircleShape)
+                                .border(2.5.dp, if (isDark) Color(0xFF000000) else Color.White, CircleShape)
                                 .align(Alignment.BottomEnd)
                         )
                     }
@@ -3447,8 +3467,8 @@ fun ChatContactInfoModalSheet(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color(0xFFFEE2E2))
-                                .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.5f), CircleShape)
+                                .background(if (isDark) Color(0xFF3F1219) else Color(0xFFFEE2E2))
+                                .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.55f), CircleShape)
                                 .padding(horizontal = 12.dp, vertical = 4.dp)
                         ) {
                             Text(
@@ -3457,7 +3477,7 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.sp
                                 ),
-                                color = Color(0xFFB91C1C)
+                                color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C)
                             )
                         }
                     }
@@ -4320,11 +4340,15 @@ fun ChatContactInfoModalSheet(
                 Surface(
                     onClick = onToggleBlockContact,
                     shape = RoundedCornerShape(14.dp),
-                    color = if (contactCustomInfo.isBlocked) Color(0xFFECFDF5) else Color(0xFFFEF2F2),
+                    color = if (contactCustomInfo.isBlocked) {
+                        if (isDark) Color(0xFF064E3B) else Color(0xFFECFDF5)
+                    } else {
+                        if (isDark) Color(0xFF3F1219) else Color(0xFFFEF2F2)
+                    },
                     border = BorderStroke(
                         width = 0.9.dp,
                         color = if (contactCustomInfo.isBlocked) Color(0xFF10B981).copy(alpha = 0.5f)
-                        else Color(0xFFEF4444).copy(alpha = 0.4f)
+                        else Color(0xFFEF4444).copy(alpha = 0.45f)
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -4340,7 +4364,11 @@ fun ChatContactInfoModalSheet(
                         Icon(
                             imageVector = if (contactCustomInfo.isBlocked) Icons.Default.LockOpen else Icons.Default.Block,
                             contentDescription = null,
-                            tint = if (contactCustomInfo.isBlocked) Color(0xFF047857) else Color(0xFFDC2626),
+                            tint = if (contactCustomInfo.isBlocked) {
+                                if (isDark) Color(0xFF6EE7B7) else Color(0xFF047857)
+                            } else {
+                                if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
+                            },
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -4353,7 +4381,11 @@ fun ChatContactInfoModalSheet(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 13.sp
                             ),
-                            color = if (contactCustomInfo.isBlocked) Color(0xFF047857) else Color(0xFFDC2626)
+                            color = if (contactCustomInfo.isBlocked) {
+                                if (isDark) Color(0xFF6EE7B7) else Color(0xFF047857)
+                            } else {
+                                if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
+                            }
                         )
                     }
                 }
@@ -4365,8 +4397,8 @@ fun ChatContactInfoModalSheet(
                         onRequestClearMessages()
                     },
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFFFF1F2),
-                    border = BorderStroke(0.9.dp, PlaspamGlassTokens.HighlightPink.copy(alpha = 0.4f)),
+                    color = if (isDark) Color(0xFF2B1020) else Color(0xFFFFF1F2),
+                    border = BorderStroke(0.9.dp, PlaspamGlassTokens.HighlightPink.copy(alpha = 0.45f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -4379,7 +4411,7 @@ fun ChatContactInfoModalSheet(
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
                             contentDescription = null,
-                            tint = PlaspamGlassTokens.HighlightPink,
+                            tint = if (isDark) Color(0xFFF472B6) else PlaspamGlassTokens.HighlightPink,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -4388,7 +4420,7 @@ fun ChatContactInfoModalSheet(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.8.sp
                             ),
-                            color = PlaspamGlassTokens.HighlightPink
+                            color = if (isDark) Color(0xFFF472B6) else PlaspamGlassTokens.HighlightPink
                         )
                     }
                 }
@@ -4400,8 +4432,8 @@ fun ChatContactInfoModalSheet(
                             onRequestDeleteConversation()
                         },
                         shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFFEE2E2),
-                        border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.5f)),
+                        color = if (isDark) Color(0xFF3F1219) else Color(0xFFFEE2E2),
+                        border = BorderStroke(1.dp, Color(0xFFEF4444).copy(alpha = 0.55f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("chat_contact_info_delete_conv_btn")
@@ -4416,7 +4448,7 @@ fun ChatContactInfoModalSheet(
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = null,
-                                tint = Color(0xFFB91C1C),
+                                tint = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C),
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
@@ -4425,7 +4457,7 @@ fun ChatContactInfoModalSheet(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 13.sp
                                 ),
-                                color = Color(0xFFB91C1C)
+                                color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C)
                             )
                         }
                     }
@@ -4548,17 +4580,18 @@ fun ChatDeleteConversationConfirmDialog(
 ) {
     var resetBackgroundToo by remember { mutableStateOf(false) }
 
+    val isDark = LocalIsDarkTheme.current
     Dialog(onDismissRequest = onDismiss) {
         val cardShape = RoundedCornerShape(26.dp)
         Surface(
             shape = cardShape,
-            color = Color.White,
+            color = if (isDark) Color(0xFF0B1120) else Color.White,
             shadowElevation = 18.dp,
             border = BorderStroke(
                 width = 1.2.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.White,
+                        if (isDark) Color(0xFF1E293B) else Color.White,
                         PlaspamGlassTokens.HighlightPink.copy(alpha = 0.55f),
                         PlaspamGlassTokens.CoolBorder
                     )
@@ -4573,11 +4606,19 @@ fun ChatDeleteConversationConfirmDialog(
                     .fillMaxWidth()
                     .background(
                         brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White,
-                                Color(0xFFFFF1F2).copy(alpha = 0.85f),
-                                PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF0B1120),
+                                    Color(0xFF1A0D16),
+                                    Color(0xFF0F172A)
+                                )
+                            } else {
+                                listOf(
+                                    Color.White,
+                                    Color(0xFFFFF1F2).copy(alpha = 0.85f),
+                                    PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f)
+                                )
+                            }
                         )
                     )
                     .padding(horizontal = 20.dp, vertical = 20.dp),
@@ -4593,14 +4634,14 @@ fun ChatDeleteConversationConfirmDialog(
                             .plaspam3DGlassOrb(
                                 elevation = 4.dp,
                                 isActive = true,
-                                tint = Color(0xFFFEE2E2)
+                                tint = if (isDark) Color(0xFF3F1219) else Color(0xFFFEE2E2)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = null,
-                            tint = Color(0xFFDC2626),
+                            tint = if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626),
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -4637,7 +4678,7 @@ fun ChatDeleteConversationConfirmDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.85f))
+                        .background(if (isDark) Color(0xFF0F172A) else Color.White.copy(alpha = 0.85f))
                         .border(0.8.dp, PlaspamGlassTokens.CoolBorder, RoundedCornerShape(14.dp))
                         .clickable { resetBackgroundToo = !resetBackgroundToo }
                         .padding(horizontal = 12.dp, vertical = 10.dp)
@@ -4658,7 +4699,7 @@ fun ChatDeleteConversationConfirmDialog(
                         modifier = Modifier
                             .size(20.dp)
                             .clip(CircleShape)
-                            .background(if (resetBackgroundToo) bgPreset.accentColor else Color.White)
+                            .background(if (resetBackgroundToo) bgPreset.accentColor else PlaspamGlassTokens.SubtleIceSurface)
                             .border(1.2.dp, bgPreset.accentColor, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {

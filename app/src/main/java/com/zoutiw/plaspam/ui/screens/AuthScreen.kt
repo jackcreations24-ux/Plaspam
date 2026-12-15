@@ -72,7 +72,9 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
@@ -144,6 +146,7 @@ import com.zoutiw.plaspam.data.model.AccountStatus
 import com.zoutiw.plaspam.data.model.CountryDialCode
 import com.zoutiw.plaspam.data.model.PhoneNumberValidator
 import com.zoutiw.plaspam.data.model.SUPPORTED_COUNTRIES
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamAmber
 import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
@@ -154,6 +157,9 @@ import com.zoutiw.plaspam.ui.theme.PlaspamSubtleSurface
 import com.zoutiw.plaspam.ui.theme.PlaspamWhiteBackground
 import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
+import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
+import com.zoutiw.plaspam.util.DeviceCountryDetector
+import kotlinx.coroutines.launch
 
 internal data class WelcomeLanguageOption(
     val code: String,
@@ -460,17 +466,16 @@ fun AuthScreen(
                             onAuthError = onAuthError,
                             settingsManager = settingsManager
                         )
-                        AuthStep.PHONE_INPUT -> PhoneInputStepView(
+                        AuthStep.PHONE_INPUT -> GoogleSignInCountryStepView(
                             state = state,
                             onBack = { authViewModel?.navigateBackInAuthFlow() },
                             onSelectCountry = { authViewModel?.selectCountry(it) },
-                            onPhoneChanged = { authViewModel?.onLocalPhoneInputChanged(it) },
-                            onSendCode = {
-                                if (resolvedActivity != null) {
-                                    authViewModel?.requestPhoneVerificationCode(resolvedActivity, isResend = false)
-                                } else {
-                                    onAuthError("Aktivite Android nesesè pou verifikasyon SMS.")
-                                }
+                            onClearCountry = { authViewModel?.clearOptionalCountry() },
+                            onDetectCountryWithLocation = authViewModel?.let { vm ->
+                                { vm.detectCountryFromDeviceLocation(context) }
+                            },
+                            onLocationPermissionDenied = {
+                                authViewModel?.onLocationPermissionDenied()
                             },
                             onAuthSuccess = onAuthSuccess,
                             onAuthError = onAuthError,
@@ -722,9 +727,9 @@ private fun WelcomeStepView(
             text = {
                 Text(
                     text = if (isPrivacy) {
-                        "Plaspam pwoteje done pèsonèl ou ak nimewo telefòn ou. Nimewo telefòn ou sèvi kòm idantite sekirite kont ou epi li pa janm afiche piblikman san otorizasyon w. Kontak ou yo transfòme an anprent SHA-256 sou aparèy ou anvan nenpòt senkronizasyon."
+                        "Plaspam pwoteje done pèsonèl ou ak vi prive ou. Koneksyon an fèt an sekirite dirèkteman ak kont Google ou. Si w chwazi pèmèt lokalizasyon pou detekte peyi w otomatikman, se sèlman non peyi a ki itilize pou pèsonalize eksperyans lokal ou — pozisyon egzak aparèy ou pa janm estoke ni pataje."
                     } else {
-                        "Lè w itilize Plaspam, ou angaje w pou respekte kominote a, pa kreye fo kont, epi pa pibliye kontni ki vyole règ sekirite platfòm nan. Chak kont verifye pa SMS epi asosye ak yon @username inik."
+                        "Lè w itilize Plaspam, ou angaje w pou respekte kominote a, pa kreye fo kont, epi pa pibliye kontni ki vyole règ sekirite platfòm nan. Chak kont konekte an sekirite ak Google epi asosye ak yon @username inik."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -787,14 +792,7 @@ private fun WelcomeStepView(
                         text = { Text("Kontinye ak Google") },
                         onClick = {
                             moreMenuExpanded = false
-                            onGoogleSignInClicked(
-                                context = context,
-                                credentialManager = credentialManager,
-                                onAuthSuccess = onAuthSuccess,
-                                onAuthError = onAuthError,
-                                scope = coroutineScope,
-                                onAuthCancelled = {}
-                            )
+                            onStartPhoneAuth()
                         }
                     )
                 }
@@ -1145,18 +1143,20 @@ private fun WelcomeAnimatedIllustration(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PhoneInputStepView(
+private fun GoogleSignInCountryStepView(
     state: AuthUiState,
     onBack: () -> Unit,
     onSelectCountry: (CountryDialCode) -> Unit,
-    onPhoneChanged: (String) -> Unit,
-    onSendCode: () -> Unit,
+    onClearCountry: () -> Unit,
+    onDetectCountryWithLocation: (() -> Unit)?,
+    onLocationPermissionDenied: () -> Unit,
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     onGoogleSignInStarted: () -> Unit = {},
     onGoogleSignInEnded: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
     val coroutineScope = rememberCoroutineScope()
     val credentialManager = remember(context) {
         runCatching { CredentialManager.create(context) }.getOrNull()
@@ -1164,17 +1164,143 @@ private fun PhoneInputStepView(
 
     var showCountryBottomSheet by remember { mutableStateOf(false) }
     var moreMenuExpanded by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
+    var countryRequiredError by remember { mutableStateOf(false) }
+    var showCountryRequiredDialog by remember { mutableStateOf(false) }
 
-    val isPhoneValid = remember(state.selectedCountry, state.localPhoneInput) {
-        PhoneNumberValidator.isValidForCountry(state.selectedCountry, state.localPhoneInput)
+    // Local fallback mirrors for standalone/test composition when no AuthViewModel is attached
+    var localCountryOverride by remember { mutableStateOf<CountryDialCode?>(null) }
+    var localAutoDetected by remember { mutableStateOf(false) }
+    var localDetecting by remember { mutableStateOf(false) }
+    var localLocationNote by remember { mutableStateOf<String?>(null) }
+
+    val effectiveCountry = state.optionalSelectedCountry ?: localCountryOverride
+    val effectiveAutoDetected = if (onDetectCountryWithLocation != null) {
+        state.isCountryAutoDetected
+    } else {
+        state.isCountryAutoDetected || localAutoDetected
+    }
+    val effectiveDetecting = state.isDetectingCountry || localDetecting
+    val effectiveLocationMessage = state.countryLocationMessage ?: localLocationNote
+
+    LaunchedEffect(effectiveCountry) {
+        if (effectiveCountry != null) {
+            countryRequiredError = false
+            showCountryRequiredDialog = false
+        }
+    }
+
+    fun runLocationDetection() {
+        if (onDetectCountryWithLocation != null) {
+            onDetectCountryWithLocation()
+            return
+        }
+        coroutineScope.launch {
+            localDetecting = true
+            when (val result = DeviceCountryDetector.detectCountryFromDeviceLocation(context)) {
+                is DeviceCountryDetector.DetectionResult.Detected -> {
+                    localCountryOverride = result.country
+                    localAutoDetected = true
+                    localLocationNote = "Peyi ou detekte otomatikman: ${result.country.flagEmoji} ${result.country.name}"
+                    countryRequiredError = false
+                    showCountryRequiredDialog = false
+                    onSelectCountry(result.country)
+                }
+                DeviceCountryDetector.DetectionResult.PermissionRequired -> {
+                    localLocationNote = "Pèmèt lokalizasyon aparèy la pou detekte peyi w otomatikman, oswa chwazi l manyèlman."
+                }
+                DeviceCountryDetector.DetectionResult.Unavailable -> {
+                    localLocationNote = "Nou pa t ka detekte peyi a otomatikman. Tanpri chwazi peyi ou manyèlman nan lis la."
+                }
+            }
+            localDetecting = false
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            runLocationDetection()
+        } else {
+            localAutoDetected = false
+            localLocationNote = "Lokalizasyon pa aktive. Ou ka chwazi peyi ou manyèlman nan lis la."
+            onLocationPermissionDenied()
+        }
+    }
+
+    // Si itilizatè a te deja otorize lokalizasyon an, detekte peyi a otomatikman san entèripsyon
+    LaunchedEffect(Unit) {
+        if (effectiveCountry == null && DeviceCountryDetector.hasCoarseLocationPermission(context)) {
+            runLocationDetection()
+        }
+    }
+
+    if (showCountryRequiredDialog) {
+        AlertDialog(
+            onDismissRequest = { showCountryRequiredDialog = false },
+            containerColor = PlaspamGlassTokens.PrimaryBackground,
+            title = {
+                Text(
+                    text = "Chwazi peyi ou",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = PlaspamGlassTokens.TextPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "Tanpri chwazi peyi ou anvan ou kontinye ak Google. Ou ka chwazi l nan lis la oswa pèmèt lokalizasyon pou nou detekte l otomatikman.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PlaspamGlassTokens.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCountryRequiredDialog = false
+                        showCountryBottomSheet = true
+                    },
+                    modifier = Modifier.testTag("country_required_pick_btn")
+                ) {
+                    Text(
+                        text = "Chwazi peyi",
+                        fontWeight = FontWeight.Bold,
+                        color = PlaspamGlassTokens.PrimaryIndigo
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showCountryRequiredDialog = false
+                        if (DeviceCountryDetector.hasCoarseLocationPermission(context)) {
+                            runLocationDetection()
+                        } else {
+                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        }
+                    },
+                    modifier = Modifier.testTag("country_required_detect_btn")
+                ) {
+                    Text(
+                        text = "Detekte otomatikman",
+                        fontWeight = FontWeight.SemiBold,
+                        color = PlaspamGlassTokens.TextSecondary
+                    )
+                }
+            },
+            modifier = Modifier.testTag("country_required_dialog")
+        )
     }
 
     if (showCountryBottomSheet) {
         CountryPickerBottomSheet(
             countries = SUPPORTED_COUNTRIES,
-            selectedCountry = state.selectedCountry,
+            selectedCountry = effectiveCountry,
             onSelectCountry = { country ->
+                localCountryOverride = country
+                localAutoDetected = false
+                localLocationNote = null
+                countryRequiredError = false
+                showCountryRequiredDialog = false
                 onSelectCountry(country)
                 showCountryBottomSheet = false
             },
@@ -1189,7 +1315,7 @@ private fun PhoneInputStepView(
             .testTag("phone_input_step_view"),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top Header san tit
+        // Top Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -1201,7 +1327,8 @@ private fun PhoneInputStepView(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Retounen"
+                    contentDescription = "Retounen",
+                    tint = PlaspamGlassTokens.TextPrimary
                 )
             }
 
@@ -1215,26 +1342,32 @@ private fun PhoneInputStepView(
                 }
                 DropdownMenu(
                     expanded = moreMenuExpanded,
-                    onDismissRequest = { moreMenuExpanded = false }
+                    onDismissRequest = { moreMenuExpanded = false },
+                    containerColor = PlaspamGlassTokens.PrimaryWhite
                 ) {
-                    if (!state.isChangingPhoneNumber && state.currentUserId == null) {
-                        DropdownMenuItem(
-                            text = { Text("Kontinye ak Google") },
-                            onClick = {
-                                moreMenuExpanded = false
-                                onGoogleSignInClicked(
-                                    context = context,
-                                    credentialManager = credentialManager,
-                                    onAuthSuccess = onAuthSuccess,
-                                    onAuthError = onAuthError,
-                                    scope = coroutineScope,
-                                    onAuthCancelled = {}
-                                )
-                            }
-                        )
-                    }
                     DropdownMenuItem(
-                        text = { Text("Chwazi yon peyi") },
+                        text = {
+                            Text(
+                                text = "Detekte peyi m otomatikman",
+                                color = PlaspamGlassTokens.TextPrimary
+                            )
+                        },
+                        onClick = {
+                            moreMenuExpanded = false
+                            if (DeviceCountryDetector.hasCoarseLocationPermission(context)) {
+                                runLocationDetection()
+                            } else {
+                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            }
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Chwazi yon peyi",
+                                color = PlaspamGlassTokens.TextPrimary
+                            )
+                        },
                         onClick = {
                             moreMenuExpanded = false
                             showCountryBottomSheet = true
@@ -1244,254 +1377,345 @@ private fun PhoneInputStepView(
             }
         }
 
-        // Koòdone yo plase yon tikras pi ba
-        Spacer(modifier = Modifier.height(26.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // Deskripsyon ak enfòmasyon klè pou itilizatè a
-        Column(
+        // Badge sekirite ak idantite Google
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 380.dp)
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = "Chwazi peyi ou epi antre nimewo telefòn ou pou nou ka voye yon kòd verifikasyon ba ou. Sa ap pèmèt ou verifye nimewo ou epi konekte ak Plaspam.",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 14.5.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.Normal
-                ),
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = "Plaspam pral voye yon SMS pou verifye nimewo telefòn ou.",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium
-                ),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                textAlign = TextAlign.Center
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Seleksyon peyi senp ak liy anba (san bòdi kat)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 360.dp)
-                .clickable { showCountryBottomSheet = true }
-                .testTag("country_selector_btn")
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 10.dp, horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = state.selectedCountry.flagEmoji,
-                        fontSize = 20.sp
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = if (isDark) 0.24f else 0.14f),
+                            PlaspamSecondaryAccent.copy(alpha = if (isDark) 0.20f else 0.12f)
+                        )
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = state.selectedCountry.name,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Default.ExpandMore,
-                    contentDescription = "Chwazi peyi",
-                    tint = MaterialTheme.colorScheme.primary
                 )
-            }
-            HorizontalDivider(
-                thickness = 1.5.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                .border(
+                    width = 1.dp,
+                    color = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.35f),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.VerifiedUser,
+                contentDescription = "Koneksyon sekirize",
+                tint = PlaspamGlassTokens.PrimaryIndigo,
+                modifier = Modifier.size(30.dp)
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Liy Kòd Peyi + Nimewo Telefòn senp san bòdi kat
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 360.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Column(
-                modifier = Modifier
-                    .width(84.dp)
-                    .clickable { showCountryBottomSheet = true }
-            ) {
-                Text(
-                    text = state.selectedCountry.dialCode,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
-                )
-                HorizontalDivider(
-                    thickness = 1.5.dp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                TextField(
-                    value = state.localPhoneInput,
-                    onValueChange = onPhoneChanged,
-                    placeholder = {
-                        Text(
-                            text = "Nimewo telefòn",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Phone,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            if (isPhoneValid) onSendCode()
-                        }
-                    ),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        disabledContainerColor = Color.Transparent,
-                        focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                        unfocusedIndicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("phone_number_input")
-                )
-            }
-        }
-
-        // Bouton kontinye plase tou pre pa anba input nimewo a, byen kalkile san padding initil
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = {
-                focusManager.clearFocus()
-                onSendCode()
-            },
-            enabled = !state.isLoading && state.localPhoneInput.isNotBlank(),
-            shape = RoundedCornerShape(26.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                disabledContainerColor = if (state.isLoading) MaterialTheme.colorScheme.primary.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                disabledContentColor = if (state.isLoading) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 360.dp)
-                .height(50.dp)
-                .testTag("send_otp_btn")
-        ) {
-            if (state.isLoading) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .testTag("continue_button_loading_spinner"),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.4.dp
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "N ap voye kòd la...",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-            } else {
-                Text("Kontinye", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            }
-        }
-
-        // Separasyon - oswa -
-        Spacer(modifier = Modifier.height(22.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 360.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HorizontalDivider(
-                modifier = Modifier.weight(1f),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            )
-            Text(
-                text = "— oswa —",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.padding(horizontal = 14.dp)
-            )
-            HorizontalDivider(
-                modifier = Modifier.weight(1f),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Ti detay eksplikasyon pou ede itilizatè a
+        // Tit klè pou koneksyon Google sèlman
         Text(
-            text = "Ekonomize tan lè ou itilize Google pou kreye kont Plaspam ou.",
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.5.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.Normal
+            text = "Konekte ak kont Google ou",
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp
             ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = PlaspamGlassTokens.TextPrimary,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 360.dp)
-                .padding(horizontal = 8.dp)
+                .widthIn(max = 380.dp)
+                .padding(horizontal = 12.dp)
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // Bouton Kontinye ak Google ak bèl icon Google 3D koulè natirèl klere kou diaman
+        // Eksplikasyon klè sou kijan koneksyon Google ak peyi/lokalizasyon an mache (ranplase enfòmasyon SMS yo)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 380.dp)
+                .plaspamWhiteGlassCard(cornerRadius = 18.dp, elevation = 3.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .testTag("auth_how_it_works_card"),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Kijan koneksyon an mache",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                ),
+                color = PlaspamGlassTokens.PrimaryIndigo
+            )
+            Text(
+                text = "Koneksyon sou Plaspam fèt dirèkteman epi an sekirite ak kont Google ou — rapid, senp, san w pa bezwen antre nimewo telefòn ni tann kòd verifikasyon.",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                ),
+                color = PlaspamGlassTokens.TextPrimary
+            )
+            Text(
+                text = "Ou ka pèmèt lokalizasyon aparèy la pou Plaspam detekte peyi w otomatikman epi pèsonalize kontni kominote w la, oswa chwazi peyi w manyèlman nan lis la.",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp
+                ),
+                color = PlaspamGlassTokens.TextSecondary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        // Kat Seleksyon Peyi + Deteksyon Otomatik pa Lokalizasyon
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 380.dp)
+                .plaspamWhiteGlassCard(cornerRadius = 20.dp, elevation = 4.dp)
+                .padding(16.dp)
+                .testTag("optional_country_card"),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Public,
+                        contentDescription = null,
+                        tint = if (countryRequiredError && effectiveCountry == null) PlaspamRose else PlaspamGlassTokens.PrimaryIndigo,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Peyi ou",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp
+                        ),
+                        color = PlaspamGlassTokens.TextPrimary
+                    )
+                }
+
+                // Afiche badge la sèlman lè peyi a detekte otomatikman (pa di ni opsyonèl ni obligatwa)
+                if (effectiveAutoDetected) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(PlaspamEmerald.copy(alpha = if (isDark) 0.20f else 0.14f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "Detekte otomatikman",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp
+                            ),
+                            color = PlaspamEmerald
+                        )
+                    }
+                }
+            }
+
+            // Bouton pou chwazi / chanje peyi manyèlman
+            Surface(
+                onClick = {
+                    countryRequiredError = false
+                    showCountryBottomSheet = true
+                },
+                shape = RoundedCornerShape(14.dp),
+                color = if (isDark) Color(0xFF0F172A) else PlaspamGlassTokens.SecondaryPearl,
+                border = BorderStroke(
+                    width = if (countryRequiredError && effectiveCountry == null) 1.5.dp else 1.dp,
+                    color = when {
+                        countryRequiredError && effectiveCountry == null -> PlaspamRose
+                        effectiveCountry != null -> PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.55f)
+                        else -> PlaspamGlassTokens.CoolBorder
+                    }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("country_selector_btn")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        if (effectiveCountry != null) {
+                            Text(
+                                text = effectiveCountry.flagEmoji,
+                                fontSize = 22.sp
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = effectiveCountry.name,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = PlaspamGlassTokens.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Klike pou chanje peyi a",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    color = PlaspamGlassTokens.TextSecondary
+                                )
+                            }
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Public,
+                                contentDescription = null,
+                                tint = if (countryRequiredError) PlaspamRose else PlaspamGlassTokens.TextSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Chwazi peyi ou",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 14.sp
+                                ),
+                                color = if (countryRequiredError) PlaspamRose else PlaspamGlassTokens.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Icon(
+                        imageVector = Icons.Default.ExpandMore,
+                        contentDescription = "Chwazi peyi",
+                        tint = if (countryRequiredError && effectiveCountry == null) PlaspamRose else PlaspamGlassTokens.PrimaryIndigo
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = countryRequiredError && effectiveCountry == null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.testTag("country_required_error_text")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = "Atansyon",
+                        tint = PlaspamRose,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = "Tanpri chwazi peyi ou anvan ou kontinye ak Google.",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = PlaspamRose
+                    )
+                }
+            }
+
+            // Bouton pou mande pèmisyon lokalizasyon epi detekte peyi a otomatikman
+            OutlinedButton(
+                onClick = {
+                    if (DeviceCountryDetector.hasCoarseLocationPermission(context)) {
+                        runLocationDetection()
+                    } else {
+                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    }
+                },
+                enabled = !effectiveDetecting,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.55f)
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = if (isDark) 0.14f else 0.07f),
+                    contentColor = PlaspamGlassTokens.PrimaryIndigo
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("detect_country_location_btn")
+            ) {
+                if (effectiveDetecting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = PlaspamGlassTokens.PrimaryIndigo,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "N ap detekte peyi w...",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.MyLocation,
+                        contentDescription = "Lokalize aparèy la",
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (effectiveCountry != null && effectiveAutoDetected) {
+                            "Re-detekte peyi m ak lokalizasyon"
+                        } else {
+                            "Pèmèt lokalizasyon pou detekte peyi m"
+                        },
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (!effectiveLocationMessage.isNullOrBlank()) {
+                Text(
+                    text = effectiveLocationMessage,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = if (effectiveAutoDetected) PlaspamEmerald else PlaspamGlassTokens.TextSecondary,
+                    modifier = Modifier.testTag("country_location_status_text")
+                )
+            } else {
+                Text(
+                    text = "Pozisyon egzak ou pa janm estoke — se sèlman peyi a ki detekte.",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp
+                    ),
+                    color = PlaspamGlassTokens.TextSecondary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        // Sèl bouton koneksyon an: Kontinye ak Google (mande peyi a si itilizatè a poko chwazi l)
         Surface(
             onClick = {
                 if (!state.isGoogleLoading && !state.isLoading) {
+                    if (effectiveCountry == null) {
+                        countryRequiredError = true
+                        showCountryRequiredDialog = true
+                        return@Surface
+                    }
                     onGoogleSignInStarted()
                     onGoogleSignInClicked(
                         context = context,
@@ -1513,23 +1737,27 @@ private fun PhoneInputStepView(
             },
             enabled = !state.isGoogleLoading && !state.isLoading,
             shape = RoundedCornerShape(26.dp),
-            color = if (state.isGoogleLoading) Color.White.copy(alpha = 0.9f) else Color.White,
+            color = if (isDark) {
+                if (state.isGoogleLoading) Color(0xFF0F172A).copy(alpha = 0.85f) else Color(0xFF0F172A)
+            } else {
+                if (state.isGoogleLoading) Color.White.copy(alpha = 0.9f) else Color.White
+            },
             border = BorderStroke(
-                1.2.dp,
+                1.3.dp,
                 Brush.linearGradient(
                     listOf(
-                        Color(0xFF4285F4).copy(alpha = 0.45f),
-                        Color(0xFF34A853).copy(alpha = 0.35f),
-                        Color(0xFFFBBC05).copy(alpha = 0.35f),
-                        Color(0xFFEA4335).copy(alpha = 0.45f)
+                        Color(0xFF4285F4).copy(alpha = if (isDark) 0.72f else 0.45f),
+                        Color(0xFF34A853).copy(alpha = if (isDark) 0.62f else 0.35f),
+                        Color(0xFFFBBC05).copy(alpha = if (isDark) 0.62f else 0.35f),
+                        Color(0xFFEA4335).copy(alpha = if (isDark) 0.72f else 0.45f)
                     )
                 )
             ),
-            shadowElevation = if (state.isGoogleLoading) 1.dp else 3.dp,
+            shadowElevation = if (isDark || state.isGoogleLoading) 1.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 360.dp)
-                .height(50.dp)
+                .widthIn(max = 380.dp)
+                .height(54.dp)
                 .testTag("google_continue_phone_screen_btn")
         ) {
             Row(
@@ -1551,17 +1779,17 @@ private fun PhoneInputStepView(
                     Text(
                         text = "Koneksyon Google ap fèt...",
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = Color(0xFF1F1F1F)
+                        fontSize = 14.5.sp,
+                        color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF1F1F1F)
                     )
                 } else {
                     Google3DGlassDiamondIcon(modifier = Modifier.size(28.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = "Kontinye ak Google",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        color = Color(0xFF1F1F1F)
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.5.sp,
+                        color = if (isDark) Color(0xFFF8FAFC) else Color(0xFF1F1F1F)
                     )
                 }
             }
@@ -1651,7 +1879,7 @@ fun Google3DGlassDiamondIcon(modifier: Modifier = Modifier) {
 @Composable
 private fun CountryPickerBottomSheet(
     countries: List<CountryDialCode>,
-    selectedCountry: CountryDialCode,
+    selectedCountry: CountryDialCode?,
     onSelectCountry: (CountryDialCode) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1688,9 +1916,9 @@ private fun CountryPickerBottomSheet(
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                Color(0xFFCBD5E1),
-                                Color(0xFFA5B4FC),
-                                Color(0xFFCBD5E1)
+                                PlaspamGlassTokens.CoolBorder,
+                                PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.65f),
+                                PlaspamGlassTokens.CoolBorder
                             )
                         )
                     )
@@ -1795,7 +2023,7 @@ private fun CountryPickerBottomSheet(
                     items = filteredCountries,
                     key = { "${it.isoCode}_${it.dialCode}" }
                 ) { country ->
-                    val isSelected = country.isoCode == selectedCountry.isoCode
+                    val isSelected = selectedCountry != null && country.isoCode == selectedCountry.isoCode
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1830,29 +2058,13 @@ private fun CountryPickerBottomSheet(
                             )
                         }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = country.dialCode,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                ),
-                                color = if (isSelected) {
-                                    PlaspamIndigoPrimary
-                                } else {
-                                    PlaspamGlassTokens.TextSecondary
-                                }
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Peyi chwazi",
+                                tint = PlaspamIndigoPrimary,
+                                modifier = Modifier.size(18.dp)
                             )
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = PlaspamIndigoPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
                         }
                     }
                 }
@@ -1904,9 +2116,9 @@ internal fun LanguagePickerBottomSheet(
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                Color(0xFFCBD5E1),
-                                Color(0xFFA5B4FC),
-                                Color(0xFFCBD5E1)
+                                PlaspamGlassTokens.CoolBorder,
+                                PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.65f),
+                                PlaspamGlassTokens.CoolBorder
                             )
                         )
                     )

@@ -47,22 +47,31 @@ import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
  */
 @Composable
 fun shimmerBrush(showShimmer: Boolean = true): Brush {
+    val isDark = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
     if (!showShimmer) {
+        val flatColor = if (isDark) Color(0xFF131D31) else Color(0xFFE8EEF6)
         return Brush.linearGradient(
-            colors = listOf(
-                Color(0xFFE8EEF6),
-                Color(0xFFE8EEF6)
-            )
+            colors = listOf(flatColor, flatColor)
         )
     }
 
-    val shimmerColors = listOf(
-        Color(0xFFE2E8F0).copy(alpha = 0.72f),
-        Color(0xFFEEF2FF).copy(alpha = 0.90f),
-        Color(0xFFFFFFFF),
-        Color(0xFFE0E7FF).copy(alpha = 0.85f),
-        Color(0xFFE2E8F0).copy(alpha = 0.72f)
-    )
+    val shimmerColors = if (isDark) {
+        listOf(
+            Color(0xFF0F172A).copy(alpha = 0.85f),
+            Color(0xFF1E293B).copy(alpha = 0.92f),
+            Color(0xFF334155),
+            Color(0xFF1E293B).copy(alpha = 0.90f),
+            Color(0xFF0F172A).copy(alpha = 0.85f)
+        )
+    } else {
+        listOf(
+            Color(0xFFE2E8F0).copy(alpha = 0.72f),
+            Color(0xFFEEF2FF).copy(alpha = 0.90f),
+            Color(0xFFFFFFFF),
+            Color(0xFFE0E7FF).copy(alpha = 0.85f),
+            Color(0xFFE2E8F0).copy(alpha = 0.72f)
+        )
+    }
 
     val transition = rememberInfiniteTransition(label = "plaspam_shimmer_transition")
     val translateAnim by transition.animateFloat(
@@ -162,9 +171,7 @@ private fun SkeletonFeaturedKnowledgeCard(
             .height(182.dp)
             .plaspamWhiteGlassCard(
                 cornerRadius = 22.dp,
-                elevation = 4.dp,
-                surfaceColor = Color(0xFFFFFFFF),
-                secondaryColor = Color(0xFFF8FAFC)
+                elevation = 4.dp
             )
     ) {
         // 40.dp 3D Category Hero Illustration Shimmer Placeholder in bottom-right
@@ -274,9 +281,9 @@ fun SkeletonPostCard(
             .testTag(if (index == 0) "skeleton_post_card" else "skeleton_post_card_$index"),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFFFFFFF)
+            containerColor = MaterialTheme.colorScheme.surface
         ),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0).copy(alpha = 0.75f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -297,7 +304,7 @@ fun SkeletonPostCard(
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(brush)
-                        .border(1.dp, Color(0xFFE2E8F0), CircleShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                 )
 
                 Spacer(modifier = Modifier.width(10.dp))

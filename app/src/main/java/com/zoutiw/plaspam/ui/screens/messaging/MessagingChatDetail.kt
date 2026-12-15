@@ -75,6 +75,7 @@ import com.zoutiw.plaspam.ui.components.extractCustomImageUriFromChatBackground
 import com.zoutiw.plaspam.ui.components.formatFileSize
 import com.zoutiw.plaspam.ui.components.getDocumentMetadata
 import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
 import com.zoutiw.plaspam.ui.theme.plaspamWhiteGlassCard
@@ -600,8 +601,9 @@ fun ChatDetailView(
         }
     }
 
-    val activeBgPreset = remember(activeChatBgSpec) {
-        resolveChatBackgroundPreset(activeChatBgSpec)
+    val isDarkTheme = LocalIsDarkTheme.current
+    val activeBgPreset = remember(activeChatBgSpec, isDarkTheme) {
+        resolveChatBackgroundPreset(activeChatBgSpec, isDarkTheme = isDarkTheme)
     }
     val customBgImageUri = remember(activeChatBgSpec) {
         extractCustomImageUriFromChatBackground(activeChatBgSpec)
@@ -653,7 +655,7 @@ fun ChatDetailView(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(PlaspamGlassTokens.PrimaryWhite)
+                    .background(PlaspamGlassTokens.PrimaryBackground)
                     .imePadding()
             ) {
                 ChatDetailTopHeader(

@@ -13,9 +13,12 @@ import com.google.firebase.auth.auth
 import com.zoutiw.plaspam.data.model.CountryDialCode
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
 import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
+import com.zoutiw.plaspam.data.settings.SettingsManager
+import com.zoutiw.plaspam.util.DeviceCountryDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -173,6 +176,56 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectCountry(country: CountryDialCode) = phoneOtpDelegate.selectCountry(country)
 
+    fun clearOptionalCountry() {
+        _uiState.value = _uiState.value.copy(
+            optionalSelectedCountry = null,
+            isCountryAutoDetected = false,
+            countryLocationMessage = null
+        )
+    }
+
+    fun detectCountryFromDeviceLocation(context: Context) {
+        if (_uiState.value.isDetectingCountry) return
+        _uiState.value = _uiState.value.copy(
+            isDetectingCountry = true,
+            countryLocationMessage = null,
+            errorMessage = null
+        )
+        viewModelScope.launch {
+            when (val result = DeviceCountryDetector.detectCountryFromDeviceLocation(context)) {
+                is DeviceCountryDetector.DetectionResult.Detected -> {
+                    _uiState.value = _uiState.value.copy(
+                        selectedCountry = result.country,
+                        optionalSelectedCountry = result.country,
+                        isCountryAutoDetected = true,
+                        isDetectingCountry = false,
+                        countryLocationMessage = "Peyi ou detekte otomatikman: ${result.country.flagEmoji} ${result.country.name}"
+                    )
+                    sessionPersistenceManager.saveFromUiState(_uiState.value)
+                }
+                DeviceCountryDetector.DetectionResult.PermissionRequired -> {
+                    _uiState.value = _uiState.value.copy(
+                        isDetectingCountry = false,
+                        countryLocationMessage = "Pèmèt lokalizasyon aparèy la pou detekte peyi w otomatikman, oswa chwazi l manyèlman."
+                    )
+                }
+                DeviceCountryDetector.DetectionResult.Unavailable -> {
+                    _uiState.value = _uiState.value.copy(
+                        isDetectingCountry = false,
+                        countryLocationMessage = "Nou pa t ka detekte peyi a otomatikman. Tanpri chwazi peyi ou manyèlman nan lis la."
+                    )
+                }
+            }
+        }
+    }
+
+    fun onLocationPermissionDenied() {
+        _uiState.value = _uiState.value.copy(
+            isDetectingCountry = false,
+            countryLocationMessage = "Lokalizasyon pa aktive. Ou ka chwazi peyi ou manyèlman nan lis la."
+        )
+    }
+
     fun onLocalPhoneInputChanged(input: String) = phoneOtpDelegate.onLocalPhoneInputChanged(input)
 
     fun requestPhoneVerificationCode(activity: Activity, isResend: Boolean = false) =
@@ -231,7 +284,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAuthSuccess() {
         val user = auth?.currentUser
+        val chosenCountry = _uiState.value.optionalSelectedCountry
         if (user != null) {
+            if (chosenCountry != null) {
+                runCatching {
+                    val settings = SettingsManager(getApplication())
+                    if (settings.getCustomLocation(user.uid).isNullOrBlank()) {
+                        settings.setCustomLocation(user.uid, chosenCountry.name)
+                    }
+                }
+            }
             sessionDelegate.evaluateAuthenticatedUserSession(user)
         } else if (!sessionDelegate.restoreDirectPhoneSessionIfPresent()) {
             _uiState.value = _uiState.value.copy(

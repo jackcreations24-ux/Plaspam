@@ -678,9 +678,9 @@ fun VideoLaboratoryTrimmer(
                         drawRect(
                             brush = Brush.horizontalGradient(
                                 colors = listOf(
-                                    PlaspamGlassTokens.PrimaryIndigo,
+                                    Color(0xFF6366F1),
                                     Color(0xFF38BDF8),
-                                    PlaspamGlassTokens.SecondaryViolet
+                                    Color(0xFF8B5CF6)
                                 ),
                                 startX = startX,
                                 endX = endX
@@ -1691,9 +1691,9 @@ fun FeedVideoTrimmerCard(
                     drawRect(
                         brush = Brush.horizontalGradient(
                             colors = listOf(
-                                PlaspamGlassTokens.PrimaryIndigo,
+                                Color(0xFF6366F1),
                                 Color(0xFF38BDF8),
-                                PlaspamGlassTokens.SecondaryViolet
+                                Color(0xFF8B5CF6)
                             ),
                             startX = startX,
                             endX = endX

@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
@@ -111,33 +112,33 @@ val ChatBackgroundPresets: List<ChatBackgroundPreset> = listOf(
             Color(0xFFF8FAFC),
             Color(0xFFEEF2FF)
         ),
-        doodleColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.075f),
-        ambientTopColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.06f),
-        ambientBottomColor = PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.055f),
+        doodleColor = Color(0xFF5145E5).copy(alpha = 0.075f),
+        ambientTopColor = Color(0xFF5145E5).copy(alpha = 0.06f),
+        ambientBottomColor = Color(0xFF7C3AED).copy(alpha = 0.055f),
         isDark = false,
         outgoingBubbleColors = listOf(
-            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.95f),
+            Color(0xFF5145E5).copy(alpha = 0.95f),
             Color(0xFF5B4CF0).copy(alpha = 0.96f),
-            PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.94f)
+            Color(0xFF7C3AED).copy(alpha = 0.94f)
         ),
         outgoingBorderColors = listOf(
             Color.White.copy(alpha = 0.45f),
-            PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.35f),
-            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.55f)
+            Color(0xFF7C3AED).copy(alpha = 0.35f),
+            Color(0xFF5145E5).copy(alpha = 0.55f)
         ),
         incomingBubbleColors = listOf(
             Color.White.copy(alpha = 0.94f),
-            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.90f),
-            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.86f)
+            PlaspamGlassTokens.LightSecondaryPearl.copy(alpha = 0.90f),
+            PlaspamGlassTokens.LightSubtleIceSurface.copy(alpha = 0.86f)
         ),
         incomingBorderColors = listOf(
             Color.White.copy(alpha = 0.96f),
-            PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.18f),
-            PlaspamGlassTokens.SecondaryViolet.copy(alpha = 0.14f)
+            Color(0xFF5145E5).copy(alpha = 0.18f),
+            Color(0xFF7C3AED).copy(alpha = 0.14f)
         ),
-        incomingTextColor = PlaspamGlassTokens.TextPrimary,
-        incomingSecondaryTextColor = PlaspamGlassTokens.TextSecondary,
-        accentColor = PlaspamGlassTokens.PrimaryIndigo
+        incomingTextColor = PlaspamGlassTokens.LightTextPrimary,
+        incomingSecondaryTextColor = PlaspamGlassTokens.LightTextSecondary,
+        accentColor = Color(0xFF5145E5)
     ),
     ChatBackgroundPreset(
         id = "royal_gold",
@@ -474,7 +475,53 @@ val ChatBackgroundPresets: List<ChatBackgroundPreset> = listOf(
     )
 )
 
-fun resolveChatBackgroundPreset(bgSpec: String): ChatBackgroundPreset {
+/**
+ * Automatic OLED Dark Mode wallpaper & bubble preset:
+ * Pure OLED black (#000000) -> deep midnight (#050814) canvas with subtle indigo doodles
+ * and deep midnight slate glass (#0F172A -> #1E293B) incoming bubbles with subtle border.
+ */
+val OledMidnightGlassChatPreset: ChatBackgroundPreset = ChatBackgroundPreset(
+    id = "oled_midnight_glass",
+    label = "OLED Nwa Glas",
+    subtitle = "Nwa Pi & Adwaz",
+    gradientColors = listOf(
+        Color(0xFF000000),
+        Color(0xFF030712),
+        Color(0xFF050814)
+    ),
+    doodleColor = Color(0xFF818CF8).copy(alpha = 0.085f),
+    ambientTopColor = Color(0xFF4F46E5).copy(alpha = 0.08f),
+    ambientBottomColor = Color(0xFF7C3AED).copy(alpha = 0.07f),
+    isDark = true,
+    outgoingBubbleColors = listOf(
+        Color(0xFF4F46E5).copy(alpha = 0.96f),
+        Color(0xFF5B4CF0).copy(alpha = 0.96f),
+        Color(0xFF7C3AED).copy(alpha = 0.94f)
+    ),
+    outgoingBorderColors = listOf(
+        Color(0xFFA5B4FC).copy(alpha = 0.45f),
+        Color(0xFF818CF8).copy(alpha = 0.30f),
+        Color(0xFF6366F1).copy(alpha = 0.50f)
+    ),
+    incomingBubbleColors = listOf(
+        Color(0xFF0F172A).copy(alpha = 0.96f),
+        Color(0xFF131D31).copy(alpha = 0.95f),
+        Color(0xFF1E293B).copy(alpha = 0.92f)
+    ),
+    incomingBorderColors = listOf(
+        Color(0xFF334155).copy(alpha = 0.80f),
+        Color(0xFF818CF8).copy(alpha = 0.24f),
+        Color(0xFF1E293B).copy(alpha = 0.70f)
+    ),
+    incomingTextColor = Color(0xFFF8FAFC),
+    incomingSecondaryTextColor = Color(0xFF94A3B8),
+    accentColor = Color(0xFF818CF8)
+)
+
+fun resolveChatBackgroundPreset(
+    bgSpec: String,
+    isDarkTheme: Boolean = false
+): ChatBackgroundPreset {
     if (isCustomImageChatBackground(bgSpec)) {
         // Harmonious translucent dark-glass bubble palette when a custom photo wallpaper is active
         return ChatBackgroundPresets.last()
@@ -484,8 +531,17 @@ fun resolveChatBackgroundPreset(bgSpec: String): ChatBackgroundPreset {
     } else {
         bgSpec.trim()
     }
-    return ChatBackgroundPresets.find { it.id.equals(presetId, ignoreCase = true) }
+    if (presetId.equals(OledMidnightGlassChatPreset.id, ignoreCase = true)) {
+        return OledMidnightGlassChatPreset
+    }
+    val resolved = ChatBackgroundPresets.find { it.id.equals(presetId, ignoreCase = true) }
         ?: ChatBackgroundPresets.first()
+    // Automatic OLED dark wallpaper override whenever dark theme is enabled and a light/default preset is active
+    return if (isDarkTheme && !resolved.isDark) {
+        OledMidnightGlassChatPreset
+    } else {
+        resolved
+    }
 }
 
 fun isCustomImageChatBackground(bgSpec: String): Boolean {
@@ -519,14 +575,15 @@ fun ChatBackgroundPickerModal(
     onApplyToAllChats: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isDark = LocalIsDarkTheme.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val activePreset = resolveChatBackgroundPreset(currentBgSpec)
+    val activePreset = resolveChatBackgroundPreset(currentBgSpec, isDarkTheme = isDark)
     val customImageUri = extractCustomImageUriFromChatBackground(currentBgSpec)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = {
             Box(
@@ -895,7 +952,7 @@ fun ChatBackgroundPickerModal(
                                 text = preset.label,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (preset.isDark) Color.White else PlaspamGlassTokens.TextPrimary,
+                                color = if (preset.isDark) Color.White else PlaspamGlassTokens.LightTextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -906,7 +963,7 @@ fun ChatBackgroundPickerModal(
                                 color = if (preset.isDark) {
                                     Color.White.copy(alpha = 0.78f)
                                 } else {
-                                    PlaspamGlassTokens.TextSecondary
+                                    PlaspamGlassTokens.LightTextSecondary
                                 },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis

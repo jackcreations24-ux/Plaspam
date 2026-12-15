@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -26,14 +27,21 @@ internal class PlaspamStatusesAndNotificationsDelegate(
     private val _statusesFlow = MutableStateFlow<List<StatusItem>>(emptyList())
     val statusesFlow: StateFlow<List<StatusItem>> = _statusesFlow.asStateFlow()
 
-    val notificationsFlow: Flow<List<NotificationItem>> = dao.getAllNotifications().map { entities ->
+    val notificationsFlow: Flow<List<NotificationItem>> = currentUser.flatMapLatest { user ->
+        dao.getNotificationsForUser(user.id)
+    }.map { entities ->
         entities.map { entity ->
             NotificationItem(
                 id = entity.id,
+                recipientId = entity.recipientId,
+                senderId = entity.senderId,
+                senderName = entity.senderName,
+                senderAvatarUrl = entity.senderAvatarUrl,
                 title = entity.title,
                 message = entity.message,
                 type = try { NotificationType.valueOf(entity.type) } catch (_: Exception) { NotificationType.MESSAGE },
                 targetId = entity.targetId,
+                thumbnailUrl = entity.thumbnailUrl,
                 timestamp = entity.timestamp,
                 isRead = entity.isRead
             )

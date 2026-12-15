@@ -203,10 +203,10 @@ fun LiveRoomsScreen(
                     val isSelected = selectedCategoryFilter == category
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = if (isSelected) Color(0xFFFF1E8A) else Color(0xFFF1F5FB),
+                        color = if (isSelected) Color(0xFFFF1E8A) else MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(
                             1.dp,
-                            if (isSelected) Color(0xFFFF1E8A) else Color(0xFFD8E2F2)
+                            if (isSelected) Color(0xFFFF1E8A) else MaterialTheme.colorScheme.outline
                         ),
                         modifier = Modifier.clickable { selectedCategoryFilter = category }
                     ) {

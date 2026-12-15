@@ -64,6 +64,7 @@ data class Post(
     val thumbnailUrl: String = "",
     val durationMs: Long = 0L,
     val viewsCount: Int = 0,
+    val sharesCount: Int = 0,
     val likesCount: Int = 0,
     val commentsCount: Int = 0,
     val isLiked: Boolean = false,
@@ -173,10 +174,15 @@ data class Conversation(
 
 data class NotificationItem(
     val id: String,
+    val recipientId: String = "",
+    val senderId: String = "",
+    val senderName: String = "",
+    val senderAvatarUrl: String = "",
     val title: String,
     val message: String,
     val type: NotificationType,
     val targetId: String,
+    val thumbnailUrl: String? = null,
     val timestamp: Long = System.currentTimeMillis(),
     val isRead: Boolean = false
 )

@@ -25,6 +25,7 @@ data class PostEntity(
     val thumbnailUrl: String,
     val durationMs: Long,
     val viewsCount: Int,
+    val sharesCount: Int = 0,
     val likesCount: Int,
     val commentsCount: Int,
     val isLiked: Boolean,
@@ -64,10 +65,15 @@ data class MessageEntity(
 @Entity(tableName = "notifications")
 data class NotificationEntity(
     @PrimaryKey val id: String,
+    val recipientId: String = "",
+    val senderId: String = "",
+    val senderName: String = "",
+    val senderAvatarUrl: String = "",
     val title: String,
     val message: String,
     val type: String,
     val targetId: String,
+    val thumbnailUrl: String? = null,
     val timestamp: Long,
     val isRead: Boolean
 )
@@ -88,6 +94,12 @@ interface PlaspamDao {
 
     @Query("UPDATE posts SET isLiked = :isLiked, likesCount = :likesCount WHERE id = :postId")
     suspend fun updateLikeStatus(postId: String, isLiked: Boolean, likesCount: Int)
+
+    @Query("UPDATE posts SET sharesCount = sharesCount + 1 WHERE id = :postId")
+    suspend fun incrementSharesCount(postId: String)
+
+    @Query("UPDATE posts SET viewsCount = viewsCount + 1 WHERE id = :postId AND authorId != :currentUserId")
+    suspend fun incrementViewsCountIfNotAuthor(postId: String, currentUserId: String)
 
     @Query("UPDATE posts SET isLiked = 0, likesCount = 0")
     suspend fun clearAllPreRecordedReactions()
@@ -164,8 +176,8 @@ interface PlaspamDao {
     suspend fun deleteMessageByMediaUrl(mediaUrl: String)
 
     // Notifications
-    @Query("SELECT * FROM notifications ORDER BY timestamp DESC")
-    fun getAllNotifications(): Flow<List<NotificationEntity>>
+    @Query("SELECT * FROM notifications WHERE recipientId = :recipientId ORDER BY timestamp DESC")
+    fun getNotificationsForUser(recipientId: String): Flow<List<NotificationEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNotification(notification: NotificationEntity)

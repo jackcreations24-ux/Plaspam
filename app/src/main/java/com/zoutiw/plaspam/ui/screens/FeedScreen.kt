@@ -917,14 +917,28 @@ private fun FeaturedKnowledgeCard(
 
                 Spacer(modifier = Modifier.width(6.dp))
 
+                val isDarkCard = com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme.current
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (post.isPurchased) Color(0xFFECFDF5) else Color(0xFFFFFBEB),
+                    color = if (post.isPurchased) {
+                        if (isDarkCard) Color(0xFF064E3B) else Color(0xFFECFDF5)
+                    } else {
+                        if (isDarkCard) Color(0xFF451A03) else Color(0xFFFFFBEB)
+                    },
                     border = BorderStroke(
                         1.dp,
-                        if (post.isPurchased) Color(0xFFA7F3D0) else Color(0xFFFDE68A)
+                        if (post.isPurchased) {
+                            if (isDarkCard) Color(0xFF059669) else Color(0xFFA7F3D0)
+                        } else {
+                            if (isDarkCard) Color(0xFFB45309) else Color(0xFFFDE68A)
+                        }
                     )
                 ) {
+                    val badgeInk = if (post.isPurchased) {
+                        if (isDarkCard) Color(0xFF34D399) else PlaspamEmerald
+                    } else {
+                        if (isDarkCard) Color(0xFFFBBF24) else Color(0xFFD97706)
+                    }
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -932,7 +946,7 @@ private fun FeaturedKnowledgeCard(
                         Icon(
                             imageVector = if (post.isPurchased) Icons.Default.LockOpen else Icons.Default.Lock,
                             contentDescription = null,
-                            tint = if (post.isPurchased) PlaspamEmerald else Color(0xFFD97706),
+                            tint = badgeInk,
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(modifier = Modifier.width(3.dp))
@@ -940,7 +954,7 @@ private fun FeaturedKnowledgeCard(
                             text = if (post.isPurchased) "Debloke" else "$${String.format("%.2f", post.priceUsd)}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = if (post.isPurchased) PlaspamEmerald else Color(0xFFD97706)
+                            color = badgeInk
                         )
                     }
                 }

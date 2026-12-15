@@ -46,6 +46,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -104,10 +105,11 @@ fun ChatStatusShareBottomSheet(
         }
     }
 
+    val isDark = LocalIsDarkTheme.current
     ModalBottomSheet(
         onDismissRequest = { if (!isProcessingShare) onDismiss() },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         modifier = Modifier.testTag("chat_status_share_sheet")
     ) {
         Box(
@@ -403,16 +405,23 @@ fun ChatStatusShareBottomSheet(
                     .clip(inputCapsuleShape)
                     .background(
                         brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFFF1F5F9).copy(alpha = 0.90f),
-                                Color.White.copy(alpha = 0.96f)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF0F172A),
+                                    Color(0xFF131D31)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFF1F5F9).copy(alpha = 0.90f),
+                                    Color.White.copy(alpha = 0.96f)
+                                )
+                            }
                         ),
                         shape = inputCapsuleShape
                     )
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        color = PlaspamGlassTokens.CoolBorder,
                         shape = inputCapsuleShape
                     )
             ) {

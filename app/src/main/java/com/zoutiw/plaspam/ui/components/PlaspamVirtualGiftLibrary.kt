@@ -93,6 +93,7 @@ import com.zoutiw.plaspam.data.model.VirtualGiftCategory
 import com.zoutiw.plaspam.data.model.VirtualGiftItem
 import com.zoutiw.plaspam.data.model.VirtualGiftSurface
 import com.zoutiw.plaspam.data.repository.VirtualGiftRepository
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
@@ -313,10 +314,11 @@ fun PlaspamVirtualGiftBottomSheet(
     var editingCoinGift by remember { mutableStateOf<VirtualGiftItem?>(null) }
     var customCoinInput by remember { mutableStateOf("") }
 
+    val isDark = LocalIsDarkTheme.current
     editingCoinGift?.let { targetGift ->
         AlertDialog(
             onDismissRequest = { editingCoinGift = null },
-            containerColor = Color.White,
+            containerColor = if (isDark) Color(0xFF0B1120) else Color.White,
             title = {
                 Text(
                     text = "Konfigire Valè Pyès • ${targetGift.name}",
@@ -395,7 +397,7 @@ fun PlaspamVirtualGiftBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-        containerColor = Color.White,
+        containerColor = PlaspamGlassTokens.PrimaryBackground,
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -403,7 +405,7 @@ fun PlaspamVirtualGiftBottomSheet(
                     .width(42.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFCBD5E1))
+                    .background(PlaspamGlassTokens.CoolBorder)
             )
         },
         modifier = modifier.testTag("plaspam_virtual_gift_bottom_sheet")
@@ -411,7 +413,7 @@ fun PlaspamVirtualGiftBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
+                .background(PlaspamGlassTokens.PrimaryBackground)
                 .navigationBarsPadding()
                 .padding(bottom = 12.dp)
         ) {
@@ -642,14 +644,22 @@ fun PlaspamVirtualGiftBottomSheet(
                     val isSelected = selectedGift?.id == gift.id
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) Color(0xFFF5F3FF) else Color(0xFFF8FAFC),
+                        color = if (isSelected) {
+                            if (isDark) Color(0xFF1E1B4B) else Color(0xFFF5F3FF)
+                        } else {
+                            if (isDark) Color(0xFF0F172A) else Color(0xFFF8FAFC)
+                        },
                         border = BorderStroke(
                             width = if (isSelected) 2.dp else 1.dp,
                             brush = if (isSelected) {
                                 PlaspamGlassTokens.BrandVioletGradient
                             } else {
                                 Brush.linearGradient(
-                                    listOf(Color(0xFFE2E8F0), Color(0xFFF1F5F9))
+                                    if (isDark) {
+                                        listOf(Color(0xFF1E293B), Color(0xFF334155))
+                                    } else {
+                                        listOf(Color(0xFFE2E8F0), Color(0xFFF1F5F9))
+                                    }
                                 )
                             }
                         ),
@@ -669,11 +679,11 @@ fun PlaspamVirtualGiftBottomSheet(
                                 if (gift.isVip) {
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
-                                        color = Color(0xFFFEF3C7)
+                                        color = if (isDark) Color(0xFF3A2506) else Color(0xFFFEF3C7)
                                     ) {
                                         Text(
                                             text = "VIP",
-                                            color = Color(0xFFB45309),
+                                            color = if (isDark) Color(0xFFFCD34D) else Color(0xFFB45309),
                                             fontWeight = FontWeight.Black,
                                             fontSize = 8.5.sp,
                                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)

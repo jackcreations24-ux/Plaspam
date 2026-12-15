@@ -73,6 +73,7 @@ import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.repository.EmojiRepository
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.PlaspamRose
 import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
@@ -124,6 +125,7 @@ fun PostCommentsBottomSheet(
     currentUser: User? = null,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var commentTextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
     var showEmojiInSheet by remember { mutableStateOf(false) }
@@ -224,11 +226,19 @@ fun PostCommentsBottomSheet(
                         .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color(0xFFCBD5E1),
-                                    Color(0xFFA5B4FC),
-                                    Color(0xFFCBD5E1)
-                                )
+                                colors = if (isDark) {
+                                    listOf(
+                                        Color(0xFF334155),
+                                        Color(0xFF6366F1),
+                                        Color(0xFF334155)
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0xFFCBD5E1),
+                                        Color(0xFFA5B4FC),
+                                        Color(0xFFCBD5E1)
+                                    )
+                                }
                             )
                         )
                 )
@@ -247,6 +257,7 @@ fun PostCommentsBottomSheet(
                 )
                 .background(PlaspamGlassTokens.PrimaryBackground)
                 .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 6.dp)
+                .testTag("post_comments_sheet_content")
         ) {
             // Unified Single-Row 3D Glassmorphism Header Control Block: Title, Counter, Info rules icon & Sort Dropdown Selector
             Column(
@@ -296,7 +307,10 @@ fun PostCommentsBottomSheet(
                         Box(
                             modifier = Modifier
                                 .size(26.dp)
-                                .plaspam3DGlassOrb(elevation = 2.dp, tint = Color(0xFFEEF2FF))
+                                .plaspam3DGlassOrb(
+                                    elevation = 2.dp,
+                                    tint = if (isDark) Color(0xFF1E1B4B) else Color(0xFFEEF2FF)
+                                )
                                 .clickable { showRulesDialog = true }
                                 .testTag("comment_rules_info_btn"),
                             contentAlignment = Alignment.Center
@@ -346,7 +360,8 @@ fun PostCommentsBottomSheet(
                         DropdownMenu(
                             expanded = sortDropdownExpanded,
                             onDismissRequest = { sortDropdownExpanded = false },
-                            modifier = Modifier.background(PlaspamGlassTokens.PrimaryBackground)
+                            containerColor = PlaspamGlassTokens.PrimaryWhite,
+                            modifier = Modifier.background(PlaspamGlassTokens.PrimaryWhite)
                         ) {
                             CommentSortOption.values().forEach { option ->
                                 val isSelected = sortOption == option
@@ -388,7 +403,7 @@ fun PostCommentsBottomSheet(
                 // Subtle glass hairline divider underneath the unified single-row controls
                 HorizontalDivider(
                     thickness = 0.8.dp,
-                    color = Color(0xFFE2E8F0),
+                    color = PlaspamGlassTokens.CoolBorder,
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
             }
@@ -476,10 +491,18 @@ fun PostCommentsBottomSheet(
                         .clip(RoundedCornerShape(12.dp))
                         .background(
                             Brush.horizontalGradient(
-                                colors = listOf(Color(0xFFEEF2FF), Color(0xFFF5F3FF))
+                                colors = if (isDark) {
+                                    listOf(Color(0xFF1E1B4B), Color(0xFF1E163D))
+                                } else {
+                                    listOf(Color(0xFFEEF2FF), Color(0xFFF5F3FF))
+                                }
                             )
                         )
-                        .border(1.dp, Color(0xFFC7D2FE), RoundedCornerShape(12.dp))
+                        .border(
+                            1.dp,
+                            if (isDark) Color(0xFF3730A3) else Color(0xFFC7D2FE),
+                            RoundedCornerShape(12.dp)
+                        )
                         .padding(horizontal = 12.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -535,19 +558,33 @@ fun PostCommentsBottomSheet(
                         .clip(RoundedCornerShape(20.dp))
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFFFFFFFF),
-                                    Color(0xFFF8FAFC)
-                                )
+                                colors = if (isDark) {
+                                    listOf(
+                                        Color(0xFF0F172A),
+                                        Color(0xFF0B1120)
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0xFFFFFFFF),
+                                        Color(0xFFF8FAFC)
+                                    )
+                                }
                             )
                         )
                         .border(
                             width = 1.dp,
                             brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFFE2E8F0),
-                                    Color(0xFFCBD5E1)
-                                )
+                                colors = if (isDark) {
+                                    listOf(
+                                        Color(0xFF334155),
+                                        Color(0xFF1E293B)
+                                    )
+                                } else {
+                                    listOf(
+                                        Color(0xFFE2E8F0),
+                                        Color(0xFFCBD5E1)
+                                    )
+                                }
                             ),
                             shape = RoundedCornerShape(20.dp)
                         )
@@ -597,7 +634,11 @@ fun PostCommentsBottomSheet(
                                 .size(28.dp)
                                 .plaspam3DGlassOrb(
                                     elevation = 2.dp,
-                                    tint = if (showVirtualGiftSheet) Color(0xFFFEF3C7) else Color(0xFFF8FAFC)
+                                    tint = if (isDark) {
+                                        if (showVirtualGiftSheet) Color(0xFF451A03) else Color(0xFF1E293B)
+                                    } else {
+                                        if (showVirtualGiftSheet) Color(0xFFFEF3C7) else Color(0xFFF8FAFC)
+                                    }
                                 )
                                 .clickable { showVirtualGiftSheet = true }
                                 .testTag("sheet_virtual_gift_btn"),
@@ -606,7 +647,7 @@ fun PostCommentsBottomSheet(
                             Icon(
                                 imageVector = androidx.compose.material.icons.Icons.Default.CardGiftcard,
                                 contentDescription = "Kado 3D",
-                                tint = Color(0xFFD97706),
+                                tint = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706),
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -635,7 +676,11 @@ fun PostCommentsBottomSheet(
                                 .size(28.dp)
                                 .plaspam3DGlassOrb(
                                     elevation = 2.dp,
-                                    tint = if (showEmojiInSheet) Color(0xFFEEF2FF) else Color(0xFFF8FAFC)
+                                    tint = if (isDark) {
+                                        if (showEmojiInSheet) Color(0xFF1E1B4B) else Color(0xFF1E293B)
+                                    } else {
+                                        if (showEmojiInSheet) Color(0xFFEEF2FF) else Color(0xFFF8FAFC)
+                                    }
                                 )
                                 .clickable { showEmojiInSheet = !showEmojiInSheet }
                                 .testTag("sheet_emoji_toggle_btn"),
@@ -733,10 +778,11 @@ fun CommentTreeItem(
     onDismissSheet: (() -> Unit)? = null,
     depth: Int = 0
 ) {
+    val isDark = LocalIsDarkTheme.current
     var expandedReplies by remember { mutableStateOf(false) }
     var isExpandedText by remember { mutableStateOf(false) }
     var showReactionPicker by remember { mutableStateOf(false) }
-    val lineColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = 0.35f)
+    val lineColor = PlaspamGlassTokens.PrimaryIndigo.copy(alpha = if (isDark) 0.45f else 0.35f)
 
     val handleAuthorProfileClick: () -> Unit = {
         if (onUserClick != null) {
@@ -765,11 +811,19 @@ fun CommentTreeItem(
                     .border(
                         width = 1.5.dp,
                         brush = Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFFC7D2FE),
-                                Color(0xFFE9D5FF),
-                                Color(0xFFFBCFE8)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF6366F1),
+                                    Color(0xFF7C3AED),
+                                    Color(0xFF334155)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFC7D2FE),
+                                    Color(0xFFE9D5FF),
+                                    Color(0xFFFBCFE8)
+                                )
+                            }
                         ),
                         shape = CircleShape
                     )
@@ -824,15 +878,22 @@ fun CommentTreeItem(
                 )
                 Surface(
                     shape = bubbleShape,
-                    color = if (depth == 0) PlaspamGlassTokens.SecondaryBackground else PlaspamGlassTokens.SubtleSurface,
-                    shadowElevation = 2.dp,
+                    color = if (depth == 0) PlaspamGlassTokens.PrimaryWhite else PlaspamGlassTokens.SecondaryPearl,
+                    shadowElevation = if (isDark) 0.dp else 2.dp,
                     border = BorderStroke(
                         width = 1.dp,
                         brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFFFFFFFF),
-                                Color(0xFFE2E8F0)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF334155).copy(alpha = 0.72f),
+                                    Color(0xFF1E293B).copy(alpha = 0.55f)
+                                )
+                            } else {
+                                listOf(
+                                    Color(0xFFFFFFFF),
+                                    Color(0xFFE2E8F0)
+                                )
+                            }
                         )
                     ),
                     modifier = Modifier
@@ -848,10 +909,18 @@ fun CommentTreeItem(
                         modifier = Modifier
                             .background(
                                 Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFFFFFFF),
-                                        if (depth == 0) Color(0xFFF8FAFC) else Color(0xFFF4F7FB)
-                                    )
+                                    colors = if (isDark) {
+                                        if (depth == 0) {
+                                            listOf(Color(0xFF0B1120), Color(0xFF0F172A))
+                                        } else {
+                                            listOf(Color(0xFF111827), Color(0xFF162033))
+                                        }
+                                    } else {
+                                        listOf(
+                                            Color(0xFFFFFFFF),
+                                            if (depth == 0) Color(0xFFF8FAFC) else Color(0xFFF4F7FB)
+                                        )
+                                    }
                                 )
                             )
                             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -976,8 +1045,8 @@ fun CommentTreeItem(
                             Surface(
                                 onClick = { expandedReplies = !expandedReplies },
                                 shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFEEF2FF),
-                                border = BorderStroke(1.dp, Color(0xFFC7D2FE)),
+                                color = if (isDark) Color(0xFF1E1B4B) else Color(0xFFEEF2FF),
+                                border = BorderStroke(1.dp, if (isDark) Color(0xFF3730A3) else Color(0xFFC7D2FE)),
                                 modifier = Modifier.testTag("toggle_replies_${comment.id}")
                             ) {
                                 Row(
@@ -1038,10 +1107,18 @@ fun CommentTreeItem(
                         Surface(
                             onClick = { showReactionPicker = !showReactionPicker },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (hasUserReacted) Color(0xFFEEF2FF) else Color(0xFFF8FAFC),
+                            color = if (isDark) {
+                                if (hasUserReacted) Color(0xFF1E1B4B) else Color(0xFF0F172A)
+                            } else {
+                                if (hasUserReacted) Color(0xFFEEF2FF) else Color(0xFFF8FAFC)
+                            },
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (hasUserReacted) Color(0xFFC7D2FE) else Color(0xFFE2E8F0)
+                                color = if (isDark) {
+                                    if (hasUserReacted) Color(0xFF3730A3) else Color(0xFF1E293B)
+                                } else {
+                                    if (hasUserReacted) Color(0xFFC7D2FE) else Color(0xFFE2E8F0)
+                                }
                             ),
                             modifier = Modifier.testTag("comment_reaction_badge_${comment.id}")
                         ) {

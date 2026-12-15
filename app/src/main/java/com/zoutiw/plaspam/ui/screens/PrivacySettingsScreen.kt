@@ -519,7 +519,7 @@ fun PrivacySettingsScreen(
                             }
                         }
 
-                        HorizontalDivider(color = Color(0xFFE2E8F0))
+                        HorizontalDivider(color = PlaspamGlassTokens.CoolBorder)
 
                         // --- C. BIO, LOCATION & PROFESSION VISIBILITY ---
                         PrivacyToggleRow(
@@ -636,7 +636,7 @@ fun PrivacySettingsScreen(
                             }
                         }
 
-                        HorizontalDivider(color = Color(0xFFE2E8F0))
+                        HorizontalDivider(color = PlaspamGlassTokens.CoolBorder)
 
                         // Last Seen Timestamp Toggle
                         AnimatedVisibility(visible = true) {
@@ -702,7 +702,7 @@ fun PrivacySettingsScreen(
                             testTag = "privacy_private_profile_switch"
                         )
 
-                        HorizontalDivider(color = Color(0xFFE2E8F0))
+                        HorizontalDivider(color = PlaspamGlassTokens.CoolBorder)
 
                         PrivacyToggleRow(
                             icon = Icons.Default.PersonSearch,
@@ -717,7 +717,7 @@ fun PrivacySettingsScreen(
                             testTag = "privacy_discoverable_phone_switch"
                         )
 
-                        HorizontalDivider(color = Color(0xFFE2E8F0))
+                        HorizontalDivider(color = PlaspamGlassTokens.CoolBorder)
 
                         PrivacyToggleRow(
                             icon = Icons.Default.Fingerprint,
@@ -728,7 +728,7 @@ fun PrivacySettingsScreen(
                             testTag = "privacy_biometric_switch"
                         )
 
-                        HorizontalDivider(color = Color(0xFFE2E8F0))
+                        HorizontalDivider(color = PlaspamGlassTokens.CoolBorder)
 
                         // Change Verified Phone Number Action Row (Opens in-screen Old + New Phone Dialog)
                         Row(

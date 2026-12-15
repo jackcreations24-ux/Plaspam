@@ -52,6 +52,7 @@ import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatLongPressContextualHeader
+import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamEmerald
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
@@ -94,6 +95,7 @@ internal fun ChatDetailTopHeader(
     onShowDeleteConversationDialog: () -> Unit,
     onShowNotice: (String) -> Unit
 ) {
+    val isDark = LocalIsDarkTheme.current
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val primarySelectedMessage = selectedMessages.lastOrNull()
@@ -103,7 +105,7 @@ internal fun ChatDetailTopHeader(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 8.dp,
+                elevation = if (isDark) 0.dp else 8.dp,
                 shape = headerShape,
                 ambientColor = PlaspamGlassTokens.SoftIndigoShadow,
                 spotColor = PlaspamGlassTokens.SoftIndigoShadow
@@ -111,21 +113,36 @@ internal fun ChatDetailTopHeader(
             .clip(headerShape)
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.96f),
-                        PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.92f)
-                    )
+                    colors = if (isDark) {
+                        listOf(
+                            Color(0xFF0B1120).copy(alpha = 0.98f),
+                            Color(0xFF0F172A).copy(alpha = 0.96f)
+                        )
+                    } else {
+                        listOf(
+                            Color.White.copy(alpha = 0.96f),
+                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.92f)
+                        )
+                    }
                 ),
                 shape = headerShape
             )
             .border(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White,
-                        PlaspamGlassTokens.CoolBorder,
-                        Color(0xFFC7D2FE).copy(alpha = 0.55f)
-                    )
+                    colors = if (isDark) {
+                        listOf(
+                            Color(0xFF1E293B),
+                            Color(0xFF334155).copy(alpha = 0.65f),
+                            Color(0xFF818CF8).copy(alpha = 0.25f)
+                        )
+                    } else {
+                        listOf(
+                            Color.White,
+                            PlaspamGlassTokens.CoolBorder,
+                            Color(0xFFC7D2FE).copy(alpha = 0.55f)
+                        )
+                    }
                 ),
                 shape = headerShape
             )
@@ -145,11 +162,19 @@ internal fun ChatDetailTopHeader(
                 .blur(14.dp)
                 .background(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.6f),
-                            Color(0xFFEEF2FF).copy(alpha = 0.35f),
-                            Color(0xFFFDF2F8).copy(alpha = 0.25f)
-                        )
+                        colors = if (isDark) {
+                            listOf(
+                                Color(0xFF0B1120).copy(alpha = 0.65f),
+                                Color(0xFF1E1B4B).copy(alpha = 0.35f),
+                                Color(0xFF0F172A).copy(alpha = 0.45f)
+                            )
+                        } else {
+                            listOf(
+                                Color.White.copy(alpha = 0.6f),
+                                Color(0xFFEEF2FF).copy(alpha = 0.35f),
+                                Color(0xFFFDF2F8).copy(alpha = 0.25f)
+                            )
+                        }
                     )
                 )
         )
@@ -349,7 +374,7 @@ internal fun ChatDetailTopHeader(
                             modifier = Modifier
                                 .size(11.dp)
                                 .background(if (isPartnerOnline) PlaspamEmerald else Color(0xFF94A3B8), CircleShape)
-                                .border(2.dp, Color.White, CircleShape)
+                                .border(2.dp, if (isDark) Color(0xFF0B1120) else Color.White, CircleShape)
                                 .align(Alignment.BottomEnd)
                                 .testTag("chat_header_avatar_presence_dot")
                         )
@@ -399,7 +424,7 @@ internal fun ChatDetailTopHeader(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(Color(0xFFFEF3C7))
+                                        .background(if (isDark) Color(0xFF3A2506) else Color(0xFFFEF3C7))
                                         .border(0.8.dp, Color(0xFFF59E0B).copy(alpha = 0.6f), CircleShape)
                                         .clickable {
                                             val (syncedCfg, syncedPhone) = ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
@@ -417,7 +442,7 @@ internal fun ChatDetailTopHeader(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.VolumeOff,
                                         contentDescription = "Notifikasyon an silans",
-                                        tint = Color(0xFFD97706),
+                                        tint = if (isDark) Color(0xFFFCD34D) else Color(0xFFD97706),
                                         modifier = Modifier.size(12.dp)
                                     )
                                 }

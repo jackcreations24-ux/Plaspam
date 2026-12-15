@@ -174,9 +174,9 @@ fun PlaspamCategoryBadge(
     modifier: Modifier = Modifier,
     iconSize: Dp = 16.dp,
     fontSize: TextUnit = 11.sp,
-    textColor: Color = PlaspamGlassTokens.PrimaryIndigo,
-    backgroundColor: Color = Color(0xFFEEF2FF),
-    borderColor: Color = Color(0xFFDCE4FF)
+    textColor: Color = if (LocalIsDarkTheme.current) Color(0xFFC7D2FE) else PlaspamGlassTokens.PrimaryIndigo,
+    backgroundColor: Color = if (LocalIsDarkTheme.current) Color(0xFF1E1B4B) else Color(0xFFEEF2FF),
+    borderColor: Color = if (LocalIsDarkTheme.current) Color(0xFF3730A3) else Color(0xFFDCE4FF)
 ) {
     val categoryItem = PlaspamCategoryRegistry.resolve(category)
     val shape = RoundedCornerShape(50.dp)
