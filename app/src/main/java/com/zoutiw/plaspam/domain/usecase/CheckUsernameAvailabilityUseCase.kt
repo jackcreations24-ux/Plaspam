@@ -43,7 +43,7 @@ sealed class UsernameAvailabilityStatus {
  * Verifies unique usernames before saving using the `usernames/{normalizedUsername}` collection
  * and enforces:
  * 1. Format & length rules (3..24 chars, alphanumeric + underscore).
- * 2. Brand & deceptive prefix/suffix protection (`Gwowapp`, `GrowApp`, `GrowAp`, `GwowAp`, `GwowUp`,
+ * 2. Brand & deceptive prefix/suffix protection (`Plaspam`, `PlaspamApp`,
  *    plus official/admin prefixes & suffixes) — only `UserRole.SUPER_ADMIN` can claim these.
  * 3. Monthly rate limit (`lastUsernameChange` + `usernameChangeCountMonth` in Firestore):
  *    a regular user can change their `@username` at most 2 times per 30-day window.

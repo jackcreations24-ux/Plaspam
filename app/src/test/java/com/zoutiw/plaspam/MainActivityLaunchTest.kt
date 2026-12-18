@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.zoutiw.plaspam.auth.AuthStep
 import com.zoutiw.plaspam.auth.AuthUiState
 import com.zoutiw.plaspam.auth.SessionPersistenceManager
@@ -22,7 +23,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(qualifiers = RobolectricDeviceQualifiers.Pixel8, sdk = [34])
 class MainActivityLaunchTest {
 
     @get:Rule
@@ -33,15 +34,13 @@ class MainActivityLaunchTest {
         runCatching { SessionPersistenceManager(appCtx).clearActiveSessionOnExplicitLogout() }
         listOf(
             "plaspam_verified_identity_prefs",
-            "plaspam_update_safe_session_store",
-            "gwow_verified_identity_prefs",
-            "gwow_update_safe_session_store"
+            "plaspam_update_safe_session_store"
         ).forEach { name ->
             runCatching {
                 appCtx.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
             }
         }
-        listOf("plaspam_dp_session_store", "gwow_dp_session_store").forEach { name ->
+        listOf("plaspam_dp_session_store").forEach { name ->
             runCatching {
                 appCtx.createDeviceProtectedStorageContext()
                     .getSharedPreferences(name, Context.MODE_PRIVATE)
@@ -50,9 +49,7 @@ class MainActivityLaunchTest {
         }
         listOf(
             "plaspam_session_snapshot_v1.json",
-            "plaspam_session_snapshot_v1.json.bak",
-            "gwow_session_snapshot_v1.json",
-            "gwow_session_snapshot_v1.json.bak"
+            "plaspam_session_snapshot_v1.json.bak"
         ).forEach { fileName ->
             runCatching { java.io.File(appCtx.filesDir, fileName).delete() }
         }
@@ -76,14 +73,30 @@ class MainActivityLaunchTest {
         assertNull("Expected zero uncaught exceptions during launch", capturedError)
     }
 
+    private fun resetAndroidViewModelFactorySingleton() {
+        runCatching {
+            val factoryClass = androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory::class.java
+            factoryClass.declaredFields
+                .filter { field ->
+                    java.lang.reflect.Modifier.isStatic(field.modifiers) &&
+                        factoryClass.isAssignableFrom(field.type)
+                }
+                .forEach { field ->
+                    field.isAccessible = true
+                    field.set(null, null)
+                }
+        }
+    }
+
     @Before
     fun resetSessionState() {
+        resetAndroidViewModelFactorySingleton()
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         clearAllSessionStores(ctx)
     }
 
     @Test(timeout = 30000)
-    fun `mainActivity launches on sdk 36 unauthenticated and draws welcome UI without crash`() =
+    fun `mainActivity launches on sdk 36 unauthenticated and draws Plaspam welcome UI without crash`() =
         runWithUncaughtExceptionCheck {
             composeTestRule.mainClock.autoAdvance = false
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -99,6 +112,7 @@ class MainActivityLaunchTest {
                 composeTestRule.onNodeWithTag("auth_form_card").assertIsDisplayed()
                 composeTestRule.onNodeWithTag("welcome_step_view").assertIsDisplayed()
                 composeTestRule.onNodeWithTag("welcome_animated_illustration").assertIsDisplayed()
+                composeTestRule.onNodeWithTag("welcome_phone_continue_btn").assertIsDisplayed()
                 assertNull(
                     "App must never request runtime permissions upfront on first launch",
                     launchedActivity?.let { Shadows.shadowOf(it).lastRequestedPermission }

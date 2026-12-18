@@ -32,11 +32,11 @@ class GoogleOnlyAuthScreenTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun googleOnlySignInStep_hidesOptionalOrMandatoryLabels_andPromptsWhenContinuingWithoutCountry() {
+    fun googleOnlySignInStep_hidesLegacyAuthSteps_andPromptsWhenContinuingWithoutCountry() {
         composeTestRule.setContent {
             PlaspamTheme(darkTheme = false) {
                 AuthScreen(
-                    state = AuthUiState(step = AuthStep.PHONE_INPUT),
+                    state = AuthUiState(step = AuthStep.SIGN_IN),
                     onAuthSuccess = {},
                     onAuthError = {},
                     onUnlockBiometric = {}
@@ -45,7 +45,10 @@ class GoogleOnlyAuthScreenTest {
         }
         composeTestRule.waitForIdle()
 
-        // Phone input, Continue button, SMS text, and optional/mandatory labels must NOT appear
+        // Legacy Welcome, Phone input, OTP, Contact Discovery, and SMS controls must NOT appear
+        assertEquals(0, composeTestRule.onAllNodesWithTag("welcome_step_view").fetchSemanticsNodes().size)
+        assertEquals(0, composeTestRule.onAllNodesWithTag("otp_verification_step_view").fetchSemanticsNodes().size)
+        assertEquals(0, composeTestRule.onAllNodesWithTag("contact_discovery_step_view").fetchSemanticsNodes().size)
         assertEquals(0, composeTestRule.onAllNodesWithTag("phone_number_input").fetchSemanticsNodes().size)
         assertEquals(0, composeTestRule.onAllNodesWithTag("send_otp_btn").fetchSemanticsNodes().size)
         assertEquals(0, composeTestRule.onAllNodesWithText("Kontinye", useUnmergedTree = true).fetchSemanticsNodes().size)
@@ -54,7 +57,7 @@ class GoogleOnlyAuthScreenTest {
         assertEquals(0, composeTestRule.onAllNodesWithText("obligatwa", substring = true, ignoreCase = true).fetchSemanticsNodes().size)
 
         // Trying to continue with Google before selecting a country prompts the user to select one
-        composeTestRule.onNodeWithTag("google_continue_phone_screen_btn")
+        composeTestRule.onNodeWithTag("google_continue_btn")
             .performScrollTo()
             .assertIsDisplayed()
             .assertIsEnabled()
@@ -81,7 +84,7 @@ class GoogleOnlyAuthScreenTest {
         composeTestRule.setContent {
             PlaspamTheme(darkTheme = true) {
                 AuthScreen(
-                    state = AuthUiState(step = AuthStep.PHONE_INPUT),
+                    state = AuthUiState(step = AuthStep.SIGN_IN),
                     onAuthSuccess = {},
                     onAuthError = {},
                     onUnlockBiometric = {}
@@ -108,7 +111,7 @@ class GoogleOnlyAuthScreenTest {
             PlaspamTheme(darkTheme = true) {
                 AuthScreen(
                     state = AuthUiState(
-                        step = AuthStep.PHONE_INPUT,
+                        step = AuthStep.SIGN_IN,
                         selectedCountry = haiti,
                         optionalSelectedCountry = haiti,
                         isCountryAutoDetected = true,

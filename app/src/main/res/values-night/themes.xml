@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Plaspam" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/plaspam_splash_bg_dark</item>
+    </style>
+
+    <style name="Theme.Plaspam.Starting" parent="Theme.Plaspam">
+        <item name="android:windowBackground">@drawable/plaspam_splash_window_dark</item>
+    </style>
+</resources>

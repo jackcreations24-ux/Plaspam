@@ -1,29 +1,35 @@
 package com.zoutiw.plaspam.ui.screens
 
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
+import com.zoutiw.plaspam.data.model.BlockedUserRecord
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.StatusItem
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.ui.components.ChatContactInfoModalSheet
+import com.zoutiw.plaspam.data.remote.PlaspamContactsAndRecoveryRepository
+import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
+import com.zoutiw.plaspam.data.remote.SavedContactsSnapshotState
+import com.zoutiw.plaspam.data.settings.SettingsManager
 import com.zoutiw.plaspam.ui.components.StatusSubmissionPayload
-import com.zoutiw.plaspam.ui.components.encodeForwardedMessagePrefix
-import com.zoutiw.plaspam.ui.components.extractForwardedMessagePrefix
-import com.zoutiw.plaspam.ui.components.extractQuotedReplyPrefix
-import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
+import com.zoutiw.plaspam.util.DetectedDeviceContact
+import com.zoutiw.plaspam.util.NativeAndroidContactsHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MessagingScreen(
@@ -47,18 +53,205 @@ fun MessagingScreen(
     onOpenStatus: ((String) -> Unit)? = null,
     onOpenAuthorProfile: ((String) -> Unit)? = null,
     onCameraOverlayVisibilityChanged: ((Boolean) -> Unit)? = null,
-    onTogglePartnerOnline: ((conversationId: String, isOnline: Boolean) -> Unit)? = null,
-    onSimulatePartnerRead: ((conversationId: String) -> Unit)? = null,
+    onTypingChanged: ((conversationId: String, isTyping: Boolean) -> Unit)? = null,
+    personalAutoReplyEnabled: Boolean = false,
+    onOpenPersonalAutoReply: (() -> Unit)? = null,
+    onFollowAuthor: ((authorId: String, currentFollowing: Boolean) -> Unit)? = null,
+    onSetConversationsPinned: (Set<String>, Boolean) -> Unit = { _, _ -> },
+    onSetConversationsArchived: (Set<String>, Boolean) -> Unit = { _, _ -> },
+    onSetConversationsMuted: (Set<String>, Boolean) -> Unit = { _, _ -> },
+    onDeleteConversationsForMe: (Set<String>) -> Unit = {},
+    onDeleteAndResetConversationsForEveryone: (Set<String>) -> Unit = {},
+    subScreenOverride: MessagingSubScreen? = null,
+    onSubScreenChange: ((MessagingSubScreen) -> Unit)? = null,
+    groupSelectedIdsOverride: Set<String>? = null,
+    onGroupSelectedIdsChange: ((Set<String>) -> Unit)? = null,
+    onEditStatus: ((StatusEditPayload) -> Unit)? = null,
+    onDeleteStatus: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var subScreen by remember { mutableStateOf<MessagingSubScreen>(MessagingSubScreen.Conversations) }
+    val coroutineScope = rememberCoroutineScope()
+    val contactsRepository = remember(context) {
+        runCatching { PlaspamContactsAndRecoveryRepository(context) }.getOrNull()
+    }
+    val moderationRepository = remember(context) {
+        runCatching { PlaspamFirestoreRepository(context) }.getOrNull()
+    }
+    val settingsManager = remember(context) {
+        runCatching { SettingsManager(context) }.getOrNull()
+    }
+
+    var internalSubScreen by rememberSaveable(stateSaver = MessagingSubScreenSaver) {
+        mutableStateOf<MessagingSubScreen>(MessagingSubScreen.Conversations)
+    }
+    val subScreen = subScreenOverride ?: internalSubScreen
+    val setSubScreen: (MessagingSubScreen) -> Unit = { next ->
+        internalSubScreen = next
+        onSubScreenChange?.invoke(next)
+    }
+
     val plaspamContacts = remember { mutableStateListOf<User>() }
     val createdConversations = remember { mutableStateListOf<Conversation>() }
-    var groupSelectedIds by remember { mutableStateOf(setOf<String>()) }
+    var internalGroupSelectedIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+    val groupSelectedIds = groupSelectedIdsOverride ?: internalGroupSelectedIds
+    val setGroupSelectedIds: (Set<String>) -> Unit = { next ->
+        internalGroupSelectedIds = next
+        onGroupSelectedIdsChange?.invoke(next)
+    }
     var previewAvatarUser by remember { mutableStateOf<User?>(null) }
-    var deletedConversationIds by remember {
-        mutableStateOf(ChatDraftLocalStore.getDeletedConversationIds(context))
+    var contactToShare by remember { mutableStateOf<User?>(null) }
+    var deletedLocalContactIds by remember { mutableStateOf(setOf<String>()) }
+    var pendingChatLaunchAction by remember { mutableStateOf<PendingChatLaunchAction?>(null) }
+    var showBlockedUsersSheet by remember { mutableStateOf(false) }
+    var isRefreshingContacts by remember { mutableStateOf(false) }
+    var detectedDeviceContacts by remember { mutableStateOf<List<DetectedDeviceContact>>(emptyList()) }
+    remember(context) {
+        ChatDraftLocalStore.getDeletedConversationIds(context)
+        true
+    }
+    val deletedConversationIds by ChatDraftLocalStore.deletedConversationIdsFlow.collectAsStateWithLifecycle()
+
+    LaunchedEffect(subScreen, currentUser.id) {
+        if ((subScreen == MessagingSubScreen.Contacts || subScreen == MessagingSubScreen.AddContact) &&
+            NativeAndroidContactsHelper.hasReadContactsPermission(context)
+        ) {
+            val scanned = withContext(Dispatchers.IO) {
+                NativeAndroidContactsHelper.scanDeviceContacts(context)
+            }
+            val matched = if (contactsRepository != null && scanned.isNotEmpty()) {
+                runCatching { contactsRepository.matchDeviceContactsWithPlaspam(scanned) }.getOrDefault(scanned)
+            } else {
+                scanned
+            }
+            detectedDeviceContacts = matched
+        }
+    }
+
+    val syncBlockUserToAccount: (User, Boolean) -> Unit = { targetUser, isNowBlocked ->
+        if (isNowBlocked) {
+            settingsManager?.blockUser(
+                BlockedUserRecord(
+                    blockedUid = targetUser.id,
+                    blockedUsername = targetUser.username,
+                    blockedDisplayName = targetUser.name,
+                    blockedAvatarUrl = targetUser.avatarUrl,
+                    reason = "Bloke depi mesajri"
+                )
+            )
+            coroutineScope.launch {
+                moderationRepository?.blockUser(
+                    blockedUid = targetUser.id,
+                    blockedUsername = targetUser.username,
+                    blockedDisplayName = targetUser.name,
+                    blockedAvatarUrl = targetUser.avatarUrl,
+                    reason = "Bloke depi mesajri"
+                )
+            }
+        } else {
+            settingsManager?.unblockUser(targetUser.id)
+            coroutineScope.launch {
+                moderationRepository?.unblockUser(targetUser.id)
+            }
+        }
+    }
+
+    val savedContactsFlow = remember(contactsRepository, currentUser.id) {
+        contactsRepository?.observeSavedContacts(currentUser.id)
+    }
+    val savedContactsState by (savedContactsFlow?.collectAsStateWithLifecycle(
+        initialValue = SavedContactsSnapshotState()
+    ) ?: remember { mutableStateOf(SavedContactsSnapshotState()) })
+
+    val blockedUsersFlow = remember(settingsManager) { settingsManager?.blockedUsers }
+    val localBlockedUsers by (blockedUsersFlow?.collectAsStateWithLifecycle(
+        initialValue = emptyList()
+    ) ?: remember { mutableStateOf(emptyList()) })
+    val submittedReportsFlow = remember(settingsManager) { settingsManager?.submittedReports }
+    val submittedReports by (submittedReportsFlow?.collectAsStateWithLifecycle(
+        initialValue = emptyList()
+    ) ?: remember { mutableStateOf(emptyList()) })
+
+    val cloudBlockedFlow = remember(moderationRepository, currentUser.id) {
+        moderationRepository?.observeBlockedUsers(currentUser.id)
+    }
+    val cloudBlockedUsers by (cloudBlockedFlow?.collectAsStateWithLifecycle(
+        initialValue = emptyList()
+    ) ?: remember { mutableStateOf(emptyList()) })
+
+    val effectiveBlockedUsers = remember(localBlockedUsers, cloudBlockedUsers) {
+        val mappedCloud = cloudBlockedUsers.map { c ->
+            BlockedUserRecord(
+                blockedUid = c.blockedUid,
+                blockedUsername = c.blockedUsername,
+                blockedDisplayName = c.blockedDisplayName,
+                blockedAvatarUrl = c.blockedAvatarUrl,
+                reason = c.reason,
+                blockedAtMs = c.createdAt?.toDate()?.time ?: System.currentTimeMillis()
+            )
+        }
+        (mappedCloud + localBlockedUsers).distinctBy { it.blockedUid }
+    }
+    val blockedIds = remember(effectiveBlockedUsers) {
+        effectiveBlockedUsers.map { it.blockedUid }.toSet()
+    }
+
+    val cloudContactUsers = remember(savedContactsState.contacts) {
+        savedContactsState.contacts.map { entry ->
+            val c = entry.contact
+            User(
+                id = c.contactId.ifBlank { c.id },
+                username = c.username.ifBlank { "kontak" },
+                name = c.displayName.ifBlank { "${c.firstName} ${c.lastName}".trim() },
+                avatarUrl = c.avatarUrl,
+                bio = c.bio.ifBlank {
+                    if (c.phoneNumber.isNotBlank()) c.phoneNumber else "Kontak Plaspam"
+                }
+            )
+        }
+    }
+    val pendingSyncContactIds = remember(savedContactsState.contacts) {
+        savedContactsState.contacts
+            .filter { it.hasPendingWrites }
+            .map { it.contact.contactId.ifBlank { it.contact.id } }
+            .toSet()
+    }
+    val cloudSyncedContactIds = remember(savedContactsState.contacts) {
+        savedContactsState.contacts
+            .filter { !it.hasPendingWrites }
+            .map { it.contact.contactId.ifBlank { it.contact.id } }
+            .toSet()
+    }
+    val contactPhoneById = remember(savedContactsState.contacts) {
+        savedContactsState.contacts.associate { entry ->
+            val id = entry.contact.contactId.ifBlank { entry.contact.id }
+            id to entry.contact.phoneNumber
+        }
+    }
+    val contactDocIdByUserId = remember(savedContactsState.contacts) {
+        savedContactsState.contacts.associate { entry ->
+            val userId = entry.contact.contactId.ifBlank { entry.contact.id }
+            val docId = entry.contact.id.ifBlank { entry.contact.contactId }
+            userId to docId
+        }
+    }
+
+    val mergedPlaspamContacts = remember(cloudContactUsers, plaspamContacts.size, blockedIds, deletedLocalContactIds) {
+        (cloudContactUsers + plaspamContacts)
+            .distinctBy { it.id }
+            .filter { it.id !in blockedIds && it.id !in deletedLocalContactIds }
+    }
+    val detectedPhoneContacts = remember(detectedDeviceContacts, mergedPlaspamContacts) {
+        val savedNames = mergedPlaspamContacts.map { it.name.trim().lowercase() }.toSet()
+        detectedDeviceContacts
+            .filter { it.phoneNumber.isNotBlank() && it.displayName.trim().lowercase() !in savedNames }
+            .map { d ->
+                PlaspamChatStateStore.PhoneContact(
+                    id = d.id,
+                    name = d.displayName,
+                    phoneNumber = d.phoneNumber
+                )
+            }
     }
 
     val readStateVersion = PlaspamChatStateStore.readConversationState.size
@@ -66,53 +259,25 @@ fun MessagingScreen(
         val base = PlaspamChatStateStore.applyReadState(conversations)
         createdConversations + base.filter { b -> createdConversations.none { it.id == b.id } }
     }
-
     val allConversations = remember(allUnfilteredConversations, deletedConversationIds) {
         allUnfilteredConversations.filter { it.id !in deletedConversationIds }
     }
-
-    val knownContactUsers = remember(currentUser, plaspamContacts.size, allUnfilteredConversations) {
-        (listOf(currentUser) + plaspamContacts + allUnfilteredConversations.map { it.participant })
+    val knownContactUsers = remember(currentUser, mergedPlaspamContacts, allUnfilteredConversations) {
+        (listOf(currentUser) + mergedPlaspamContacts + allUnfilteredConversations.map { it.participant })
             .distinctBy { it.id }
     }
 
     val openOrCreateChatForUser: (User) -> Unit = { user ->
-        subScreen = MessagingSubScreen.Conversations
+        setSubScreen(MessagingSubScreen.Conversations)
         previewAvatarUser = null
-        val matching = allUnfilteredConversations.find {
-            !it.isGroup && (
-                it.participant.id == user.id ||
-                    it.id == "conv_${user.id}" ||
-                    (user.name.isNotBlank() && it.participant.name.equals(user.name.trim(), ignoreCase = true))
-                )
-        }
-        if (matching != null) {
-            deletedConversationIds = ChatDraftLocalStore.restoreDeletedConversation(
-                context = context,
-                conversationId = matching.id
-            )
-            onEnsureConversation?.invoke(matching.participant)
-            onSelectConversation(matching.id)
-        } else {
-            val ensuredConv = onEnsureConversation?.invoke(user) ?: Conversation(
-                id = if (user.id.startsWith("conv_")) user.id else "conv_${user.id}",
-                participant = user,
-                lastMessage = "Kòmanse yon konvèsasyon ak ${user.name}",
-                lastTimestamp = System.currentTimeMillis(),
-                unreadCount = 0,
-                isOnline = true,
-                isVerified = user.isVerified,
-                formattedTime = "kounye a"
-            )
-            deletedConversationIds = ChatDraftLocalStore.restoreDeletedConversation(
-                context = context,
-                conversationId = ensuredConv.id
-            )
-            if (createdConversations.none { it.id == ensuredConv.id }) {
-                createdConversations.add(0, ensuredConv)
-            }
-            onSelectConversation(ensuredConv.id)
-        }
+        openOrCreateChatForUserHelper(
+            context = context,
+            user = user,
+            allUnfilteredConversations = allUnfilteredConversations,
+            createdConversations = createdConversations,
+            onEnsureConversation = onEnsureConversation,
+            onSelectConversation = onSelectConversation
+        )
     }
 
     val openOrCreateChatForContact: (name: String, phone: String, avatarUrl: String?) -> Unit = { name, phone, avatarUrl ->
@@ -135,60 +300,19 @@ fun MessagingScreen(
     }
 
     val forwardMessageToUsers: (List<User>, Message, String, Boolean) -> Unit = { targetUsers, sourceMsg, sourceBgSpec, openSingleTarget ->
-        val (existingFwd, afterFwd) = extractForwardedMessagePrefix(sourceMsg.text)
-        val (_, afterQuote) = extractQuotedReplyPrefix(afterFwd)
-        val (_, cleanBody) = extractReplyMediaPrefix(afterQuote)
-        val effectiveBgSpec = existingFwd?.bgSpec?.takeIf { it.isNotBlank() } ?: sourceBgSpec
-        val originalSenderName = existingFwd?.originalSenderName?.takeIf { it.isNotBlank() }
-            ?: if (sourceMsg.isOutgoing) {
-                currentUser.name
-            } else {
-                allUnfilteredConversations.find { it.id == activeConversationId }?.participant?.name ?: "Manm Plaspam"
-            }
-
-        val forwardedPayloadText = encodeForwardedMessagePrefix(
-            bgSpec = effectiveBgSpec,
-            originalSenderName = originalSenderName,
-            text = cleanBody
+        forwardMessageToUsersHelper(
+            context = context,
+            currentUser = currentUser,
+            activeConversationId = activeConversationId,
+            allUnfilteredConversations = allUnfilteredConversations,
+            createdConversations = createdConversations,
+            targetUsers = targetUsers,
+            sourceMsg = sourceMsg,
+            sourceBgSpec = sourceBgSpec,
+            openSingleTarget = openSingleTarget,
+            onSendMessage = onSendMessage,
+            onSelectConversation = onSelectConversation
         )
-
-        var lastTargetConvId: String? = null
-        targetUsers.forEach { user ->
-            val existingConv = allUnfilteredConversations.find { !it.isGroup && it.participant.id == user.id }
-            val targetConvId = if (existingConv != null) {
-                existingConv.id
-            } else {
-                val newConvId = "conv_${user.id}"
-                val newConv = Conversation(
-                    id = newConvId,
-                    participant = user,
-                    lastMessage = cleanBody.ifBlank { "Mesaj transfere" },
-                    lastTimestamp = System.currentTimeMillis(),
-                    unreadCount = 0,
-                    isOnline = true,
-                    isVerified = user.isVerified,
-                    formattedTime = "kounye a"
-                )
-                createdConversations.add(0, newConv)
-                newConvId
-            }
-            deletedConversationIds = ChatDraftLocalStore.restoreDeletedConversation(
-                context = context,
-                conversationId = targetConvId
-            )
-            lastTargetConvId = targetConvId
-            onSendMessage(
-                targetConvId,
-                forwardedPayloadText,
-                sourceMsg.mediaUrl,
-                sourceMsg.mediaType,
-                true
-            )
-        }
-        val targetConvToOpen = lastTargetConvId
-        if (openSingleTarget && targetUsers.size == 1 && targetConvToOpen != null) {
-            onSelectConversation(targetConvToOpen)
-        }
     }
 
     if (activeConversationId != null) {
@@ -207,7 +331,7 @@ fun MessagingScreen(
             onBack = onBackToList,
             onDeleteConversation = {
                 createdConversations.removeAll { it.id == activeConversationId }
-                deletedConversationIds = ChatDraftLocalStore.getDeletedConversationIds(context)
+                onDeleteConversationsForMe(setOf(activeConversationId))
                 onBackToList()
             },
             onSendMessage = { text, mediaUrl, mediaType, isOutgoing ->
@@ -221,234 +345,129 @@ fun MessagingScreen(
             onAvatarClick = { user -> previewAvatarUser = user },
             onOpenAuthorProfile = onOpenAuthorProfile,
             onOpenContactChat = openOrCreateChatForContact,
-            onTogglePartnerOnline = { isOnline ->
-                onTogglePartnerOnline?.invoke(activeConversationId, isOnline)
+            onTypingChanged = { isTyping ->
+                onTypingChanged?.invoke(activeConversationId, isTyping)
             },
-            onSimulatePartnerRead = {
-                onSimulatePartnerRead?.invoke(activeConversationId)
+            currentUserId = currentUser.id,
+            personalAutoReplyEnabled = personalAutoReplyEnabled,
+            onOpenPersonalAutoReply = onOpenPersonalAutoReply,
+            onFollowAuthor = onFollowAuthor,
+            onSyncBlockUserToAccount = syncBlockUserToAccount,
+            pendingLaunchAction = pendingChatLaunchAction,
+            onConsumePendingLaunchAction = { pendingChatLaunchAction = null },
+            modifier = modifier
+        )
+    } else if (subScreen == MessagingSubScreen.Conversations) {
+        ConversationListView(
+            conversations = allConversations,
+            statuses = statuses,
+            currentUser = currentUser,
+            onSelectConversation = { convId ->
+                PlaspamChatStateStore.markConversationRead(convId)
+                onMarkConversationRead(convId)
+                onSelectConversation(convId)
             },
+            onOpenContacts = { setSubScreen(MessagingSubScreen.Contacts) },
+            onPostStatus = onPostStatus,
+            onPostStatusRich = onPostStatusRich,
+            commentsMap = commentsMap,
+            onAddComment = onAddComment,
+            onLikeComment = onLikeComment,
+            onReactComment = onReactComment,
+            onOpenStatus = onOpenStatus,
+            onAvatarClick = { user -> previewAvatarUser = user },
+            onCameraOverlayVisibilityChanged = onCameraOverlayVisibilityChanged,
+            onSetConversationsPinned = onSetConversationsPinned,
+            onSetConversationsArchived = onSetConversationsArchived,
+            onSetConversationsMuted = onSetConversationsMuted,
+            onDeleteConversationsForMe = { ids ->
+                createdConversations.removeAll { it.id in ids }
+                onDeleteConversationsForMe(ids)
+            },
+            onDeleteAndResetConversationsForEveryone = { ids ->
+                createdConversations.removeAll { it.id in ids }
+                onDeleteAndResetConversationsForEveryone(ids)
+            },
+            onEditStatus = onEditStatus,
+            onDeleteStatus = onDeleteStatus,
             modifier = modifier
         )
     } else {
-        when (val currentSub = subScreen) {
-            MessagingSubScreen.Conversations -> {
-                ConversationListView(
-                    conversations = allConversations,
-                    statuses = statuses,
-                    currentUser = currentUser,
-                    onSelectConversation = { convId ->
-                        PlaspamChatStateStore.markConversationRead(convId)
-                        onMarkConversationRead(convId)
-                        onSelectConversation(convId)
-                    },
-                    onOpenContacts = { subScreen = MessagingSubScreen.Contacts },
-                    onPostStatus = onPostStatus,
-                    onPostStatusRich = onPostStatusRich,
-                    commentsMap = commentsMap,
-                    onAddComment = onAddComment,
-                    onLikeComment = onLikeComment,
-                    onReactComment = onReactComment,
-                    onOpenStatus = onOpenStatus,
-                    onAvatarClick = { user -> previewAvatarUser = user },
-                    onCameraOverlayVisibilityChanged = onCameraOverlayVisibilityChanged,
-                    modifier = modifier
-                )
-            }
-            MessagingSubScreen.Contacts -> {
-                ContactsListScreen(
-                    contacts = plaspamContacts,
-                    onBack = { subScreen = MessagingSubScreen.Conversations },
-                    onSelectContact = { user -> openOrCreateChatForUser(user) },
-                    onOpenAddContact = { subScreen = MessagingSubScreen.AddContact },
-                    onOpenGroupSelect = {
-                        groupSelectedIds = emptySet()
-                        subScreen = MessagingSubScreen.GroupSelectMembers
-                    },
-                    onAvatarClick = { user -> previewAvatarUser = user },
-                    modifier = modifier
-                )
-            }
-            MessagingSubScreen.AddContact -> {
-                AddContactScreen(
-                    onBack = { subScreen = MessagingSubScreen.Contacts },
-                    onContactSaved = { newUser ->
-                        plaspamContacts.add(0, newUser)
-                    },
-                    modifier = modifier
-                )
-            }
-            MessagingSubScreen.GroupSelectMembers -> {
-                GroupMemberSelectionScreen(
-                    contacts = plaspamContacts,
-                    selectedUserIds = groupSelectedIds,
-                    onToggleSelectUser = { userId ->
-                        groupSelectedIds = if (groupSelectedIds.contains(userId)) {
-                            groupSelectedIds - userId
-                        } else {
-                            groupSelectedIds + userId
-                        }
-                    },
-                    onBack = { subScreen = MessagingSubScreen.Contacts },
-                    onNext = {
-                        subScreen = MessagingSubScreen.GroupFinalize(groupSelectedIds)
-                    },
-                    modifier = modifier
-                )
-            }
-            is MessagingSubScreen.GroupFinalize -> {
-                GroupFinalizeScreen(
-                    selectedUserIds = currentSub.selectedIds,
-                    allUsers = plaspamContacts,
-                    onBack = { subScreen = MessagingSubScreen.GroupSelectMembers },
-                    onGroupCreated = { name, desc, memberIds ->
-                        val groupId = "group_${System.currentTimeMillis()}"
-                        val groupUser = User(
-                            id = groupId,
-                            username = name.lowercase().replace(" ", "_"),
-                            name = name,
-                            avatarUrl = "",
-                            bio = desc.ifBlank { "Gwoup Plaspam • ${memberIds.size + 1} manm" }
-                        )
-                        createdConversations.add(
-                            0,
-                            Conversation(
-                                id = groupId,
-                                participant = groupUser,
-                                lastMessage = desc.ifBlank { "Gwoup \"$name\" kreye" },
-                                lastTimestamp = System.currentTimeMillis(),
-                                unreadCount = 0,
-                                isGroup = true,
-                                groupMembersCount = memberIds.size + 1,
-                                isOnline = true,
-                                formattedTime = "kounye a"
-                            )
-                        )
-                        subScreen = MessagingSubScreen.Conversations
-                        onSelectConversation(groupId)
-                    },
-                    modifier = modifier
-                )
-            }
-        }
+        MessagingContactsAndGroupsRouter(
+            currentSub = subScreen,
+            mergedPlaspamContacts = mergedPlaspamContacts,
+            plaspamContacts = plaspamContacts,
+            createdConversations = createdConversations,
+            groupSelectedIds = groupSelectedIds,
+            onSetGroupSelectedIds = setGroupSelectedIds,
+            onSetSubScreen = setSubScreen,
+            onOpenOrCreateChatForUser = openOrCreateChatForUser,
+            onSelectConversation = onSelectConversation,
+            onPreviewAvatar = { previewAvatarUser = it },
+            onShareContact = { contactToShare = it },
+            blockedUsersCount = effectiveBlockedUsers.size,
+            onOpenBlockedUsers = { showBlockedUsersSheet = true },
+            contactsRepository = contactsRepository,
+            savedContactsState = savedContactsState,
+            isRefreshingContacts = isRefreshingContacts,
+            onSetRefreshingContacts = { isRefreshingContacts = it },
+            pendingSyncContactIds = pendingSyncContactIds,
+            cloudSyncedContactIds = cloudSyncedContactIds,
+            contactPhoneById = contactPhoneById,
+            contactDocIdByUserId = contactDocIdByUserId,
+            onDeleteLocalContactId = { deletedLocalContactIds = deletedLocalContactIds + it },
+            detectedDeviceContacts = detectedDeviceContacts,
+            onUpdateDetectedDeviceContacts = { detectedDeviceContacts = it },
+            detectedPhoneContacts = detectedPhoneContacts,
+            coroutineScope = coroutineScope,
+            modifier = modifier
+        )
     }
 
     previewAvatarUser?.let { targetUser ->
-        val targetConv = remember(targetUser.id, allUnfilteredConversations) {
-            allUnfilteredConversations.find { !it.isGroup && it.participant.id == targetUser.id }
-                ?: Conversation(
-                    id = "conv_${targetUser.id}",
-                    participant = targetUser,
-                    lastMessage = targetUser.bio.ifBlank { "Manm Plaspam" },
-                    lastTimestamp = System.currentTimeMillis(),
-                    unreadCount = 0,
-                    isOnline = true,
-                    isVerified = targetUser.isVerified,
-                    formattedTime = "kounye a"
-                )
-        }
-        var targetCustomInfo by remember(targetConv.id) {
-            mutableStateOf(
-                ChatDraftLocalStore.getContactCustomInfo(context, targetConv.id)
-            )
-        }
-        val targetEffectiveName = targetCustomInfo.effectiveDisplayName(targetUser.name)
-        val (targetMuteConfig, targetPhoneSync) = remember(targetConv.id, targetEffectiveName) {
-            ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-                context = context,
-                conversationId = targetConv.id,
-                conversationTitle = targetEffectiveName,
-                defaultMuted = targetConv.isMuted
-            )
-        }
-        val targetBgSpec = remember(targetConv.id) {
-            ChatDraftLocalStore.getChatBackground(context, targetConv.id)
-        }
-        val targetBgPreset = remember(targetBgSpec) {
-            resolveChatBackgroundPreset(targetBgSpec)
-        }
-
-        ChatContactInfoModalSheet(
-            conversation = targetConv,
-            contactCustomInfo = targetCustomInfo,
-            muteConfig = targetMuteConfig,
-            phoneSyncState = targetPhoneSync,
-            visibleMessages = emptyList(),
-            favoriteMessageIds = emptySet(),
-            lockedMessageIds = emptySet(),
-            bgPreset = targetBgPreset,
+        MessagingPreviewAvatarSheet(
+            targetUser = targetUser,
+            currentUser = currentUser,
+            allUnfilteredConversations = allUnfilteredConversations,
+            deletedConversationIds = deletedConversationIds,
+            blockedIds = blockedIds,
+            createdConversations = createdConversations,
             onDismiss = { previewAvatarUser = null },
-            onOpenFullProfile = { u ->
-                previewAvatarUser = null
-                onOpenAuthorProfile?.invoke(u.id)
-            },
-            onStartChat = { u ->
-                previewAvatarUser = null
-                openOrCreateChatForUser(u)
-            },
-            onStartAudioCall = {
-                previewAvatarUser = null
-                Toast.makeText(context, "Apèl odyo konekte ak $targetEffectiveName...", Toast.LENGTH_SHORT).show()
-            },
-            onStartVideoCall = {
-                previewAvatarUser = null
-                Toast.makeText(context, "Apèl videyo nan kòmansman ak $targetEffectiveName...", Toast.LENGTH_SHORT).show()
-            },
-            onOpenSearchInChat = {
-                previewAvatarUser = null
-                openOrCreateChatForUser(targetUser)
-            },
-            onOpenMuteModal = {
-                previewAvatarUser = null
-                openOrCreateChatForUser(targetUser)
-            },
-            onOpenQrCodeScreen = {
-                previewAvatarUser = null
-                openOrCreateChatForUser(targetUser)
-            },
-            onOpenChangeBackground = {
-                previewAvatarUser = null
-                openOrCreateChatForUser(targetUser)
-            },
-            onSaveNicknameAndNote = { nickname, note ->
-                targetCustomInfo = ChatDraftLocalStore.saveContactNicknameAndNote(
-                    context = context,
-                    conversationId = targetConv.id,
-                    customNickname = nickname,
-                    personalNote = note
-                )
-            },
-            onToggleBlockContact = {
-                targetCustomInfo = ChatDraftLocalStore.toggleBlockContact(
-                    context = context,
-                    conversationId = targetConv.id
-                )
-            },
-            onShareContactToChatOrExternal = { name, phone, _ ->
-                previewAvatarUser = null
-                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "Kontak Plaspam: $name ($phone)")
-                }
-                context.startActivity(Intent.createChooser(shareIntent, "Pataje kontak $name"))
-            },
-            onOpenMediaViewer = { _, _ -> },
-            onJumpToMessage = { _ -> },
-            onRequestClearMessages = {
-                previewAvatarUser = null
-                openOrCreateChatForUser(targetUser)
-            },
-            onRequestDeleteConversation = {
-                previewAvatarUser = null
-                ChatDraftLocalStore.deleteEntireConversation(
-                    context = context,
-                    conversationId = targetConv.id,
-                    allMessageIds = emptyList(),
-                    resetCustomBackground = false
-                )
-                createdConversations.removeAll { it.id == targetConv.id }
-                deletedConversationIds = ChatDraftLocalStore.getDeletedConversationIds(context)
-                Toast.makeText(context, "Konvèsasyon ak $targetEffectiveName efase", Toast.LENGTH_SHORT).show()
-            }
+            onOpenAuthorProfile = onOpenAuthorProfile,
+            onOpenOrCreateChatForUser = openOrCreateChatForUser,
+            onSetPendingLaunchAction = { pendingChatLaunchAction = it },
+            onSyncBlockUserToAccount = syncBlockUserToAccount,
+            onShareContact = { contactToShare = it },
+            onDeleteConversationsForMe = onDeleteConversationsForMe,
+            onFollowAuthor = onFollowAuthor
+        )
+    }
+
+    if (showBlockedUsersSheet) {
+        MessagingBlockedUsersModal(
+            effectiveBlockedUsers = effectiveBlockedUsers,
+            submittedReports = submittedReports,
+            settingsManager = settingsManager,
+            moderationRepository = moderationRepository,
+            allUnfilteredConversations = allUnfilteredConversations,
+            coroutineScope = coroutineScope,
+            onDismiss = { showBlockedUsersSheet = false }
+        )
+    }
+
+    contactToShare?.let { target ->
+        MessagingShareContactModal(
+            target = target,
+            phoneNum = contactPhoneById[target.id].orEmpty(),
+            knownContactUsers = knownContactUsers,
+            currentUser = currentUser,
+            allUnfilteredConversations = allUnfilteredConversations,
+            createdConversations = createdConversations,
+            onEnsureConversation = onEnsureConversation,
+            onSendMessage = onSendMessage,
+            onSetSubScreen = setSubScreen,
+            onSelectConversation = onSelectConversation,
+            onDismiss = { contactToShare = null }
         )
     }
 }

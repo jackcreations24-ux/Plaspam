@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.zoutiw.plaspam.data.model.EmojiCategory
 import com.zoutiw.plaspam.data.model.EmojiItem
+import android.util.Log
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,7 +23,10 @@ class EmojiRepository(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     private var appContext: Context? = context?.applicationContext ?: context
-    private val ioScope = CoroutineScope(ioDispatcher + SupervisorJob())
+    private val scopeExceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.w("EmojiRepository", "Background coroutine failed safely", throwable)
+    }
+    private val ioScope = CoroutineScope(ioDispatcher + SupervisorJob() + scopeExceptionHandler)
     private val isManifestLoaded = AtomicBoolean(false)
     private val isLoadingManifest = AtomicBoolean(false)
 
@@ -32,16 +37,7 @@ class EmojiRepository(
     val recentEmojiIds: StateFlow<List<String>> = _recentEmojiIds.asStateFlow()
 
     private val prefs: SharedPreferences?
-        get() {
-            val ctx = appContext ?: return null
-            val target = ctx.getSharedPreferences("plaspam_emoji_prefs", Context.MODE_PRIVATE)
-            com.zoutiw.plaspam.data.local.PlaspamLegacyPrefsMigrator.migrateIfNeeded(
-                context = ctx,
-                legacyPrefsName = "gwow_emoji_prefs",
-                targetPrefs = target
-            )
-            return target
-        }
+        get() = appContext?.getSharedPreferences("plaspam_emoji_prefs", Context.MODE_PRIVATE)
 
     init {
         if (appContext != null) {

@@ -1,24 +1,26 @@
 package com.zoutiw.plaspam.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -28,26 +30,20 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.repository.EmojiRepository
-import com.zoutiw.plaspam.ui.components.Animated3DEmojiSticker
-import com.zoutiw.plaspam.ui.components.AnimatedStickerVisual
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPresets
-import com.zoutiw.plaspam.ui.components.ChatForwardedBubbleBadge
 import com.zoutiw.plaspam.ui.components.ChatMessageReactionBadge
-import com.zoutiw.plaspam.ui.components.ChatQuotedReplyBubbleHeader
-import com.zoutiw.plaspam.ui.components.ForwardedMessageMeta
-import com.zoutiw.plaspam.ui.components.InlineRich3DEmojiText
-import com.zoutiw.plaspam.ui.components.QuotedReplyMessageMeta
 import com.zoutiw.plaspam.ui.components.extractForwardedMessagePrefix
 import com.zoutiw.plaspam.ui.components.extractQuotedReplyPrefix
 import com.zoutiw.plaspam.ui.components.extractSingleAnimatedEmoji
@@ -55,6 +51,7 @@ import com.zoutiw.plaspam.ui.components.parseTextAnd3DEmojis
 import com.zoutiw.plaspam.ui.components.resolveAnimatedSticker
 import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import kotlinx.coroutines.launch
 
 /**
  * Optimized Elastic Media & Text Message Bubble:
@@ -81,7 +78,9 @@ fun MessageBubble(
     reactionEmoji: String? = null,
     onToggleReaction: ((String) -> Unit)? = null,
     onLongPressMessage: (() -> Unit)? = null,
-    onClickMessage: (() -> Unit)? = null
+    onClickMessage: (() -> Unit)? = null,
+    onQuickReply: (() -> Unit)? = null,
+    onJumpToMessage: ((String) -> Unit)? = null
 ) {
     val (forwardedMeta, afterFwdText) = remember(message.text) {
         extractForwardedMessagePrefix(message.text)
@@ -95,7 +94,6 @@ fun MessageBubble(
     val effectiveMessage = remember(message, effectiveMessageText) {
         if (effectiveMessageText == message.text) message else message.copy(text = effectiveMessageText)
     }
-    // Preserve original background/bubble styling when the message is a forwarded message
     val effectiveBgPreset = remember(forwardedMeta, bgPreset) {
         if (forwardedMeta != null && forwardedMeta.bgSpec.isNotBlank()) {
             resolveChatBackgroundPreset(forwardedMeta.bgSpec)
@@ -132,6 +130,9 @@ fun MessageBubble(
 
     val is3DEmoji = single3DEmojiFilePath != null
     val isMedia = (effectiveMessage.mediaType == "IMAGE" || effectiveMessage.mediaType == "VIDEO") && matchedSticker == null && !is3DEmoji
+    val isGiftMessage = remember(effectiveMessage.text, effectiveMessage.mediaType) {
+        effectiveMessage.text.contains("[3d:") || effectiveMessage.text.startsWith("🎁") || effectiveMessage.mediaType == "GIFT"
+    }
 
     val formattedTime = remember(effectiveMessage.timestamp) {
         val date = java.util.Date(effectiveMessage.timestamp)
@@ -139,54 +140,24 @@ fun MessageBubble(
         sdf.format(date)
     }
 
-    // Harmonized 3D Glassmorphism styling for incoming and outgoing bubbles adapted to effectiveBgPreset
-    val textColor = if (isOut) {
-        Color.White
-    } else {
-        effectiveBgPreset.incomingTextColor
-    }
+    val textColor = if (isOut) Color.White else effectiveBgPreset.incomingTextColor
+    val timeColor = if (isOut) Color.White.copy(alpha = 0.82f) else effectiveBgPreset.incomingSecondaryTextColor
+    val statusIconTint = if (isOut) Color.White.copy(alpha = 0.90f) else Color.Transparent
+    val framelessTimeColor = if (bgPreset.isDark) Color.White.copy(alpha = 0.85f) else PlaspamGlassTokens.TextSecondary
 
-    val timeColor = if (isOut) {
-        Color.White.copy(alpha = 0.82f)
-    } else {
-        effectiveBgPreset.incomingSecondaryTextColor
-    }
-
-    val statusIconTint = if (isOut) {
-        Color.White.copy(alpha = 0.90f)
-    } else {
-        Color.Transparent
-    }
-
-    val framelessTimeColor = if (bgPreset.isDark) {
-        Color.White.copy(alpha = 0.85f)
-    } else {
-        PlaspamGlassTokens.TextSecondary
-    }
-
-    // Tailored 3D glass bubble corner shapes (asymmetrical tail pointing to sender)
     val bubbleShape = if (isOut) {
-        // Outgoing: tail at bottom-right pointing to current user
         RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 5.dp)
     } else {
-        // Incoming: tail at bottom-left pointing to partner
         RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 5.dp, bottomEnd = 20.dp)
     }
 
     val bubbleBorderBrush = remember(isOut, effectiveBgPreset.id, isCurrentSearchMatch, isSearchMatched) {
         when {
             isCurrentSearchMatch -> Brush.linearGradient(
-                colors = listOf(
-                    Color(0xFFFBBF24),
-                    effectiveBgPreset.accentColor,
-                    Color(0xFFFDE047)
-                )
+                colors = listOf(Color(0xFFFBBF24), effectiveBgPreset.accentColor, Color(0xFFFDE047))
             )
             isSearchMatched -> Brush.linearGradient(
-                colors = listOf(
-                    effectiveBgPreset.accentColor,
-                    Color(0xFFFDE047).copy(alpha = 0.85f)
-                )
+                colors = listOf(effectiveBgPreset.accentColor, Color(0xFFFDE047).copy(alpha = 0.85f))
             )
             isOut -> effectiveBgPreset.outgoingBorderBrush
             else -> effectiveBgPreset.incomingBorderBrush
@@ -200,12 +171,60 @@ fun MessageBubble(
     }
 
     val bubbleBackgroundBrush = remember(isOut, effectiveBgPreset.id) {
-        if (isOut) {
-            effectiveBgPreset.outgoingBubbleBrush
-        } else {
-            effectiveBgPreset.incomingBubbleBrush
-        }
+        if (isOut) effectiveBgPreset.outgoingBubbleBrush else effectiveBgPreset.incomingBubbleBrush
     }
+
+    val coroutineScope = rememberCoroutineScope()
+    val hapticFeedback = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val maxLeftSwipePx = remember(density) { with(density) { 78.dp.toPx() } }
+    val swipeTriggerThresholdPx = remember(density) { with(density) { 50.dp.toPx() } }
+    val swipeOffsetX = remember(effectiveMessage.id) { Animatable(0f) }
+    var hapticFiredForSwipe by remember(effectiveMessage.id) { mutableStateOf(false) }
+
+    val swipeReplyModifier = if (onQuickReply != null && !isSelectionMode) {
+        Modifier.pointerInput(effectiveMessage.id, isSelectionMode) {
+            detectHorizontalDragGestures(
+                onDragStart = { hapticFiredForSwipe = false },
+                onDragEnd = {
+                    val triggered = swipeOffsetX.value <= -swipeTriggerThresholdPx
+                    coroutineScope.launch {
+                        swipeOffsetX.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f)
+                        )
+                    }
+                    if (triggered) onQuickReply.invoke()
+                },
+                onDragCancel = {
+                    coroutineScope.launch {
+                        swipeOffsetX.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f)
+                        )
+                    }
+                },
+                onHorizontalDrag = { change, dragAmount ->
+                    val current = swipeOffsetX.value
+                    val next = (current + dragAmount).coerceIn(-maxLeftSwipePx, 0f)
+                    if (next < 0f || current < 0f) {
+                        change.consume()
+                        coroutineScope.launch { swipeOffsetX.snapTo(next) }
+                        if (!hapticFiredForSwipe && next <= -swipeTriggerThresholdPx) {
+                            hapticFiredForSwipe = true
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        } else if (hapticFiredForSwipe && next > -swipeTriggerThresholdPx * 0.8f) {
+                            hapticFiredForSwipe = false
+                        }
+                    }
+                }
+            )
+        }
+    } else {
+        Modifier
+    }
+
+    val swipeProgress = ((-swipeOffsetX.value) / swipeTriggerThresholdPx).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
@@ -218,6 +237,7 @@ fun MessageBubble(
                     Color.Transparent
                 }
             )
+            .then(swipeReplyModifier)
             .combinedClickable(
                 onClick = { onClickMessage?.invoke() },
                 onLongClick = { onLongPressMessage?.invoke() }
@@ -229,27 +249,30 @@ fun MessageBubble(
                 bottom = 2.dp
             )
             .testTag("chat_message_bubble_${effectiveMessage.id}")
+            .then(if (isSelected) Modifier.testTag("chat_message_selected_${effectiveMessage.id}") else Modifier)
             .then(
-                if (isSelected) {
-                    Modifier.testTag("chat_message_selected_${effectiveMessage.id}")
-                } else {
-                    Modifier
-                }
-            )
-            .then(
-                if (isCurrentSearchMatch) {
-                    Modifier.testTag("chat_message_active_search_match")
-                } else if (isSearchMatched) {
-                    Modifier.testTag("chat_message_search_match_${effectiveMessage.id}")
-                } else {
-                    Modifier
+                when {
+                    isCurrentSearchMatch -> Modifier.testTag("chat_message_active_search_match")
+                    isSearchMatched -> Modifier.testTag("chat_message_search_match_${effectiveMessage.id}")
+                    else -> Modifier
                 }
             ),
         contentAlignment = if (isOut) Alignment.CenterEnd else Alignment.CenterStart
     ) {
+        if (swipeOffsetX.value < -2f) {
+            SwipeReplyIndicatorOverlay(
+                messageId = effectiveMessage.id,
+                swipeProgress = swipeProgress,
+                bgPreset = bgPreset
+            )
+        }
+
         Column(
             horizontalAlignment = if (isOut) Alignment.End else Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(0.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.graphicsLayer {
+                translationX = swipeOffsetX.value
+            }
         ) {
             if (replyMediaPreview != null) {
                 ReplyMediaThumbnailPreview(
@@ -259,108 +282,32 @@ fun MessageBubble(
                 )
             }
             if (single3DEmojiFilePath != null) {
-                // Single 3D Emoji / Sticker -> Frameless 96.dp with Expression-Matched 60FPS Animation!
-                val stickerTimeColor = framelessTimeColor
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .wrapContentSize()
-                        .testTag("emoji_3d_bubble_${effectiveMessage.id}")
-                ) {
-                    if (forwardedMeta != null) {
-                        ChatForwardedBubbleBadge(
-                            forwardedMeta = forwardedMeta,
-                            isOutgoing = false,
-                            bgPreset = effectiveBgPreset,
-                            messageId = effectiveMessage.id
-                        )
-                    }
-                    Animated3DEmojiSticker(
-                        filePath = single3DEmojiFilePath,
-                        contentDescription = effectiveMessage.text.ifBlank { "3D Emoji Sticker" },
-                        size = 96.dp
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        MessageMetaBadges(
-                            messageId = effectiveMessage.id,
-                            isLocked = isLocked,
-                            isFavorited = isFavorited,
-                            iconTint = stickerTimeColor
-                        )
-                        Text(
-                            text = formattedTime,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = stickerTimeColor
-                        )
-                        if (isOut) {
-                            MessageStatusIndicatorIcons(
-                                status = effectiveMessage.status,
-                                messageId = effectiveMessage.id,
-                                onRetry = onRetry,
-                                tint = stickerTimeColor,
-                                isOnDarkBubble = bgPreset.isDark
-                            )
-                        }
-                    }
-                }
+                Single3DEmojiBubbleContent(
+                    message = effectiveMessage,
+                    filePath = single3DEmojiFilePath,
+                    isOut = isOut,
+                    formattedTime = formattedTime,
+                    stickerTimeColor = framelessTimeColor,
+                    isDarkBg = bgPreset.isDark,
+                    effectiveBgPreset = effectiveBgPreset,
+                    forwardedMeta = forwardedMeta,
+                    isLocked = isLocked,
+                    isFavorited = isFavorited,
+                    onRetry = onRetry
+                )
             } else if (matchedSticker != null) {
-                // Animated Sticker / Animated Emoji message (transparent background + live animation + timestamp below)
-                val stickerTimeColor = framelessTimeColor
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .wrapContentSize()
-                        .testTag("sticker_bubble_${effectiveMessage.id}")
-                ) {
-                    if (forwardedMeta != null) {
-                        ChatForwardedBubbleBadge(
-                            forwardedMeta = forwardedMeta,
-                            isOutgoing = false,
-                            bgPreset = effectiveBgPreset,
-                            messageId = effectiveMessage.id
-                        )
-                    }
-                    AnimatedStickerVisual(
-                        sticker = matchedSticker,
-                        size = 92.dp
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        MessageMetaBadges(
-                            messageId = effectiveMessage.id,
-                            isLocked = isLocked,
-                            isFavorited = isFavorited,
-                            iconTint = stickerTimeColor
-                        )
-                        Text(
-                            text = formattedTime,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = stickerTimeColor
-                        )
-                        if (isOut) {
-                            MessageStatusIndicatorIcons(
-                                status = effectiveMessage.status,
-                                messageId = effectiveMessage.id,
-                                onRetry = onRetry,
-                                tint = stickerTimeColor,
-                                isOnDarkBubble = false
-                            )
-                        }
-                    }
-                }
+                AnimatedStickerBubbleContent(
+                    message = effectiveMessage,
+                    matchedSticker = matchedSticker,
+                    isOut = isOut,
+                    formattedTime = formattedTime,
+                    stickerTimeColor = framelessTimeColor,
+                    effectiveBgPreset = effectiveBgPreset,
+                    forwardedMeta = forwardedMeta,
+                    isLocked = isLocked,
+                    isFavorited = isFavorited,
+                    onRetry = onRetry
+                )
             } else if (isMedia && effectiveMessage.mediaUrl != null) {
                 MediaMessageBubbleContent(
                     message = effectiveMessage,
@@ -381,7 +328,10 @@ fun MessageBubble(
                     isFavorited = isFavorited,
                     onRetry = onRetry,
                     onOpenMedia = onOpenMedia,
-                    onLongPressMessage = onLongPressMessage
+                    onLongPressMessage = onLongPressMessage,
+                    onJumpToQuoted = quotedReplyMeta?.let { meta ->
+                        onJumpToMessage?.let { jump -> { jump(meta.messageId) } }
+                    }
                 )
             } else if (effectiveMessage.mediaType == "AUDIO") {
                 AudioVoiceBubbleContent(
@@ -394,10 +344,10 @@ fun MessageBubble(
                     bgPreset = bgPreset,
                     isLocked = isLocked,
                     isFavorited = isFavorited,
-                    onRetry = onRetry
+                    onRetry = onRetry,
+                    onLongPressMessage = onLongPressMessage
                 )
             } else {
-                // 3D Glassmorphism Text, Document, Location, or Contact Bubble
                 Box(
                     modifier = Modifier
                         .wrapContentSize()
@@ -413,7 +363,6 @@ fun MessageBubble(
                         .border(width = bubbleBorderWidth, brush = bubbleBorderBrush, shape = bubbleShape)
                         .drawWithContent {
                             drawContent()
-                            // Top 3D glass specular sheen reflection along upper edge of the bubble
                             drawRect(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
@@ -427,7 +376,6 @@ fun MessageBubble(
                             )
                         }
                 ) {
-                    // Subtle translucent backdrop blur layer inside incoming glass bubbles
                     if (!isOut) {
                         Box(
                             modifier = Modifier
@@ -444,71 +392,74 @@ fun MessageBubble(
                         )
                     }
 
-                    when (effectiveMessage.mediaType) {
-                        "DOCUMENT" -> {
-                            DocumentMessageBubbleContent(
-                                message = effectiveMessage,
-                                context = context,
-                                isOut = isOut,
-                                formattedTime = formattedTime,
-                                textColor = textColor,
-                                timeColor = timeColor,
-                                statusIconTint = statusIconTint,
-                                bgPreset = bgPreset,
-                                searchQuery = searchQuery,
-                                onRetry = onRetry
-                            )
-                        }
-                        "LOCATION" -> {
-                            LocationMessageBubbleContent(
-                                message = effectiveMessage,
-                                context = context,
-                                isOut = isOut,
-                                formattedTime = formattedTime,
-                                textColor = textColor,
-                                timeColor = timeColor,
-                                statusIconTint = statusIconTint,
-                                bgPreset = bgPreset,
-                                searchQuery = searchQuery,
-                                onRetry = onRetry
-                            )
-                        }
-                        "CONTACT" -> {
-                            ContactMessageBubbleContent(
-                                message = effectiveMessage,
-                                context = context,
-                                knownUsers = knownUsers,
-                                isOut = isOut,
-                                isSelectionMode = isSelectionMode,
-                                formattedTime = formattedTime,
-                                textColor = textColor,
-                                timeColor = timeColor,
-                                statusIconTint = statusIconTint,
-                                bgPreset = bgPreset,
-                                searchQuery = searchQuery,
-                                onRetry = onRetry,
-                                onOpenContactChat = onOpenContactChat,
-                                onClickMessage = onClickMessage
-                            )
-                        }
-                        else -> {
-                            RegularTextMessageBubbleContent(
-                                message = effectiveMessage,
-                                isOut = isOut,
-                                formattedTime = formattedTime,
-                                textColor = textColor,
-                                timeColor = timeColor,
-                                statusIconTint = statusIconTint,
-                                effectiveBgPreset = effectiveBgPreset,
-                                forwardedMeta = forwardedMeta,
-                                quotedReplyMeta = quotedReplyMeta,
-                                inline3DEmojis = inline3DEmojis,
-                                searchQuery = searchQuery,
-                                isLocked = isLocked,
-                                isFavorited = isFavorited,
-                                onRetry = onRetry
-                            )
-                        }
+                    when {
+                        isGiftMessage || effectiveMessage.mediaType == "GIFT" -> GiftMessageBubbleContent(
+                            message = effectiveMessage,
+                            isOut = isOut,
+                            formattedTime = formattedTime,
+                            timeColor = timeColor,
+                            statusIconTint = statusIconTint,
+                            onRetry = onRetry
+                        )
+                        effectiveMessage.mediaType == "DOCUMENT" -> DocumentMessageBubbleContent(
+                            message = effectiveMessage,
+                            context = context,
+                            isOut = isOut,
+                            formattedTime = formattedTime,
+                            textColor = textColor,
+                            timeColor = timeColor,
+                            statusIconTint = statusIconTint,
+                            bgPreset = bgPreset,
+                            searchQuery = searchQuery,
+                            onRetry = onRetry
+                        )
+                        effectiveMessage.mediaType == "LOCATION" -> LocationMessageBubbleContent(
+                            message = effectiveMessage,
+                            context = context,
+                            isOut = isOut,
+                            formattedTime = formattedTime,
+                            textColor = textColor,
+                            timeColor = timeColor,
+                            statusIconTint = statusIconTint,
+                            bgPreset = bgPreset,
+                            searchQuery = searchQuery,
+                            onRetry = onRetry
+                        )
+                        effectiveMessage.mediaType == "CONTACT" -> ContactMessageBubbleContent(
+                            message = effectiveMessage,
+                            context = context,
+                            knownUsers = knownUsers,
+                            isOut = isOut,
+                            isSelectionMode = isSelectionMode,
+                            formattedTime = formattedTime,
+                            textColor = textColor,
+                            timeColor = timeColor,
+                            statusIconTint = statusIconTint,
+                            bgPreset = bgPreset,
+                            searchQuery = searchQuery,
+                            onRetry = onRetry,
+                            onOpenContactChat = onOpenContactChat,
+                            onClickMessage = onClickMessage
+                        )
+                        else -> RegularTextMessageBubbleContent(
+                            message = effectiveMessage,
+                            isOut = isOut,
+                            formattedTime = formattedTime,
+                            textColor = textColor,
+                            timeColor = timeColor,
+                            statusIconTint = statusIconTint,
+                            effectiveBgPreset = effectiveBgPreset,
+                            forwardedMeta = forwardedMeta,
+                            quotedReplyMeta = quotedReplyMeta,
+                            inline3DEmojis = inline3DEmojis,
+                            searchQuery = searchQuery,
+                            isLocked = isLocked,
+                            isFavorited = isFavorited,
+                            onRetry = onRetry,
+                            onJumpToQuoted = quotedReplyMeta?.let { meta ->
+                                onJumpToMessage?.let { jump -> { jump(meta.messageId) } }
+                            }
+                        )
                     }
                 }
             }
@@ -521,129 +472,6 @@ fun MessageBubble(
                     onClick = { onToggleReaction?.invoke(reactionEmoji) }
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun RegularTextMessageBubbleContent(
-    message: Message,
-    isOut: Boolean,
-    formattedTime: String,
-    textColor: Color,
-    timeColor: Color,
-    statusIconTint: Color,
-    effectiveBgPreset: ChatBackgroundPreset,
-    forwardedMeta: ForwardedMessageMeta?,
-    quotedReplyMeta: QuotedReplyMessageMeta?,
-    inline3DEmojis: List<EmojiItem>,
-    searchQuery: String,
-    isLocked: Boolean,
-    isFavorited: Boolean,
-    onRetry: () -> Unit
-) {
-    // Regular Text or Multi-Emoji Message:
-    // Renders 2+ 3D emojis or text mixed with 3D emojis inline like letters (non-animated)!
-    Column(
-        modifier = Modifier
-            .wrapContentSize()
-            .padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 6.dp)
-    ) {
-        if (forwardedMeta != null) {
-            ChatForwardedBubbleBadge(
-                forwardedMeta = forwardedMeta,
-                isOutgoing = isOut,
-                bgPreset = effectiveBgPreset,
-                messageId = message.id
-            )
-        }
-        if (quotedReplyMeta != null) {
-            ChatQuotedReplyBubbleHeader(
-                quotedMeta = quotedReplyMeta,
-                isOutgoing = isOut,
-                bgPreset = effectiveBgPreset,
-                messageId = message.id
-            )
-        }
-        if (inline3DEmojis.isNotEmpty()) {
-            InlineRich3DEmojiText(
-                text = message.text,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp
-                ),
-                color = textColor,
-                searchHighlightQuery = searchQuery
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(top = 2.dp)
-            ) {
-                MessageMetaBadges(
-                    messageId = message.id,
-                    isLocked = isLocked,
-                    isFavorited = isFavorited,
-                    iconTint = timeColor
-                )
-                Text(
-                    text = formattedTime,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = timeColor
-                )
-                if (isOut) {
-                    MessageStatusIndicatorIcons(
-                        status = message.status,
-                        messageId = message.id,
-                        onRetry = onRetry,
-                        tint = statusIconTint,
-                        isOnDarkBubble = true
-                    )
-                }
-            }
-        } else {
-            ChatBubbleTextWithTimestamp(
-                text = message.text,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 16.sp,
-                    lineHeight = 21.5.sp
-                ),
-                color = textColor,
-                timeContent = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.padding(bottom = 1.dp)
-                    ) {
-                        MessageMetaBadges(
-                            messageId = message.id,
-                            isLocked = isLocked,
-                            isFavorited = isFavorited,
-                            iconTint = timeColor
-                        )
-                        Text(
-                            text = formattedTime,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = timeColor
-                        )
-                        if (isOut) {
-                            MessageStatusIndicatorIcons(
-                                status = message.status,
-                                messageId = message.id,
-                                onRetry = onRetry,
-                                tint = statusIconTint,
-                                isOnDarkBubble = true
-                            )
-                        }
-                    }
-                },
-                modifier = Modifier.wrapContentSize(),
-                highlightQuery = searchQuery
-            )
         }
     }
 }

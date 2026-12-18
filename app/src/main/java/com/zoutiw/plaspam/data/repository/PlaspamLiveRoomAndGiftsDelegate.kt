@@ -1,9 +1,7 @@
 package com.zoutiw.plaspam.data.repository
 
 import com.zoutiw.plaspam.data.local.PlaspamDao
-import com.zoutiw.plaspam.data.local.NotificationEntity
 import com.zoutiw.plaspam.data.local.PostEntity
-import com.zoutiw.plaspam.data.model.GuestInviteStatus
 import com.zoutiw.plaspam.data.model.LiveChatMessage
 import com.zoutiw.plaspam.data.model.LiveChatMessageType
 import com.zoutiw.plaspam.data.model.LiveCoinTransactionResult
@@ -13,7 +11,6 @@ import com.zoutiw.plaspam.data.model.LiveGuestParticipant
 import com.zoutiw.plaspam.data.model.LiveRoomSession
 import com.zoutiw.plaspam.data.model.LiveStreamEffect
 import com.zoutiw.plaspam.data.model.LiveSupporter
-import com.zoutiw.plaspam.data.model.NotificationType
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
@@ -44,17 +41,19 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
     private val _liveChatByRoom = MutableStateFlow<Map<String, List<LiveChatMessage>>>(emptyMap())
     val liveChatByRoom: StateFlow<Map<String, List<LiveChatMessage>>> = _liveChatByRoom.asStateFlow()
 
-    private val _liveGuestsByRoom = MutableStateFlow<Map<String, List<LiveGuestParticipant>>>(emptyMap())
-    val liveGuestsByRoom: StateFlow<Map<String, List<LiveGuestParticipant>>> = _liveGuestsByRoom.asStateFlow()
+    private val guestsAndModeration = PlaspamLiveRoomGuestsAndModerationDelegate(
+        dao = dao,
+        currentUser = currentUser,
+        uniqueId = uniqueId,
+        liveSessionsState = _liveSessionsFlow,
+        liveChatState = _liveChatByRoom,
+        appendChatMessage = ::appendLiveChatMessage
+    )
 
-    private val _liveInvitationsByRoom = MutableStateFlow<Map<String, List<LiveGuestInvitation>>>(emptyMap())
-    val liveInvitationsByRoom: StateFlow<Map<String, List<LiveGuestInvitation>>> = _liveInvitationsByRoom.asStateFlow()
-
-    private val _mutedUsersByRoom = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
-    val mutedUsersByRoom: StateFlow<Map<String, Set<String>>> = _mutedUsersByRoom.asStateFlow()
-
-    private val _blockedUserIds = MutableStateFlow<Set<String>>(emptySet())
-    val blockedUserIds: StateFlow<Set<String>> = _blockedUserIds.asStateFlow()
+    val liveGuestsByRoom: StateFlow<Map<String, List<LiveGuestParticipant>>> get() = guestsAndModeration.liveGuestsByRoom
+    val liveInvitationsByRoom: StateFlow<Map<String, List<LiveGuestInvitation>>> get() = guestsAndModeration.liveInvitationsByRoom
+    val mutedUsersByRoom: StateFlow<Map<String, Set<String>>> get() = guestsAndModeration.mutedUsersByRoom
+    val blockedUserIds: StateFlow<Set<String>> get() = guestsAndModeration.blockedUserIds
 
     fun updateHostFollowing(authorId: String, newFollowing: Boolean) {
         _liveSessionsFlow.value = _liveSessionsFlow.value.map { session ->
@@ -66,9 +65,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
                         followersCount = (session.host.followersCount + delta).coerceAtLeast(0)
                     )
                 )
-            } else {
-                session
-            }
+            } else session
         }
     }
 
@@ -202,12 +199,8 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
                 )
             )
         }
-        _liveSupportersByRoom.value = _liveSupportersByRoom.value.toMutableMap().apply {
-            put(roomId, emptyList())
-        }
-        _liveInvitationsByRoom.value = _liveInvitationsByRoom.value.toMutableMap().apply {
-            put(roomId, emptyList())
-        }
+        _liveSupportersByRoom.value = _liveSupportersByRoom.value.toMutableMap().apply { put(roomId, emptyList()) }
+        guestsAndModeration.initEmptyInvitations(roomId)
         return newSession
     }
 
@@ -218,11 +211,8 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
         val updatedViewerCount = currentSession.viewerCount + 1
         val updatedPeak = maxOf(currentSession.peakViewerCount, updatedViewerCount)
         _liveSessionsFlow.value = _liveSessionsFlow.value.map { session ->
-            if (session.id == roomId) {
-                session.copy(viewerCount = updatedViewerCount, peakViewerCount = updatedPeak)
-            } else {
-                session
-            }
+            if (session.id == roomId) session.copy(viewerCount = updatedViewerCount, peakViewerCount = updatedPeak)
+            else session
         }
 
         val user = currentUser.value
@@ -246,9 +236,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
         _liveSessionsFlow.value = _liveSessionsFlow.value.map { session ->
             if (session.id == roomId && !session.isHostBroadcast) {
                 session.copy(viewerCount = (session.viewerCount - 1).coerceAtLeast(1))
-            } else {
-                session
-            }
+            } else session
         }
     }
 
@@ -260,9 +248,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
             return null
         }
         val endedSession = session.copy(isLive = false)
-        _liveSessionsFlow.value = _liveSessionsFlow.value.map {
-            if (it.id == roomId) endedSession else it
-        }
+        _liveSessionsFlow.value = _liveSessionsFlow.value.map { if (it.id == roomId) endedSession else it }
         return endedSession
     }
 
@@ -270,7 +256,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return false
         val user = currentUser.value
-        val mutedSet = _mutedUsersByRoom.value[roomId] ?: emptySet()
+        val mutedSet = mutedUsersByRoom.value[roomId] ?: emptySet()
         if (mutedSet.contains(user.id)) return false
 
         val supporters = _liveSupportersByRoom.value[roomId] ?: emptyList()
@@ -291,13 +277,12 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
     }
 
     fun appendLiveChatMessage(roomId: String, message: LiveChatMessage) {
-        if (_blockedUserIds.value.contains(message.sender.id)) return
-        val mutedSet = _mutedUsersByRoom.value[roomId] ?: emptySet()
+        if (blockedUserIds.value.contains(message.sender.id)) return
+        val mutedSet = mutedUsersByRoom.value[roomId] ?: emptySet()
         if (mutedSet.contains(message.sender.id) && message.type == LiveChatMessageType.USER_MESSAGE) return
 
         val currentList = _liveChatByRoom.value[roomId] ?: emptyList()
-        val updated = (currentList + message).takeLast(80)
-        _liveChatByRoom.value = _liveChatByRoom.value.toMutableMap().apply { put(roomId, updated) }
+        _liveChatByRoom.value = _liveChatByRoom.value.toMutableMap().apply { put(roomId, (currentList + message).takeLast(80)) }
     }
 
     fun sendLiveGiftVerified(
@@ -318,10 +303,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
             val totalCost = gift.coinPrice * safeCombo
             val currentBalance = _userCoinBalance.value
             if (currentBalance < totalCost) {
-                return LiveCoinTransactionResult.InsufficientCoins(
-                    currentBalance = currentBalance,
-                    requiredCoins = totalCost
-                )
+                return LiveCoinTransactionResult.InsufficientCoins(currentBalance = currentBalance, requiredCoins = totalCost)
             }
 
             processedGiftTransactions.add(clientRequestId)
@@ -334,9 +316,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
                         totalDiamondsEarned = session.totalDiamondsEarned + totalCost,
                         likesCount = session.likesCount + (safeCombo * 5)
                     )
-                } else {
-                    session
-                }
+                } else session
             }
 
             val sender = currentUser.value
@@ -370,9 +350,7 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
                 .sortedByDescending { it.totalCoinsContributed }
                 .mapIndexed { index, supporter -> supporter.copy(rank = index + 1) }
 
-            _liveSupportersByRoom.value = _liveSupportersByRoom.value.toMutableMap().apply {
-                put(roomId, rankedSupporters)
-            }
+            _liveSupportersByRoom.value = _liveSupportersByRoom.value.toMutableMap().apply { put(roomId, rankedSupporters) }
 
             val userRank = rankedSupporters.find { it.user.id == sender.id }?.rank ?: 99
             appendLiveChatMessage(
@@ -403,189 +381,25 @@ internal class PlaspamLiveRoomAndGiftsDelegate(
 
     fun rechargeCoinWallet(amount: Int) {
         if (amount <= 0) return
-        synchronized(walletLock) {
-            _userCoinBalance.value += amount
-        }
+        synchronized(walletLock) { _userCoinBalance.value += amount }
     }
 
     fun sendLiveReactions(roomId: String, count: Int = 1) {
         val increment = count.coerceIn(1, 20)
         _liveSessionsFlow.value = _liveSessionsFlow.value.map { session ->
-            if (session.id == roomId) {
-                session.copy(likesCount = session.likesCount + increment)
-            } else {
-                session
-            }
+            if (session.id == roomId) session.copy(likesCount = session.likesCount + increment) else session
         }
     }
 
-    fun inviteGuestToLiveRoom(roomId: String, targetUser: User) {
-        val currentInvites = (_liveInvitationsByRoom.value[roomId] ?: emptyList()).toMutableList()
-        if (currentInvites.none { it.targetUser.id == targetUser.id && it.status == GuestInviteStatus.PENDING }) {
-            currentInvites.add(
-                0,
-                LiveGuestInvitation(
-                    id = uniqueId("inv_${targetUser.id}"),
-                    roomId = roomId,
-                    targetUser = targetUser,
-                    invitedByHost = true,
-                    status = GuestInviteStatus.PENDING
-                )
-            )
-            _liveInvitationsByRoom.value = _liveInvitationsByRoom.value.toMutableMap().apply {
-                put(roomId, currentInvites)
-            }
-        }
-    }
-
-    fun requestToJoinAsGuest(roomId: String) {
-        val me = currentUser.value
-        val currentInvites = (_liveInvitationsByRoom.value[roomId] ?: emptyList()).toMutableList()
-        if (currentInvites.none { it.targetUser.id == me.id }) {
-            currentInvites.add(
-                0,
-                LiveGuestInvitation(
-                    id = uniqueId("inv_req_${me.id}"),
-                    roomId = roomId,
-                    targetUser = me,
-                    invitedByHost = false,
-                    status = GuestInviteStatus.PENDING
-                )
-            )
-            _liveInvitationsByRoom.value = _liveInvitationsByRoom.value.toMutableMap().apply {
-                put(roomId, currentInvites)
-            }
-            appendLiveChatMessage(
-                roomId = roomId,
-                message = LiveChatMessage(
-                    id = uniqueId("lmsg_req"),
-                    roomId = roomId,
-                    sender = me,
-                    text = "mande pou monte an dirèk kòm ko-animateur 🎙️",
-                    type = LiveChatMessageType.SYSTEM_JOIN,
-                    vipLevel = 5
-                )
-            )
-        }
-    }
-
-    fun respondToGuestInvitation(roomId: String, invitationId: String, accept: Boolean) {
-        val currentInvites = _liveInvitationsByRoom.value[roomId] ?: emptyList()
-        val invite = currentInvites.find { it.id == invitationId } ?: return
-
-        val updatedInvites = currentInvites.map {
-            if (it.id == invitationId) {
-                it.copy(status = if (accept) GuestInviteStatus.ACCEPTED else GuestInviteStatus.REJECTED)
-            } else {
-                it
-            }
-        }.filter { it.status == GuestInviteStatus.PENDING }
-
-        _liveInvitationsByRoom.value = _liveInvitationsByRoom.value.toMutableMap().apply {
-            put(roomId, updatedInvites)
-        }
-
-        if (accept) {
-            val currentGuests = (_liveGuestsByRoom.value[roomId] ?: emptyList()).toMutableList()
-            if (currentGuests.none { it.user.id == invite.targetUser.id } && currentGuests.size < 4) {
-                currentGuests.add(
-                    LiveGuestParticipant(
-                        user = invite.targetUser,
-                        isMicMuted = false,
-                        isCameraOff = false,
-                        isSpeaking = true,
-                        streamUrl = ""
-                    )
-                )
-                _liveGuestsByRoom.value = _liveGuestsByRoom.value.toMutableMap().apply {
-                    put(roomId, currentGuests)
-                }
-                appendLiveChatMessage(
-                    roomId = roomId,
-                    message = LiveChatMessage(
-                        id = uniqueId("lmsg_guest_join"),
-                        roomId = roomId,
-                        sender = invite.targetUser,
-                        text = "konekte sou sèn Multi-Guest Live la 🎥",
-                        type = LiveChatMessageType.SYSTEM_JOIN,
-                        vipLevel = 7
-                    )
-                )
-            }
-        }
-    }
-
-    fun toggleGuestMic(roomId: String, userId: String) {
-        val guests = _liveGuestsByRoom.value[roomId] ?: return
-        _liveGuestsByRoom.value = _liveGuestsByRoom.value.toMutableMap().apply {
-            put(
-                roomId,
-                guests.map {
-                    if (it.user.id == userId) it.copy(isMicMuted = !it.isMicMuted, isSpeaking = it.isMicMuted) else it
-                }
-            )
-        }
-    }
-
-    fun toggleGuestCamera(roomId: String, userId: String) {
-        val guests = _liveGuestsByRoom.value[roomId] ?: return
-        _liveGuestsByRoom.value = _liveGuestsByRoom.value.toMutableMap().apply {
-            put(roomId, guests.map { if (it.user.id == userId) it.copy(isCameraOff = !it.isCameraOff) else it })
-        }
-    }
-
-    fun removeGuestParticipant(roomId: String, userId: String) {
-        val guests = _liveGuestsByRoom.value[roomId] ?: return
-        _liveGuestsByRoom.value = _liveGuestsByRoom.value.toMutableMap().apply {
-            put(roomId, guests.filterNot { it.user.id == userId })
-        }
-    }
-
-    fun updateLiveRoomSettings(
-        roomId: String,
-        effect: LiveStreamEffect? = null,
-        slowMode: Boolean? = null,
-        giftSound: Boolean? = null,
-        allowGuests: Boolean? = null
-    ) {
-        _liveSessionsFlow.value = _liveSessionsFlow.value.map { session ->
-            if (session.id == roomId) {
-                session.copy(
-                    activeEffect = effect ?: session.activeEffect,
-                    isSlowModeEnabled = slowMode ?: session.isSlowModeEnabled,
-                    isGiftSoundEnabled = giftSound ?: session.isGiftSoundEnabled,
-                    allowGuestRequests = allowGuests ?: session.allowGuestRequests
-                )
-            } else {
-                session
-            }
-        }
-    }
-
-    fun muteUserInLiveRoom(roomId: String, userId: String, mute: Boolean) {
-        val currentSet = (_mutedUsersByRoom.value[roomId] ?: emptySet()).toMutableSet()
-        if (mute) currentSet.add(userId) else currentSet.remove(userId)
-        _mutedUsersByRoom.value = _mutedUsersByRoom.value.toMutableMap().apply { put(roomId, currentSet) }
-    }
-
-    fun blockUserFromLive(userId: String) {
-        _blockedUserIds.value = _blockedUserIds.value + userId
-        _liveChatByRoom.value = _liveChatByRoom.value.mapValues { (_, list) ->
-            list.filterNot { it.sender.id == userId }
-        }
-    }
-
-    suspend fun reportLiveRoomOrUser(roomId: String, targetUserId: String?, reason: String) {
-        dao.insertNotification(
-            NotificationEntity(
-                id = uniqueId("notif_rep"),
-                title = "Rapò Moderasyon Anrejistre",
-                message = "Ekip sekirite Plaspam Live resevwa rapò ou a ($reason).",
-                type = NotificationType.MESSAGE.name,
-                targetId = targetUserId ?: roomId,
-                timestamp = System.currentTimeMillis(),
-                isRead = false
-            )
-        )
-    }
+    fun inviteGuestToLiveRoom(roomId: String, targetUser: User) = guestsAndModeration.inviteGuestToLiveRoom(roomId, targetUser)
+    fun requestToJoinAsGuest(roomId: String) = guestsAndModeration.requestToJoinAsGuest(roomId)
+    fun respondToGuestInvitation(roomId: String, invitationId: String, accept: Boolean) = guestsAndModeration.respondToGuestInvitation(roomId, invitationId, accept)
+    fun toggleGuestMic(roomId: String, userId: String) = guestsAndModeration.toggleGuestMic(roomId, userId)
+    fun toggleGuestCamera(roomId: String, userId: String) = guestsAndModeration.toggleGuestCamera(roomId, userId)
+    fun removeGuestParticipant(roomId: String, userId: String) = guestsAndModeration.removeGuestParticipant(roomId, userId)
+    fun updateLiveRoomSettings(roomId: String, effect: LiveStreamEffect? = null, slowMode: Boolean? = null, giftSound: Boolean? = null, allowGuests: Boolean? = null) =
+        guestsAndModeration.updateLiveRoomSettings(roomId, effect, slowMode, giftSound, allowGuests)
+    fun muteUserInLiveRoom(roomId: String, userId: String, mute: Boolean) = guestsAndModeration.muteUserInLiveRoom(roomId, userId, mute)
+    fun blockUserFromLive(userId: String) = guestsAndModeration.blockUserFromLive(userId)
+    suspend fun reportLiveRoomOrUser(roomId: String, targetUserId: String?, reason: String) = guestsAndModeration.reportLiveRoomOrUser(roomId, targetUserId, reason)
 }

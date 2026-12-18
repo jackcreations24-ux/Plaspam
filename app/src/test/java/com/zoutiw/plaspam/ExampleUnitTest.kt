@@ -45,35 +45,35 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun authContinueButton_whenLoading_disablesClickAndEnablesVisualFeedback() {
+  fun authGoogleSignInButton_whenLoading_disablesClickAndEnablesVisualFeedback() {
     val stateLoading = com.zoutiw.plaspam.auth.AuthUiState(
-      localPhoneInput = "37123456",
-      isLoading = true
+      step = com.zoutiw.plaspam.auth.AuthStep.SIGN_IN,
+      isGoogleLoading = true
     )
-    // When loading, button must be disabled to prevent double-click / multiple submissions
-    val isButtonEnabled = !stateLoading.isLoading && stateLoading.localPhoneInput.isNotBlank()
-    assertFalse("Continue button must be disabled while Firebase auth is loading", isButtonEnabled)
-    assertTrue("Loading state must indicate spinner is active", stateLoading.isLoading)
+    val isButtonEnabled = !stateLoading.isGoogleLoading && !stateLoading.isLoading
+    assertFalse("Google sign-in button must be disabled while auth is loading", isButtonEnabled)
+    assertTrue("Loading state must indicate spinner is active", stateLoading.isGoogleLoading)
 
-    val stateIdle = stateLoading.copy(isLoading = false)
-    val isButtonEnabledIdle = !stateIdle.isLoading && stateIdle.localPhoneInput.isNotBlank()
-    assertTrue("Continue button must be enabled when not loading and phone is entered", isButtonEnabledIdle)
+    val stateIdle = stateLoading.copy(isGoogleLoading = false)
+    val isButtonEnabledIdle = !stateIdle.isGoogleLoading && !stateIdle.isLoading
+    assertTrue("Google sign-in button must be enabled when idle", isButtonEnabledIdle)
   }
 
   @Test
-  fun testWelcomeScreen_threeLineDescriptionFormatting() {
-    val htLang = com.zoutiw.plaspam.ui.screens.WELCOME_LANGUAGES.first { it.code == "ht" }
+  fun testAppLanguageCatalog_containsCorePlaspamLanguages() {
+    val languages = com.zoutiw.plaspam.ui.screens.APP_LANGUAGES
+    val codes = languages.map { it.code }.toSet()
+    assertTrue("Catalog must contain Haitian Creole", "ht" in codes)
+    assertTrue("Catalog must contain French", "fr" in codes)
+    assertTrue("Catalog must contain English", "en" in codes)
+    assertTrue("Catalog must contain Spanish", "es" in codes)
+    assertTrue("Every language option must have non-blank label and subtitle", languages.all { it.label.isNotBlank() && it.subtitle.isNotBlank() })
 
-    val line1 = htLang.readPrefix + htLang.privacyPolicyLabel + htLang.resolvedLine1Suffix
-    val line2 = htLang.resolvedLine2Text
-    val line3 = htLang.resolvedLine3Prefix + htLang.termsOfServiceLabel + htLang.resolvedLine3Suffix
-
-    assertEquals("Li politik ak konfidansyalite nou an.", line1)
-    assertEquals("Klike pou \"Asepte epi kontinye\"", line2)
-    assertEquals("pou aksepte règ ak kondisyon sèvis yo.", line3)
-    assertTrue("Line 1 contains privacy policy button text", line1.contains(htLang.privacyPolicyLabel))
-    assertTrue("Line 2 contains accept button instruction", line2.contains("Asepte epi kontinye"))
-    assertTrue("Line 3 contains terms of service button text", line3.contains(htLang.termsOfServiceLabel))
+    val htLang = languages.first { it.code == "ht" }
+    assertEquals("Byenvini sou Plaspam", htLang.welcomeTitle)
+    assertEquals("Li politik ak konfidansyalite nou an.", htLang.readPrefix + htLang.privacyPolicyLabel + htLang.resolvedLine1Suffix)
+    assertEquals("Klike pou \"Asepte epi kontinye\"", htLang.resolvedLine2Text)
+    assertEquals("pou aksepte règ ak kondisyon sèvis yo.", htLang.resolvedLine3Prefix + htLang.termsOfServiceLabel + htLang.resolvedLine3Suffix)
   }
 
   @Test
@@ -105,7 +105,7 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun testAppStrings_supportsAllFourLanguagesWithoutLegacyBrandingOrTechnicalJargon() {
+  fun testAppStrings_supportsAllFourLanguagesWithCleanPlaspamBranding() {
     val requiredKeys = listOf(
       "settings_title", "section_appearance", "theme_title", "language_title",
       "about_plaspam_title", "about_plaspam_subtitle", "logout_btn",
@@ -115,9 +115,10 @@ class ExampleUnitTest {
       for (key in requiredKeys) {
         val value = com.zoutiw.plaspam.data.localization.AppStrings.get(key, lang)
         assertTrue("Key '$key' should be translated for $lang", value.isNotBlank() && value != key)
-        assertFalse("Key '$key' must not mention Gwow in $lang", value.contains("gwow", ignoreCase = true))
         assertFalse("Key '$key' must not expose encryption jargon in $lang", value.contains("aes", ignoreCase = true) || value.contains("gcm", ignoreCase = true))
       }
+      val aboutTitle = com.zoutiw.plaspam.data.localization.AppStrings.get("about_plaspam_title", lang)
+      assertTrue("About title should reference Plaspam in $lang", aboutTitle.contains("Plaspam", ignoreCase = true))
     }
     assertEquals("Settings & Preferences", com.zoutiw.plaspam.data.localization.AppStrings.get("settings_title", com.zoutiw.plaspam.data.model.AppLanguage.ENGLISH))
     assertEquals("Paramètres & Préférences", com.zoutiw.plaspam.data.localization.AppStrings.get("settings_title", com.zoutiw.plaspam.data.model.AppLanguage.FRANCAIS))

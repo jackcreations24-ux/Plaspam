@@ -1,5 +1,5 @@
 /**
- * GwowApp Authoritative Backend Cloud Functions (Firebase Functions v2)
+ * Plaspam Authoritative Backend Cloud Functions (Firebase Functions v2)
  *
  * Implements server-side security controls for:
  * 1. Atomic Username Reservation & Validation (reserveUsername)
@@ -18,7 +18,8 @@ const db = admin.firestore();
 const RESERVED_USERNAMES = new Set([
   "admin",
   "support",
-  "gwowapp",
+  "plaspam",
+  "plaspamapp",
   "moderator",
   "system",
   "root",
@@ -70,7 +71,7 @@ exports.reserveUsername = onCall({ enforceAppCheck: false }, async (request) => 
   if (RESERVED_USERNAMES.has(normalizedUsername)) {
     throw new HttpsError(
       "invalid-argument",
-      "This username is reserved by GwowApp."
+      "This username is reserved by Plaspam."
     );
   }
 
@@ -138,7 +139,7 @@ exports.reserveUsername = onCall({ enforceAppCheck: false }, async (request) => 
 
 /**
  * 2. Privacy-Preserving Contact Discovery (Callable Function)
- * Accepts up to 200 SHA-256 E.164 phone hashes per request and returns only active, opted-in GwowApp profiles.
+ * Accepts up to 200 SHA-256 E.164 phone hashes per request and returns only active, opted-in Plaspam profiles.
  */
 exports.matchContacts = onCall({ enforceAppCheck: false }, async (request) => {
   if (!request.auth) {

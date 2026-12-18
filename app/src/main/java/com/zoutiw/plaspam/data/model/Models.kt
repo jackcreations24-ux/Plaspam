@@ -35,7 +35,16 @@ data class User(
     val followersCount: Int = 0,
     val followingCount: Int = 0,
     val isFollowing: Boolean = false,
-    val isVerified: Boolean = false
+    val isVerified: Boolean = false,
+    val coverUrl: String = "",
+    val isOnline: Boolean = false,
+    val lastActiveAtMs: Long = 0L
+)
+
+data class PersonalAutoReplyConfig(
+    val enabled: Boolean = false,
+    val message: String = "",
+    val updatedAtMs: Long = 0L
 )
 
 data class KnowledgeModule(
@@ -161,6 +170,8 @@ data class Conversation(
     val isOnline: Boolean = false,
     val isPinned: Boolean = false,
     val isMuted: Boolean = false,
+    val isArchived: Boolean = false,
+    val pinnedAtMs: Long = 0L,
     val isGroup: Boolean = false,
     val isVerified: Boolean = false,
     val messageType: MessagePreviewType = MessagePreviewType.TEXT,
@@ -169,7 +180,8 @@ data class Conversation(
     val formattedTime: String? = null,
     val groupMembersCount: Int? = null,
     val mediaAttachmentName: String? = null,
-    val isTyping: Boolean = false
+    val isTyping: Boolean = false,
+    val lastActiveAtMs: Long = 0L
 )
 
 data class NotificationItem(
@@ -194,10 +206,19 @@ data class StatusItem(
     val content: String,
     val timestamp: Long = System.currentTimeMillis(),
     val viewsCount: Int = 0,
+    val likesCount: Int = 0,
+    val commentsCount: Int = 0,
+    val isLikedByMe: Boolean = false,
+    val myReactionId: String? = null,
+    val reactionsCount: Int = 0,
+    val latestReactorName: String? = null,
+    val latestReactorAvatarUrl: String? = null,
+    val latestReactionId: String? = null,
     val mediaUrl: String? = null,
     val mediaType: String = "TEXT",
     val backgroundGradientIndex: Int = 0,
-    val audioTrackTitle: String = "Odyo Pwofesyonèl - Plaspam Studio Vibes",
+    val audioTrackTitle: String = "",
+    val audioTrackUri: String? = null,
     val categoryBadge: String = "Ide Itil",
     val privacyAudience: String = "Tout kontak",
     val durationHours: Int = 24,

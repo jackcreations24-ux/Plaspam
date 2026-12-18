@@ -96,39 +96,10 @@ class PrivacySettingsScreenTest {
         composeTestRule.onAllNodesWithTag("privacy_private_confirm_dialog").assertCountEquals(0)
         assertTrue(isPrivateState)
 
-        // 3. Scroll to Change Phone button and verify Old + New Phone dialog flow
-        composeTestRule.onNodeWithTag("privacy_settings_list")
-            .performScrollToNode(hasTestTag("privacy_change_phone_btn"))
-        composeTestRule.onNodeWithTag("privacy_change_phone_btn").performClick()
-
-        composeTestRule.onNodeWithTag("change_phone_dialog").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("change_phone_prompt_text").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("change_phone_old_input").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("change_phone_new_input").assertIsDisplayed()
-
-        // Wrong old number surfaces inline error without modifying stored phone
-        composeTestRule.onNodeWithTag("change_phone_old_input").performTextInput("37000000")
-        composeTestRule.onNodeWithTag("change_phone_new_input").performTextInput("38990011")
-        composeTestRule.onNodeWithTag("change_phone_confirm_btn").performClick()
-        composeTestRule.onNodeWithTag("change_phone_error_text").assertIsDisplayed()
-        assertEquals("+50937123456", currentPhone)
-
-        // Matching old number (local format) + valid new number updates automatically and closes dialog
-        composeTestRule.onNodeWithTag("change_phone_old_input")
-            .performClick()
-        // Re-render fresh by canceling & reopening cleanly for exact text entry
-        composeTestRule.onNodeWithTag("change_phone_cancel_btn").performClick()
-        composeTestRule.onNodeWithTag("privacy_change_phone_btn").performClick()
-
-        composeTestRule.onNodeWithTag("change_phone_old_input").performTextInput("37123456")
-        composeTestRule.onNodeWithTag("change_phone_new_input").performTextInput("+509 3899 0011")
-        composeTestRule.onNodeWithTag("change_phone_confirm_btn").performClick()
-
-        composeTestRule.onAllNodesWithTag("change_phone_dialog").assertCountEquals(0)
-        assertEquals("+50938990011", currentPhone)
-        composeTestRule.onNodeWithText(
-            "Mete ajou nimewo telefòn ki asosye ak kont ou (+50938990011)"
-        ).assertIsDisplayed()
+        // 3. Verify legacy phone number controls have been cleanly removed from Privacy Settings
+        composeTestRule.onAllNodesWithTag("privacy_change_phone_btn").assertCountEquals(0)
+        composeTestRule.onAllNodesWithTag("privacy_show_phone_switch").assertCountEquals(0)
+        composeTestRule.onAllNodesWithTag("privacy_discover_phone_switch").assertCountEquals(0)
     }
 
     @Test

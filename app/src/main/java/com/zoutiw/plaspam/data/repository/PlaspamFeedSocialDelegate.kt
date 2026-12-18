@@ -1,24 +1,30 @@
 package com.zoutiw.plaspam.data.repository
 
 import android.content.Context
-import com.zoutiw.plaspam.data.local.PlaspamDao
+import com.zoutiw.plaspam.data.local.FollowEdgeEntity
 import com.zoutiw.plaspam.data.local.NotificationEntity
-import com.zoutiw.plaspam.data.local.PostEntity
+import com.zoutiw.plaspam.data.local.PlaspamDao
 import com.zoutiw.plaspam.data.local.PurchasedKnowledgeEntity
 import com.zoutiw.plaspam.data.local.SavedPostEntity
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.KnowledgeContent
-import com.zoutiw.plaspam.data.model.KnowledgeModule
 import com.zoutiw.plaspam.data.model.NotificationType
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.ui.components.VideoThumbnailGenerator
+import com.zoutiw.plaspam.data.remote.PlaspamRealSocialAndStatusRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 data class PlaspamUserAffinities(
     val tagWeights: Map<String, Float> = mapOf(
@@ -39,26 +45,92 @@ data class PlaspamUserAffinities(
     val authorWeights: Map<String, Float> = emptyMap()
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class PlaspamFeedSocialDelegate(
     private val context: Context,
     private val dao: PlaspamDao,
+    private val coroutineScope: CoroutineScope,
     private val currentUser: StateFlow<User>,
     private val uniqueId: (String) -> String,
-    private val onHostFollowingUpdated: (authorId: String, newFollowing: Boolean) -> Unit
+    private val socialRepo: PlaspamRealSocialAndStatusRepository,
+    private val onHostFollowingUpdated: (authorId: String, newFollowing: Boolean) -> Unit,
+    private val onFollowingCountUpdated: (Int) -> Unit = {}
 ) {
-    private val _commentsFlow = MutableStateFlow<Map<String, List<Comment>>>(emptyMap())
-    val commentsFlow: StateFlow<Map<String, List<Comment>>> = _commentsFlow.asStateFlow()
-
     val knowledgeDetailsMap = mutableMapOf<String, KnowledgeContent>()
     private val _userAffinities = MutableStateFlow(PlaspamUserAffinities())
 
+    private val postMutationDelegate = PlaspamPostMutationAndCommentsDelegate(
+        context = context,
+        dao = dao,
+        currentUser = currentUser,
+        uniqueId = uniqueId,
+        socialRepo = socialRepo,
+        knowledgeDetailsMap = knowledgeDetailsMap,
+        onAdjustAffinities = ::adjustAffinities
+    )
+
+    val commentsFlow: StateFlow<Map<String, List<Comment>>> = postMutationDelegate.commentsFlow
+
+    val followingIdsFlow: Flow<Set<String>> = currentUser.flatMapLatest { user ->
+        dao.getFollowingEdges(user.id)
+            .catch { emit(emptyList()) }
+            .map { edges -> edges.map { it.targetUid }.toSet() }
+    }
+
+    private var followSyncJob: Job? = null
+    private var syncedFollowUid: String? = null
+
+    init {
+        coroutineScope.launch {
+            currentUser.collectLatest { user ->
+                val authUid = socialRepo.authenticatedUid()
+                if (!authUid.isNullOrBlank() && user.id == authUid && user.id != "usr_guest") {
+                    if (syncedFollowUid != authUid) {
+                        syncedFollowUid = authUid
+                        followSyncJob?.cancel()
+                        followSyncJob = coroutineScope.launch {
+                            socialRepo.observeMyFollowingEdges(authUid).collectLatest { cloudEdges ->
+                                val cloudTargetIds = cloudEdges.map { it.targetUid }.toSet()
+                                val existingTargetIds = dao.getFollowingTargetIdsOnce(authUid).toSet()
+                                cloudEdges.forEach { edge ->
+                                    dao.insertFollowEdge(edge)
+                                    dao.updateAuthorFollowing(edge.targetUid, true)
+                                    onHostFollowingUpdated(edge.targetUid, true)
+                                }
+                                (existingTargetIds - cloudTargetIds).forEach { removedTargetId ->
+                                    dao.deleteFollowEdge(authUid, removedTargetId)
+                                    dao.updateAuthorFollowing(removedTargetId, false)
+                                    onHostFollowingUpdated(removedTargetId, false)
+                                }
+                                onFollowingCountUpdated(cloudTargetIds.size)
+                            }
+                        }
+                    }
+                } else if (user.id == "usr_guest") {
+                    followSyncJob?.cancel()
+                    followSyncJob = null
+                    syncedFollowUid = null
+                }
+            }
+        }
+    }
+
+    private val userAndFollowingFlow: Flow<Pair<User, Set<String>>> = currentUser.flatMapLatest { user ->
+        dao.getFollowingEdges(user.id)
+            .catch { emit(emptyList()) }
+            .map { edges ->
+                user to edges.map { it.targetUid }.toSet()
+            }
+    }
+
     val postsFlow: Flow<List<Post>> = combine(
-        dao.getAllPosts(),
-        dao.getAllSavedPosts(),
-        dao.getAllPurchases(),
+        dao.getAllPosts().catch { emit(emptyList()) },
+        dao.getAllSavedPosts().catch { emit(emptyList()) },
+        dao.getAllPurchases().catch { emit(emptyList()) },
         _userAffinities,
-        currentUser
-    ) { postEntities, savedEntities, purchaseEntities, _, user ->
+        userAndFollowingFlow
+    ) { postEntities, savedEntities, purchaseEntities, _, userAndFollowing ->
+        val (user, followingIds) = userAndFollowing
         val savedIds = savedEntities.map { it.postId }.toSet()
         val purchasedMap = purchaseEntities.associate { it.knowledgeId to it.watermarkId }
 
@@ -76,16 +148,13 @@ internal class PlaspamFeedSocialDelegate(
             val tagsList = entity.tags.split(",")
                 .map { it.trim().removePrefix("#") }
                 .filter { it.isNotEmpty() }
-                .map { tag ->
-                    when {
-                        tag.equals("Gwow", ignoreCase = true) -> "Plaspam"
-                        tag.equals("GwowStudio", ignoreCase = true) -> "PlaspamStudio"
-                        tag.equals("GwowLive", ignoreCase = true) -> "PlaspamLive"
-                        tag.equals("KominoteGwow", ignoreCase = true) -> "KominotePlaspam"
-                        else -> tag
-                    }
-                }
                 .distinct()
+
+            val resolvedFollowing = if (entity.authorId == user.id) {
+                false
+            } else {
+                followingIds.contains(entity.authorId) || entity.authorIsFollowing
+            }
 
             Post(
                 id = entity.id,
@@ -95,7 +164,7 @@ internal class PlaspamFeedSocialDelegate(
                     name = entity.authorName,
                     avatarUrl = entity.authorAvatarUrl,
                     bio = "",
-                    isFollowing = entity.authorIsFollowing
+                    isFollowing = resolvedFollowing
                 ),
                 type = postType,
                 title = entity.title,
@@ -176,20 +245,19 @@ internal class PlaspamFeedSocialDelegate(
                 typeBoost = 3.0f * multiplier,
                 authorBoost = 2.5f * multiplier
             )
-        }
-
-        if (newLiked) {
-            dao.insertNotification(
-                NotificationEntity(
-                    id = uniqueId("notif_like"),
+            val actor = currentUser.value
+            if (newLiked && post.authorId.isNotBlank() && post.authorId != actor.id) {
+                val actorLabel = actor.name.ifBlank { "@${actor.username}" }
+                socialRepo.sendNotification(
+                    recipientUid = post.authorId,
+                    sender = actor,
                     title = "Nouvo Like",
-                    message = "Ou renmen kontni sa a sou Plaspam.",
+                    message = "$actorLabel renmen piblikasyon w lan.",
                     type = NotificationType.LIKE.name,
                     targetId = postId,
-                    timestamp = System.currentTimeMillis(),
-                    isRead = false
+                    thumbnailUrl = post.thumbnailUrl.ifBlank { null }
                 )
-            )
+            }
         }
     }
 
@@ -217,19 +285,41 @@ internal class PlaspamFeedSocialDelegate(
     }
 
     suspend fun toggleFollowAuthor(authorId: String, currentFollowing: Boolean) {
+        val me = currentUser.value
+        if (authorId.isBlank() || authorId == me.id) return
         val newFollowing = !currentFollowing
+
+        if (newFollowing) {
+            dao.insertFollowEdge(
+                FollowEdgeEntity(
+                    edgeId = "${me.id}--$authorId",
+                    followerUid = me.id,
+                    targetUid = authorId
+                )
+            )
+        } else {
+            dao.deleteFollowEdge(me.id, authorId)
+        }
         dao.updateAuthorFollowing(authorId, newFollowing)
         onHostFollowingUpdated(authorId, newFollowing)
+        onFollowingCountUpdated(dao.getFollowingTargetIdsOnce(me.id).size)
 
         val multiplier = if (newFollowing) 1.0f else -1.0f
         val current = _userAffinities.value
         val newAuthorWeights = current.authorWeights.toMutableMap()
         newAuthorWeights[authorId] = ((newAuthorWeights[authorId] ?: 0f) + 5.0f * multiplier).coerceAtLeast(0f)
         _userAffinities.value = current.copy(authorWeights = newAuthorWeights)
+
+        socialRepo.toggleFollow(
+            currentUser = me,
+            targetUid = authorId,
+            shouldFollow = newFollowing
+        )
     }
 
     suspend fun purchaseKnowledge(post: Post): Boolean {
-        val watermark = "PLASPAM-LIC-${currentUser.value.id.takeLast(4)}-${System.currentTimeMillis() % 10000}"
+        val me = currentUser.value
+        val watermark = "PLASPAM-LIC-${me.id.takeLast(4)}-${System.currentTimeMillis() % 10000}"
         dao.recordPurchase(PurchasedKnowledgeEntity(post.id, watermark))
         dao.markPostPurchased(post.id)
 
@@ -245,141 +335,42 @@ internal class PlaspamFeedSocialDelegate(
         dao.insertNotification(
             NotificationEntity(
                 id = uniqueId("notif_pur"),
+                recipientId = me.id,
+                senderId = post.author.id,
+                senderName = post.author.name,
+                senderAvatarUrl = post.author.avatarUrl,
                 title = "Kontni Konesans Debloke!",
                 message = "Ou debloke avèk siksè '${post.title}'. Watermark ou se: $watermark.",
                 type = NotificationType.PURCHASE.name,
                 targetId = post.id,
+                thumbnailUrl = post.thumbnailUrl.ifBlank { null },
                 timestamp = System.currentTimeMillis(),
                 isRead = false
             )
         )
+        if (post.author.id.isNotBlank() && post.author.id != me.id) {
+            val buyerLabel = me.name.ifBlank { "@${me.username}" }
+            socialRepo.sendNotification(
+                recipientUid = post.author.id,
+                sender = me,
+                title = "Nouvo Vant Konesans",
+                message = "$buyerLabel achte konesans '${post.title}' ou a!",
+                type = NotificationType.PURCHASE.name,
+                targetId = post.id,
+                thumbnailUrl = post.thumbnailUrl.ifBlank { null }
+            )
+        }
         return true
     }
 
-    suspend fun addComment(postId: String, text: String, parentCommentId: String? = null) {
-        if (text.isBlank()) return
-        val currentList = _commentsFlow.value[postId] ?: emptyList()
-        val newComment = Comment(
-            id = uniqueId("c"),
-            postId = postId,
-            author = currentUser.value,
-            text = text.trim(),
-            timestamp = System.currentTimeMillis(),
-            likesCount = 0,
-            parentCommentId = parentCommentId
-        )
-        val nextList = if (parentCommentId != null) {
-            addReplyRecursive(currentList, parentCommentId, newComment)
-        } else {
-            listOf(newComment) + currentList
-        }
-        _commentsFlow.value = _commentsFlow.value.toMutableMap().apply { put(postId, nextList) }
+    suspend fun addComment(postId: String, text: String, parentCommentId: String? = null) =
+        postMutationDelegate.addComment(postId, text, parentCommentId)
 
-        val post = dao.getPostById(postId)
-        if (post != null) {
-            dao.incrementCommentsCount(postId)
-            adjustAffinities(
-                tags = post.tags.split(",").map { it.trim() }.filter { it.isNotEmpty() },
-                type = post.type,
-                authorId = post.authorId,
-                tagBoost = 3.0f,
-                typeBoost = 2.0f,
-                authorBoost = 2.0f
-            )
-            dao.insertNotification(
-                NotificationEntity(
-                    id = uniqueId("notif_comment"),
-                    title = "Nouvo Kòmantè sou Kontni",
-                    message = "Nouvo kòmantè sou piblikasyon w lan: \"${text.take(30)}\"",
-                    type = NotificationType.COMMENT.name,
-                    targetId = postId,
-                    timestamp = System.currentTimeMillis(),
-                    isRead = false
-                )
-            )
-        }
-    }
+    fun likeComment(postId: String, commentId: String) =
+        postMutationDelegate.likeComment(postId, commentId)
 
-    private fun addReplyRecursive(comments: List<Comment>, parentId: String, newReply: Comment): List<Comment> {
-        return comments.map { comment ->
-            if (comment.id == parentId) {
-                comment.copy(replies = comment.replies + newReply)
-            } else {
-                comment.copy(replies = addReplyRecursive(comment.replies, parentId, newReply))
-            }
-        }
-    }
-
-    fun likeComment(postId: String, commentId: String) {
-        val currentList = _commentsFlow.value[postId] ?: emptyList()
-        _commentsFlow.value = _commentsFlow.value.toMutableMap().apply {
-            put(postId, updateCommentLikeRecursive(currentList, commentId))
-        }
-    }
-
-    private fun updateCommentLikeRecursive(comments: List<Comment>, commentId: String): List<Comment> {
-        return comments.map { comment ->
-            if (comment.id == commentId) {
-                val newIsLiked = !comment.isLiked
-                val newReactions = comment.reactions.toMutableMap()
-                if (newIsLiked) {
-                    newReactions["❤️"] = (newReactions["❤️"] ?: 0) + 1
-                } else {
-                    newReactions["❤️"] = maxOf(0, (newReactions["❤️"] ?: 1) - 1)
-                }
-                comment.copy(
-                    isLiked = newIsLiked,
-                    userReaction = if (newIsLiked) "❤️" else if (comment.userReaction == "❤️") null else comment.userReaction,
-                    latestReaction = if (newIsLiked) "❤️" else newReactions.filter { it.value > 0 }.keys.lastOrNull(),
-                    reactions = newReactions,
-                    likesCount = if (newIsLiked) comment.likesCount + 1 else maxOf(0, comment.likesCount - 1)
-                )
-            } else {
-                comment.copy(replies = updateCommentLikeRecursive(comment.replies, commentId))
-            }
-        }
-    }
-
-    fun reactToComment(postId: String, commentId: String, reaction: String) {
-        val currentList = _commentsFlow.value[postId] ?: emptyList()
-        _commentsFlow.value = _commentsFlow.value.toMutableMap().apply {
-            put(postId, updateCommentReactionRecursive(currentList, commentId, reaction))
-        }
-    }
-
-    private fun updateCommentReactionRecursive(comments: List<Comment>, commentId: String, reaction: String): List<Comment> {
-        return comments.map { comment ->
-            if (comment.id == commentId) {
-                val currentReactions = comment.reactions.toMutableMap()
-                val currentUserReaction = comment.userReaction
-                if (currentUserReaction == reaction) {
-                    currentReactions[reaction] = maxOf(0, (currentReactions[reaction] ?: 1) - 1)
-                    val remainingLatest = currentReactions.filter { it.value > 0 }.keys.lastOrNull()
-                    comment.copy(
-                        reactions = currentReactions,
-                        userReaction = null,
-                        latestReaction = remainingLatest,
-                        likesCount = maxOf(0, comment.likesCount - 1),
-                        isLiked = false
-                    )
-                } else {
-                    if (currentUserReaction != null) {
-                        currentReactions[currentUserReaction] = maxOf(0, (currentReactions[currentUserReaction] ?: 1) - 1)
-                    }
-                    currentReactions[reaction] = (currentReactions[reaction] ?: 0) + 1
-                    comment.copy(
-                        reactions = currentReactions,
-                        userReaction = reaction,
-                        latestReaction = reaction,
-                        isLiked = reaction == "❤️",
-                        likesCount = comment.likesCount + if (currentUserReaction == null) 1 else 0
-                    )
-                }
-            } else {
-                comment.copy(replies = updateCommentReactionRecursive(comment.replies, commentId, reaction))
-            }
-        }
-    }
+    fun reactToComment(postId: String, commentId: String, reaction: String) =
+        postMutationDelegate.reactToComment(postId, commentId, reaction)
 
     suspend fun createKnowledgePost(
         title: String,
@@ -388,110 +379,7 @@ internal class PlaspamFeedSocialDelegate(
         resourceType: String,
         tags: List<String>,
         mediaUrl: String = ""
-    ) {
-        val id = uniqueId("p_know")
-        knowledgeDetailsMap[id] = KnowledgeContent(
-            id = id,
-            title = title,
-            summary = content.take(150),
-            fullGuide = content,
-            resourceType = resourceType,
-            modules = listOf(
-                KnowledgeModule("Modil 1: Prensip kle", "15 min", content.take(300)),
-                KnowledgeModule("Modil 2: Aplikasyon pratik", "25 min", "Estrateji ak zouti rekòmande")
-            )
-        )
-        dao.insertPost(
-            PostEntity(
-                id = id,
-                authorId = currentUser.value.id,
-                authorName = currentUser.value.name,
-                authorUsername = currentUser.value.username,
-                authorAvatarUrl = currentUser.value.avatarUrl,
-                authorIsFollowing = false,
-                type = PostType.KNOWLEDGE.name,
-                title = title,
-                content = content,
-                mediaUrl = mediaUrl,
-                thumbnailUrl = mediaUrl,
-                durationMs = 0L,
-                viewsCount = 1,
-                likesCount = 0,
-                commentsCount = 0,
-                isLiked = false,
-                isSaved = false,
-                timestamp = System.currentTimeMillis(),
-                priceUsd = priceUsd,
-                isPurchased = true,
-                tags = tags.joinToString(",")
-            )
-        )
-    }
-
-    private fun resolveVideoDurationAndThumbnail(
-        postId: String,
-        rawMediaUrl: String,
-        customThumbnailUrl: String = ""
-    ): Pair<Long, String> {
-        val strippedMediaUrl = VideoThumbnailGenerator.stripCustomThumbnailFromMediaUrl(rawMediaUrl)
-        val cleanUriStr = strippedMediaUrl.substringBefore("#")
-        var trimmedDurationMs = 0L
-        if (strippedMediaUrl.contains("#t=")) {
-            val fragment = strippedMediaUrl.substringAfter("#t=").substringBefore("&")
-            val parts = fragment.split(",")
-            if (parts.size >= 2) {
-                val startVal = parts[0].toDoubleOrNull() ?: 0.0
-                val endVal = parts[1].toDoubleOrNull() ?: 0.0
-                if (endVal > startVal) {
-                    val diff = endVal - startVal
-                    trimmedDurationMs = if (endVal > 1000.0) diff.toLong() else (diff * 1000.0).toLong()
-                }
-            }
-        }
-
-        var metadataDurationMs = 0L
-        if (cleanUriStr.isNotBlank()) {
-            var retriever: android.media.MediaMetadataRetriever? = null
-            try {
-                val uri = android.net.Uri.parse(cleanUriStr)
-                retriever = android.media.MediaMetadataRetriever()
-                when {
-                    cleanUriStr.startsWith("file://") -> {
-                        val path = uri.path
-                        if (!path.isNullOrBlank() && java.io.File(path).exists()) {
-                            retriever.setDataSource(path)
-                        } else {
-                            retriever.setDataSource(context, uri)
-                        }
-                    }
-                    cleanUriStr.startsWith("content://") || cleanUriStr.startsWith("android.resource://") ->
-                        retriever.setDataSource(context, uri)
-                    cleanUriStr.startsWith("http://") || cleanUriStr.startsWith("https://") ->
-                        retriever.setDataSource(cleanUriStr, HashMap())
-                    else -> retriever.setDataSource(context, uri)
-                }
-                metadataDurationMs = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-            } catch (_: Exception) {
-            } finally {
-                runCatching { retriever?.release() }
-            }
-        }
-
-        val finalDurationMs = when {
-            trimmedDurationMs > 0L && metadataDurationMs > 0L -> minOf(trimmedDurationMs, metadataDurationMs)
-            trimmedDurationMs > 0L -> trimmedDurationMs
-            metadataDurationMs > 0L -> metadataDurationMs
-            else -> 10_000L
-        }
-
-        val finalThumb = VideoThumbnailGenerator.resolveOrGenerateVideoThumbnailUri(
-            context = context,
-            rawVideoUrl = rawMediaUrl,
-            customThumbnailUrl = customThumbnailUrl,
-            postId = postId
-        )
-        return finalDurationMs to finalThumb
-    }
+    ) = postMutationDelegate.createKnowledgePost(title, content, priceUsd, resourceType, tags, mediaUrl)
 
     suspend fun createGeneralPost(
         title: String,
@@ -501,90 +389,10 @@ internal class PlaspamFeedSocialDelegate(
         tags: List<String>,
         priceUsd: Double = 0.0,
         customThumbnailUrl: String = ""
-    ): String {
-        val id = uniqueId("p_gen")
-        val embeddedCustomThumb = customThumbnailUrl.ifBlank {
-            VideoThumbnailGenerator.parseCustomThumbnailFromMediaUrl(mediaUrl)
-        }
-        val cleanMediaUrl = VideoThumbnailGenerator.stripCustomThumbnailFromMediaUrl(mediaUrl)
-        var persistedMediaUrl = cleanMediaUrl
-        val basePart = cleanMediaUrl.substringBefore("#")
-        val fragmentPart = if (cleanMediaUrl.contains("#")) "#" + cleanMediaUrl.substringAfter("#") else ""
-        if (basePart.startsWith("content://")) {
-            try {
-                val ext = when (type) {
-                    PostType.VIDEO -> "mp4"
-                    PostType.AUDIO -> "m4a"
-                    else -> "jpg"
-                }
-                val destFile = java.io.File(context.filesDir, "post_media_$id.$ext")
-                context.contentResolver.openInputStream(android.net.Uri.parse(basePart))?.use { input ->
-                    destFile.outputStream().use { output -> input.copyTo(output) }
-                }
-                if (destFile.exists() && destFile.length() > 0L) {
-                    persistedMediaUrl = android.net.Uri.fromFile(destFile).toString() + fragmentPart
-                }
-            } catch (_: Exception) {
-            }
-        }
+    ): String = postMutationDelegate.createGeneralPost(title, content, mediaUrl, type, tags, priceUsd, customThumbnailUrl)
 
-        var persistedCustomThumb = embeddedCustomThumb
-        if (embeddedCustomThumb.startsWith("content://")) {
-            try {
-                val destThumbFile = java.io.File(context.filesDir, "post_cover_$id.jpg")
-                context.contentResolver.openInputStream(android.net.Uri.parse(embeddedCustomThumb))?.use { input ->
-                    destThumbFile.outputStream().use { output -> input.copyTo(output) }
-                }
-                if (destThumbFile.exists() && destThumbFile.length() > 0L) {
-                    persistedCustomThumb = android.net.Uri.fromFile(destThumbFile).toString()
-                }
-            } catch (_: Exception) {
-            }
-        }
-
-        val (resolvedDurationMs, resolvedVideoThumb) = when (type) {
-            PostType.VIDEO -> resolveVideoDurationAndThumbnail(id, persistedMediaUrl, persistedCustomThumb)
-            PostType.AUDIO -> 180_000L to persistedCustomThumb
-            else -> 0L to ""
-        }
-
-        val effectiveThumbnail = when (type) {
-            PostType.VIDEO -> resolvedVideoThumb
-            PostType.AUDIO -> persistedCustomThumb
-            PostType.IMAGE -> persistedMediaUrl.substringBefore("#")
-            else -> ""
-        }
-        dao.insertPost(
-            PostEntity(
-                id = id,
-                authorId = currentUser.value.id,
-                authorName = currentUser.value.name,
-                authorUsername = currentUser.value.username,
-                authorAvatarUrl = currentUser.value.avatarUrl,
-                authorIsFollowing = false,
-                type = type.name,
-                title = title,
-                content = content,
-                mediaUrl = persistedMediaUrl,
-                thumbnailUrl = effectiveThumbnail,
-                durationMs = resolvedDurationMs,
-                viewsCount = 1,
-                likesCount = 0,
-                commentsCount = 0,
-                isLiked = false,
-                isSaved = false,
-                timestamp = System.currentTimeMillis(),
-                priceUsd = priceUsd,
-                isPurchased = true,
-                tags = tags.joinToString(",")
-            )
-        )
-        return id
-    }
-
-    suspend fun updatePost(postId: String, title: String, content: String) {
-        dao.updatePostContent(postId, title, content)
-    }
+    suspend fun updatePost(postId: String, title: String, content: String) =
+        postMutationDelegate.updatePost(postId, title, content)
 
     suspend fun updatePostAdvanced(
         postId: String,
@@ -593,12 +401,7 @@ internal class PlaspamFeedSocialDelegate(
         thumbnailUrl: String,
         priceUsd: Double,
         tags: List<String>
-    ) {
-        dao.updatePostFull(postId, title, content, thumbnailUrl, priceUsd, tags.joinToString(","))
-    }
+    ) = postMutationDelegate.updatePostAdvanced(postId, title, content, thumbnailUrl, priceUsd, tags)
 
-    suspend fun deletePost(postId: String) {
-        dao.deletePostById(postId)
-        dao.removePostBookmark(postId)
-    }
+    suspend fun deletePost(postId: String) = postMutationDelegate.deletePost(postId)
 }

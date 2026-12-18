@@ -31,9 +31,21 @@ internal class PlaspamAuthSessionStorageDelegate(
     private var evaluatingUid: String? = null
     var cachedInitialSnapshot: PersistedSessionSnapshot? = null
 
+    fun buildInitialAuthUiStateFromCache(): AuthUiState? {
+        val persisted = sessionPersistenceManager.peekCachedSnapshot()
+            ?.also { cachedInitialSnapshot = it }
+            ?: return null
+        return buildAuthUiState(persisted)
+    }
+
     fun buildInitialAuthUiState(): AuthUiState {
-        val persisted = sessionPersistenceManager.reconcileAndLoadSnapshot()
+        val persisted = (sessionPersistenceManager.peekCachedSnapshot()
+            ?: sessionPersistenceManager.reconcileAndLoadSnapshot())
             .also { cachedInitialSnapshot = it }
+        return buildAuthUiState(persisted)
+    }
+
+    private fun buildAuthUiState(persisted: PersistedSessionSnapshot?): AuthUiState {
         val firebaseUser = auth?.currentUser
 
         if (persisted != null && !persisted.explicitlyLoggedOut) {
@@ -44,7 +56,7 @@ internal class PlaspamAuthSessionStorageDelegate(
             val resolvedDisplayName = persisted.displayName.ifBlank { firebaseUser?.displayName.orEmpty() }
             val resolvedPhoto = persisted.photoUrl.ifBlank { firebaseUser?.photoUrl?.toString().orEmpty() }
 
-            if (effectiveStep != AuthStep.WELCOME || resolvedUid != null || persisted.localPhoneInput.isNotBlank()) {
+            if (effectiveStep != AuthStep.WELCOME || resolvedUid != null) {
                 return AuthUiState(
                     step = effectiveStep,
                     currentUserId = resolvedUid,
@@ -52,12 +64,11 @@ internal class PlaspamAuthSessionStorageDelegate(
                     phoneNumberE164 = resolvedPhone,
                     phoneVerified = persisted.phoneVerified || resolvedPhone.isNotBlank(),
                     selectedCountry = persisted.resolveSelectedCountry(),
-                    localPhoneInput = persisted.localPhoneInput,
-                    verificationId = persisted.verificationId,
                     usernameInput = persisted.username,
                     displayName = resolvedDisplayName,
                     bioInput = persisted.bio,
                     photoUrl = resolvedPhoto,
+                    coverUrl = persisted.coverUrl,
                     accountStatus = persisted.accountStatus,
                     userRole = persisted.userRole,
                     isVerifiedBadge = persisted.isVerifiedBadge,
@@ -82,10 +93,12 @@ internal class PlaspamAuthSessionStorageDelegate(
         )
     }
 
-    fun restoreDirectPhoneSessionIfPresent(
+    fun restorePersistedSessionIfPresent(
         preloadedSnapshot: PersistedSessionSnapshot? = null
     ): Boolean {
-        val snapshot = preloadedSnapshot ?: sessionPersistenceManager.reconcileAndLoadSnapshot()
+        val snapshot = preloadedSnapshot
+            ?: sessionPersistenceManager.peekCachedSnapshot()
+            ?: sessionPersistenceManager.reconcileAndLoadSnapshot()
         if (snapshot != null && !snapshot.explicitlyLoggedOut && snapshot.hasResumableOnboardingOrAuthProgress) {
             val nextStep = snapshot.resolveEffectiveAuthStep()
             uiState.value = uiState.value.copy(
@@ -95,12 +108,11 @@ internal class PlaspamAuthSessionStorageDelegate(
                 phoneNumberE164 = snapshot.phoneNumberE164,
                 phoneVerified = snapshot.phoneVerified || snapshot.phoneNumberE164.isNotBlank(),
                 selectedCountry = snapshot.resolveSelectedCountry(),
-                localPhoneInput = snapshot.localPhoneInput,
-                verificationId = snapshot.verificationId,
                 usernameInput = snapshot.username,
                 displayName = snapshot.displayName,
                 bioInput = snapshot.bio,
                 photoUrl = snapshot.photoUrl,
+                coverUrl = snapshot.coverUrl,
                 accountStatus = snapshot.accountStatus,
                 userRole = snapshot.userRole,
                 isVerifiedBadge = snapshot.isVerifiedBadge,
@@ -112,65 +124,30 @@ internal class PlaspamAuthSessionStorageDelegate(
             )
             return true
         }
-
-        val activeUid = localPrefs.getString("active_phone_uid", null).orEmpty()
-        if (activeUid.isBlank()) return false
-        val phone = localPrefs.getString("user_${activeUid}_phone", null).orEmpty()
-        if (phone.isBlank()) return false
-        val username = localPrefs.getString("user_${activeUid}_username", null).orEmpty()
-        val displayName = localPrefs.getString("user_${activeUid}_displayName", null).orEmpty()
-        val bio = localPrefs.getString("user_${activeUid}_bio", null).orEmpty()
-        val photo = localPrefs.getString("user_${activeUid}_photo", null).orEmpty()
-        val onboardingDone = localPrefs.getBoolean("user_${activeUid}_onboarding", false)
-        val discoverable = localPrefs.getBoolean("user_${activeUid}_discoverable", true)
-        val showPhone = localPrefs.getBoolean("user_${activeUid}_showPhone", false)
-
-        val nextStep = when {
-            username.length < 3 -> AuthStep.USERNAME_SETUP
-            !onboardingDone -> AuthStep.PROFILE_SETUP
-            else -> AuthStep.AUTHENTICATED
-        }
-
-        uiState.value = uiState.value.copy(
-            step = nextStep,
-            currentUserId = activeUid,
-            phoneNumberE164 = phone,
-            phoneVerified = true,
-            usernameInput = username,
-            displayName = displayName,
-            bioInput = bio,
-            photoUrl = photo,
-            onboardingCompleted = onboardingDone,
-            privacySettings = UserPrivacySettings(
-                discoverableByPhone = discoverable,
-                showPhoneNumber = showPhone
-            ),
-            isLoading = false,
-            errorMessage = null
-        )
-        sessionPersistenceManager.saveFromUiState(uiState.value)
-        return true
+        return false
     }
 
-    fun saveDirectPhoneIdentity(
+    fun saveVerifiedUserIdentity(
         uid: String,
         phoneE164: String,
         username: String = uiState.value.usernameInput,
         displayName: String = uiState.value.displayName,
         bio: String = uiState.value.bioInput,
         photoUrl: String = uiState.value.photoUrl,
+        coverUrl: String = uiState.value.coverUrl,
         onboardingCompleted: Boolean = uiState.value.onboardingCompleted,
         privacySettings: UserPrivacySettings = uiState.value.privacySettings
     ) {
         val normalizedUsername = username.trim().lowercase()
         val oldUsername = localPrefs.getString("user_${uid}_username", null)?.trim()?.lowercase().orEmpty()
         val editor = localPrefs.edit()
-            .putString("active_phone_uid", uid)
-            .putString("user_${uid}_phone", phoneE164)
+            .putString("active_plaspam_uid", uid)
+            .putString("user_${uid}_phone", SessionCryptoHelper.encryptField(phoneE164))
             .putString("user_${uid}_username", username.trim())
             .putString("user_${uid}_displayName", displayName.trim())
             .putString("user_${uid}_bio", bio.trim())
             .putString("user_${uid}_photo", photoUrl.trim())
+            .putString("user_${uid}_cover", coverUrl.trim())
             .putBoolean("user_${uid}_onboarding", onboardingCompleted)
             .putBoolean("user_${uid}_discoverable", privacySettings.discoverableByPhone)
             .putBoolean("user_${uid}_showPhone", privacySettings.showPhoneNumber)
@@ -188,7 +165,7 @@ internal class PlaspamAuthSessionStorageDelegate(
         if (normalizedUsername.length >= 3) {
             editor.putString("uname_owner_$normalizedUsername", uid)
         }
-        editor.commit()
+        editor.apply()
 
         val stateSnapshot = uiState.value.copy(
             currentUserId = uid,
@@ -198,6 +175,7 @@ internal class PlaspamAuthSessionStorageDelegate(
             displayName = displayName.trim(),
             bioInput = bio.trim(),
             photoUrl = photoUrl.trim(),
+            coverUrl = coverUrl.trim(),
             onboardingCompleted = onboardingCompleted,
             privacySettings = privacySettings
         )
@@ -216,9 +194,14 @@ internal class PlaspamAuthSessionStorageDelegate(
         evaluateSessionJob?.cancel()
         evaluatingUid = user.uid
         evaluateSessionJob = scope.launch {
-            val persisted = cachedInitialSnapshot ?: sessionPersistenceManager.reconcileAndLoadSnapshot()
-            val savedPhoneForUid = localPrefs.getString("user_${user.uid}_phone", null).orEmpty()
-                .ifBlank { if (persisted?.uid == user.uid) persisted.phoneNumberE164 else "" }
+            val persisted = cachedInitialSnapshot
+                ?: sessionPersistenceManager.peekCachedSnapshot()
+                ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    sessionPersistenceManager.reconcileAndLoadSnapshot()
+                }
+            val savedPhoneForUid = SessionCryptoHelper.decryptField(
+                localPrefs.getString("user_${user.uid}_phone", null).orEmpty()
+            ).ifBlank { if (persisted?.uid == user.uid) persisted.phoneNumberE164 else "" }
             val savedUsernameForUid = localPrefs.getString("user_${user.uid}_username", null).orEmpty()
                 .ifBlank { if (persisted?.uid == user.uid) persisted.username else "" }
             val savedDisplayNameForUid = localPrefs.getString("user_${user.uid}_displayName", null).orEmpty()
@@ -227,6 +210,8 @@ internal class PlaspamAuthSessionStorageDelegate(
                 .ifBlank { if (persisted?.uid == user.uid) persisted.bio else "" }
             val savedPhotoForUid = localPrefs.getString("user_${user.uid}_photo", null).orEmpty()
                 .ifBlank { if (persisted?.uid == user.uid) persisted.photoUrl else "" }
+            val savedCoverForUid = localPrefs.getString("user_${user.uid}_cover", null).orEmpty()
+                .ifBlank { if (persisted?.uid == user.uid) persisted.coverUrl else "" }
             val savedOnboardingForUid = localPrefs.getBoolean("user_${user.uid}_onboarding", false) ||
                 (persisted?.uid == user.uid && (persisted.onboardingCompleted || persisted.isAuthenticatedSession))
 
@@ -244,17 +229,19 @@ internal class PlaspamAuthSessionStorageDelegate(
                     displayName = savedDisplayNameForUid.ifBlank { user.displayName.orEmpty() },
                     bioInput = savedBioForUid,
                     photoUrl = savedPhotoForUid.ifBlank { user.photoUrl?.toString().orEmpty() },
+                    coverUrl = savedCoverForUid,
                     onboardingCompleted = true,
                     isLoading = false,
                     errorMessage = null
                 )
-                saveDirectPhoneIdentity(
+                saveVerifiedUserIdentity(
                     uid = user.uid,
                     phoneE164 = resolvedPhone,
                     username = savedUsernameForUid,
                     displayName = uiState.value.displayName,
                     bio = savedBioForUid,
                     photoUrl = uiState.value.photoUrl,
+                    coverUrl = uiState.value.coverUrl,
                     onboardingCompleted = true,
                     privacySettings = uiState.value.privacySettings
                 )
@@ -277,8 +264,6 @@ internal class PlaspamAuthSessionStorageDelegate(
                 return@launch
             }
 
-            // Guard remote identity lookup with a bounded timeout so offline/stalled networks
-            // never leave cold launch trapped indefinitely on AuthStep.LOADING.
             val profileResult = withTimeoutOrNull(4_500L) {
                 repo.getUserIdentity(user.uid)
             }
@@ -297,7 +282,8 @@ internal class PlaspamAuthSessionStorageDelegate(
                         bio = uiState.value.bioInput,
                         profilePhoto = uiState.value.photoUrl,
                         onboardingCompleted = true,
-                        privacySettings = uiState.value.privacySettings
+                        privacySettings = uiState.value.privacySettings,
+                        coverUrl = uiState.value.coverUrl
                     )
                 }
                 startRealtimeIdentityObserver(user.uid)
@@ -315,7 +301,6 @@ internal class PlaspamAuthSessionStorageDelegate(
                 }
 
                 val targetStep = when {
-                    uiState.value.isChangingPhoneNumber && !hasVerifiedPhone -> AuthStep.PHONE_INPUT
                     savedUsernameForUid.length < 3 -> AuthStep.USERNAME_SETUP
                     !savedOnboardingForUid -> AuthStep.PROFILE_SETUP
                     else -> AuthStep.AUTHENTICATED
@@ -340,7 +325,7 @@ internal class PlaspamAuthSessionStorageDelegate(
                     isLoading = false,
                     errorMessage = null
                 )
-                saveDirectPhoneIdentity(
+                saveVerifiedUserIdentity(
                     uid = user.uid,
                     phoneE164 = currentPhone,
                     username = savedUsernameForUid,
@@ -366,6 +351,7 @@ internal class PlaspamAuthSessionStorageDelegate(
         val savedDisplayNameForUid = localPrefs.getString("user_${user.uid}_displayName", null).orEmpty()
         val savedBioForUid = localPrefs.getString("user_${user.uid}_bio", null).orEmpty()
         val savedPhotoForUid = localPrefs.getString("user_${user.uid}_photo", null).orEmpty()
+        val savedCoverForUid = localPrefs.getString("user_${user.uid}_cover", null).orEmpty()
         val savedOnboardingForUid = localPrefs.getBoolean("user_${user.uid}_onboarding", false)
 
         val resolvedPhone = profile.phoneNumber
@@ -385,6 +371,8 @@ internal class PlaspamAuthSessionStorageDelegate(
             .ifBlank { profile.avatarUrl }
             .ifBlank { savedPhotoForUid }
             .ifBlank { user.photoUrl?.toString().orEmpty() }
+        val resolvedCover = profile.coverUrl
+            .ifBlank { savedCoverForUid }
 
         val nextStep = when {
             status != AccountStatus.ACTIVE -> AuthStep.ACCOUNT_RESTRICTED
@@ -403,6 +391,7 @@ internal class PlaspamAuthSessionStorageDelegate(
             displayName = resolvedDisplayName,
             bioInput = resolvedBio,
             photoUrl = resolvedPhoto,
+            coverUrl = resolvedCover,
             accountStatus = status,
             userRole = role,
             isVerifiedBadge = profile.isVerified,
@@ -412,13 +401,14 @@ internal class PlaspamAuthSessionStorageDelegate(
             errorMessage = null
         )
 
-        saveDirectPhoneIdentity(
+        saveVerifiedUserIdentity(
             uid = user.uid,
             phoneE164 = resolvedPhone,
             username = resolvedUsername,
             displayName = resolvedDisplayName,
             bio = resolvedBio,
             photoUrl = resolvedPhoto,
+            coverUrl = resolvedCover,
             onboardingCompleted = resolvedOnboarding,
             privacySettings = privacy
         )
@@ -451,7 +441,8 @@ internal class PlaspamAuthSessionStorageDelegate(
                                 phoneNumberE164 = profile.phoneNumber.ifBlank { uiState.value.phoneNumberE164 },
                                 displayName = profile.displayName.ifBlank { uiState.value.displayName },
                                 bioInput = profile.bio.ifBlank { uiState.value.bioInput },
-                                photoUrl = profile.profilePhoto.ifBlank { uiState.value.photoUrl }
+                                photoUrl = profile.profilePhoto.ifBlank { profile.avatarUrl }.ifBlank { uiState.value.photoUrl },
+                                coverUrl = profile.coverUrl.ifBlank { uiState.value.coverUrl }
                             )
                             sessionPersistenceManager.saveFromUiState(uiState.value)
                         }

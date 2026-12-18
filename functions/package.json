@@ -1,7 +1,7 @@
 {
-  "name": "gwowapp-cloud-functions",
+  "name": "plaspam-cloud-functions",
   "version": "1.0.0",
-  "description": "GwowApp Authoritative Identity, Username Reservation, Contact Discovery & Admin RBAC Cloud Functions",
+  "description": "Plaspam Authoritative Identity, Username Reservation & Admin RBAC Cloud Functions",
   "main": "index.js",
   "engines": {
     "node": "20"

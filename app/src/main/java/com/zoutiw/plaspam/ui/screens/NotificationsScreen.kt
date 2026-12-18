@@ -45,10 +45,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.zoutiw.plaspam.data.model.NotificationItem
 import com.zoutiw.plaspam.data.model.NotificationType
 import com.zoutiw.plaspam.ui.theme.PlaspamAmber
@@ -59,6 +61,7 @@ import com.zoutiw.plaspam.ui.theme.PlaspamRose
 
 enum class NotifFilter(val label: String) {
     ALL("Tout"),
+    MESSAGES("Mesaj"),
     INTERACTIONS("Entèraksyon"),
     PURCHASES("Acha"),
     FOLLOWS("Abònman")
@@ -69,13 +72,16 @@ fun NotificationsScreen(
     notifications: List<NotificationItem>,
     onSelectNotification: (NotificationItem) -> Unit,
     onMarkAllRead: () -> Unit,
+    onMarkNotificationRead: (NotificationItem) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var filter by remember { mutableStateOf(NotifFilter.ALL) }
+    val unreadCount = remember(notifications) { notifications.count { !it.isRead } }
 
     val filteredList = remember(notifications, filter) {
         when (filter) {
             NotifFilter.ALL -> notifications
+            NotifFilter.MESSAGES -> notifications.filter { it.type == NotificationType.MESSAGE }
             NotifFilter.INTERACTIONS -> notifications.filter { it.type == NotificationType.LIKE || it.type == NotificationType.COMMENT }
             NotifFilter.PURCHASES -> notifications.filter { it.type == NotificationType.PURCHASE }
             NotifFilter.FOLLOWS -> notifications.filter { it.type == NotificationType.FOLLOW }
@@ -95,20 +101,47 @@ fun NotificationsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Notifikasyon",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Notifikasyon",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                if (unreadCount > 0) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary
+                    ) {
+                        Text(
+                            text = "$unreadCount",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            ),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
 
-            TextButton(onClick = onMarkAllRead) {
+            TextButton(
+                onClick = onMarkAllRead,
+                enabled = unreadCount > 0,
+                modifier = Modifier.testTag("notifications_mark_all_read_btn")
+            ) {
                 Icon(
                     imageVector = Icons.Default.DoneAll,
-                    contentDescription = null,
+                    contentDescription = "Make tout notifikasyon kòm li",
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Make tout kòm li", fontSize = 12.sp)
+                Text(
+                    text = if (unreadCount > 0) "Make tout kòm li" else "Tout li",
+                    fontSize = 12.sp
+                )
             }
         }
 
@@ -196,12 +229,23 @@ fun NotificationsScreen(
                                     .background(tint.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                if (item.senderAvatarUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = item.senderAvatarUrl,
+                                        contentDescription = item.senderName.ifBlank { item.title },
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(CircleShape)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = tint,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.width(12.dp))
@@ -223,12 +267,28 @@ fun NotificationsScreen(
                             }
 
                             if (!item.isRead) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary)
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primary)
+                                    )
+                                    IconButton(
+                                        onClick = { onMarkNotificationRead(item) },
+                                        modifier = Modifier.testTag("notif_mark_read_${item.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = "Make kòm li",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

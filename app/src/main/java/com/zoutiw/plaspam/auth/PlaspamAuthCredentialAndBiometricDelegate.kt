@@ -41,7 +41,6 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
     private val localPrefs: SharedPreferences,
     private val sessionPersistenceManager: SessionPersistenceManager,
     private val sessionDelegate: PlaspamAuthSessionStorageDelegate,
-    private val phoneOtpDelegate: PlaspamAuthPhoneOtpDelegate,
     private val onboardingDelegate: PlaspamAuthOnboardingProfileDelegate,
     private val uiState: MutableStateFlow<AuthUiState>,
     private val scope: CoroutineScope
@@ -67,8 +66,10 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
     }.getOrDefault(BiometricManager.BIOMETRIC_ERROR_UNSUPPORTED)
 
     fun checkBiometricAvailability() {
-        val available = queryBiometricStatus() == BiometricManager.BIOMETRIC_SUCCESS
-        uiState.value = uiState.value.copy(isBiometricAvailable = available)
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val available = queryBiometricStatus() == BiometricManager.BIOMETRIC_SUCCESS
+            uiState.value = uiState.value.copy(isBiometricAvailable = available)
+        }
     }
 
     fun unlockSessionBiometrically(activity: FragmentActivity, onResult: (Boolean) -> Unit) {
@@ -90,43 +91,69 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
             return
         }
 
-        try {
-            val executor = ContextCompat.getMainExecutor(activity)
-            val promptBuilder = BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Debloke Plaspam")
-                .setSubtitle("Sèvi ak biyometrik ou pou jwenn aksè nan sesyon lokal la")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                promptBuilder.setAllowedAuthenticators(
-                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                promptBuilder.setDeviceCredentialAllowed(true)
+        fun launchPromptWhenResumed() {
+            if (activity.isFinishing || activity.isDestroyed) {
+                onResult(false)
+                return
             }
-            val promptInfo = promptBuilder.build()
+            try {
+                val executor = ContextCompat.getMainExecutor(activity)
+                val promptBuilder = BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Debloke Plaspam")
+                    .setSubtitle("Sèvi ak biyometrik ou pou jwenn aksè nan sesyon lokal la")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    promptBuilder.setAllowedAuthenticators(
+                        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    promptBuilder.setDeviceCredentialAllowed(true)
+                }
+                val promptInfo = promptBuilder.build()
 
-            val biometricPrompt = BiometricPrompt(
-                activity,
-                executor,
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        super.onAuthenticationSucceeded(result)
-                        uiState.value = uiState.value.copy(isSessionLockedLocally = false)
-                        onResult(true)
+                val biometricPrompt = BiometricPrompt(
+                    activity,
+                    executor,
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            super.onAuthenticationSucceeded(result)
+                            uiState.value = uiState.value.copy(isSessionLockedLocally = false)
+                            onResult(true)
+                        }
+
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            super.onAuthenticationError(errorCode, errString)
+                            onResult(false)
+                        }
                     }
+                )
 
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        super.onAuthenticationError(errorCode, errString)
+                biometricPrompt.authenticate(promptInfo)
+            } catch (t: Throwable) {
+                Log.e("Auth", "BiometricPrompt failed to launch", t)
+                onResult(false)
+            }
+        }
+
+        if (activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            launchPromptWhenResumed()
+        } else {
+            val observer = object : androidx.lifecycle.LifecycleEventObserver {
+                override fun onStateChanged(
+                    source: androidx.lifecycle.LifecycleOwner,
+                    event: androidx.lifecycle.Lifecycle.Event
+                ) {
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        activity.lifecycle.removeObserver(this)
+                        launchPromptWhenResumed()
+                    } else if (event == androidx.lifecycle.Lifecycle.Event.ON_DESTROY) {
+                        activity.lifecycle.removeObserver(this)
                         onResult(false)
                     }
                 }
-            )
-
-            biometricPrompt.authenticate(promptInfo)
-        } catch (t: Throwable) {
-            Log.e("Auth", "BiometricPrompt failed to launch", t)
-            onResult(false)
+            }
+            activity.lifecycle.addObserver(observer)
         }
     }
 
@@ -142,7 +169,7 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
                 if (!uid.isNullOrBlank()) {
                     val uname = localPrefs.getString("user_${uid}_username", null)?.lowercase().orEmpty()
                     localPrefs.edit {
-                        remove("active_phone_uid")
+                        remove("active_plaspam_uid")
                         remove("user_${uid}_phone")
                         remove("user_${uid}_username")
                         remove("user_${uid}_displayName")
@@ -166,10 +193,9 @@ internal class PlaspamAuthCredentialAndBiometricDelegate(
 
     fun logout(context: Context? = null) {
         sessionDelegate.cancelIdentityObserver()
-        phoneOtpDelegate.cancelCountdown()
         onboardingDelegate.cancelUsernameCheck()
         localPrefs.edit {
-            remove("active_phone_uid")
+            remove("active_plaspam_uid")
         }
         sessionPersistenceManager.clearActiveSessionOnExplicitLogout(uiState.value.currentUserId)
         auth?.signOut()
@@ -329,7 +355,7 @@ fun onGoogleSignInClicked(
             onAuthCancelled()
         } catch (e: NoCredentialException) {
             Log.w("Auth", "No Google credentials available on device", e)
-            onAuthError("Pa gen okenn kont Google ki disponib sou aparèy sa a. Ajoute yon kont Google oswa konekte ak nimewo telefòn.")
+            onAuthError("Pa gen okenn kont Google ki disponib sou aparèy sa a. Ajoute yon kont Google nan paramèt aparèy la epi eseye ankò.")
         } catch (e: GetCredentialException) {
             Log.e("Auth", "Credential Manager error during Google Sign-In", e)
             onAuthError(e.errorMessage?.toString()?.takeIf { it.isNotBlank() } ?: "Koneksyon Google la echwe. Eseye ankò.")

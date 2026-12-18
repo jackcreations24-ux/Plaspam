@@ -55,7 +55,9 @@ class PlaspamRepositoryRobolectricTest {
             title = "Test AI Strategy",
             content = "This is a tested automated insight on AI monetization"
         )
-        val statuses = repository.statusesFlow.value
+        val statuses = repository.statusesFlow.first { list ->
+            list.any { it.title == "Test AI Strategy" }
+        }
         val created = statuses.find { it.title == "Test AI Strategy" }
         assertNotNull(created)
         assertEquals("itilizate", created?.author?.username)
@@ -163,19 +165,32 @@ class PlaspamRepositoryRobolectricTest {
     }
 
     @Test
-    fun testReadReceiptSystemMarksMessagesAsReadWhenSeen() = runBlocking {
+    fun testMarkConversationAsReadClearsUnreadCountAndTracksTimestamp() = runBlocking {
         val conversationId = "conv_read_receipt_test"
         repository.sendMessage(
             conversationId = conversationId,
-            text = "Mesaj pou teste double-check read receipt",
+            text = "Mesaj pou teste state lekti konvèsasyon an",
             isOutgoing = true
         )
-        // Mark conversation as read when seen by recipient
         repository.markConversationAsRead(conversationId)
-        val messages = repository.getMessages(conversationId).first()
-        val msg = messages.find { it.text == "Mesaj pou teste double-check read receipt" }
-        assertNotNull(msg)
-        assertEquals(com.zoutiw.plaspam.data.model.MessageStatus.READ, msg?.status)
+        assertTrue(conversationId in com.zoutiw.plaspam.data.local.PlaspamChatStateStore.readConversationState)
+
+        // Newer incoming timestamp must re-open unread count instead of keeping stale read suppression
+        val readAt = com.zoutiw.plaspam.data.local.PlaspamChatStateStore.readConversationTimestamps[conversationId] ?: 0L
+        val olderConv = com.zoutiw.plaspam.data.model.Conversation(
+            id = conversationId,
+            participant = com.zoutiw.plaspam.data.model.User("u2", "user2", "User 2", "", ""),
+            lastMessage = "Ansyen mesaj",
+            lastTimestamp = readAt - 100L,
+            unreadCount = 2
+        )
+        val newerConv = olderConv.copy(
+            lastMessage = "Nouvo mesaj ki fèk rive",
+            lastTimestamp = readAt + 500L,
+            unreadCount = 1
+        )
+        assertEquals(0, com.zoutiw.plaspam.data.local.PlaspamChatStateStore.applyReadState(listOf(olderConv)).first().unreadCount)
+        assertEquals(1, com.zoutiw.plaspam.data.local.PlaspamChatStateStore.applyReadState(listOf(newerConv)).first().unreadCount)
     }
 
     @Test
@@ -533,46 +548,107 @@ class PlaspamRepositoryRobolectricTest {
     }
 
     @Test
-    fun testRealtimeReadReceiptsAndPresenceProgression() = runBlocking {
-        val convId = "conv_presence_test_101"
+    fun testOutgoingMessageStaysSentLocallyWithoutFakeDeliveryOrReadSimulations() = runBlocking {
+        val convId = "conv_real_messaging_test_101"
 
-        // 1. Initially set partner offline
-        repository.setPartnerOnlineStatus(convId, false)
-        assertFalse(repository.isPartnerOnline(convId))
-        assertFalse(com.zoutiw.plaspam.data.local.ChatDraftLocalStore.getConversationOnlineStatus(context, convId, true))
-
-        // 2. Send outgoing message to offline partner
         repository.sendMessage(
             conversationId = convId,
             text = "Bonjou, èske w la?",
             isOutgoing = true
         )
 
-        // Allow initial transmission delay (~350ms) to transition SENDING -> SENT
-        kotlinx.coroutines.delay(450)
-        val msgsOffline = repository.getMessages(convId).first()
-        val sentMsg = msgsOffline.find { it.text == "Bonjou, èske w la?" }
+        val msgsAfterSend = repository.getMessages(convId).first()
+        val sentMsg = msgsAfterSend.find { it.text == "Bonjou, èske w la?" }
         assertNotNull(sentMsg)
-        // Since partner is offline, message must remain at SENT (1 check mark ✓)
+        // Without a remote Firestore DELIVERED or READ acknowledgment, status must stay SENT (never fake-promoted)
         assertEquals(com.zoutiw.plaspam.data.model.MessageStatus.SENT, sentMsg?.status)
 
-        // Wait another 600ms and verify it remains SENT because partner is still offline
-        kotlinx.coroutines.delay(600)
-        val msgsStillOffline = repository.getMessages(convId).first()
-        assertEquals(com.zoutiw.plaspam.data.model.MessageStatus.SENT, msgsStillOffline.find { it.text == "Bonjou, èske w la?" }?.status)
+        kotlinx.coroutines.delay(500)
+        val msgsLater = repository.getMessages(convId).first()
+        assertEquals(
+            com.zoutiw.plaspam.data.model.MessageStatus.SENT,
+            msgsLater.find { it.text == "Bonjou, èske w la?" }?.status
+        )
 
-        // 3. Partner connects / transitions to online -> Real-time DELIVERED (2 grey check marks ✓✓)
-        repository.setPartnerOnlineStatus(convId, true)
-        assertTrue(repository.isPartnerOnline(convId))
-        val msgsAfterOnline = repository.getMessages(convId).first()
-        val deliveredMsg = msgsAfterOnline.find { it.text == "Bonjou, èske w la?" }
-        assertEquals(com.zoutiw.plaspam.data.model.MessageStatus.DELIVERED, deliveredMsg?.status)
+        // Calling retryMessage updates status cleanly back to SENT when committed locally
+        repository.retryMessage(sentMsg!!.id, convId)
+        val msgsAfterRetry = repository.getMessages(convId).first()
+        assertEquals(
+            com.zoutiw.plaspam.data.model.MessageStatus.SENT,
+            msgsAfterRetry.find { it.id == sentMsg.id }?.status
+        )
+    }
 
-        // 4. Partner opens conversation and reads message -> Real-time READ (2 blue/cyan check marks ✓✓)
-        repository.markConversationReadByRecipient(convId)
-        val msgsAfterRead = repository.getMessages(convId).first()
-        val readMsg = msgsAfterRead.find { it.text == "Bonjou, èske w la?" }
-        assertEquals(com.zoutiw.plaspam.data.model.MessageStatus.READ, readMsg?.status)
-        assertTrue(com.zoutiw.plaspam.data.local.ChatDraftLocalStore.getRecipientReadTimestamp(context, convId) > 0L)
+    @Test
+    fun testUnifiedFollowSystemSyncsFeedPostsConversationsAndFollowingCount() = runBlocking {
+        val authorId = "creator_follow_test_1"
+        val partner = com.zoutiw.plaspam.data.model.User(
+            id = authorId,
+            username = "kreyate_reyel",
+            name = "Kreyatè Reyèl",
+            avatarUrl = "",
+            bio = "Kreyatè Plaspam"
+        )
+        repository.ensureDirectConversation(partner, "Alo!")
+
+        // Follow author
+        repository.toggleFollowAuthor(authorId, currentFollowing = false)
+        kotlinx.coroutines.delay(150)
+
+        assertTrue(repository.currentUser.value.followingCount >= 1)
+        val convAfterFollow = repository.conversationsFlow.value.find { it.participant.id == authorId }
+        assertTrue(convAfterFollow?.participant?.isFollowing == true)
+
+        // Unfollow author
+        repository.toggleFollowAuthor(authorId, currentFollowing = true)
+        kotlinx.coroutines.delay(150)
+
+        assertEquals(0, repository.currentUser.value.followingCount)
+        val convAfterUnfollow = repository.conversationsFlow.value.find { it.participant.id == authorId }
+        assertFalse(convAfterUnfollow?.participant?.isFollowing == true)
+    }
+
+    @Test
+    fun testStatusLikesReactionsAndCommentsPersistInRealRepository() = runBlocking {
+        repository.postUsefulIdea(
+            title = "Ide Estati Reyèl",
+            content = "Tès reyaksyon ak kòmantè estati san done fiktif."
+        )
+        val status = repository.statusesFlow
+            .first { list -> list.any { it.title == "Ide Estati Reyèl" } }
+            .first { it.title == "Ide Estati Reyèl" }
+        assertEquals(0, status.likesCount)
+        assertEquals("", status.latestReactionId ?: "")
+
+        // Like status
+        repository.toggleStatusLike(status.id)
+        val likedStatus = repository.statusesFlow
+            .first { list -> list.any { it.id == status.id && it.isLikedByMe && it.likesCount == 1 } }
+            .first { it.id == status.id }
+        assertTrue(likedStatus.isLikedByMe)
+        assertEquals(1, likedStatus.likesCount)
+
+        // React with 3D emoji
+        repository.reactToStatus(status.id, "entertainment_blazing_hype_fire_002")
+        val reactedStatus = repository.statusesFlow
+            .first { list ->
+                list.any {
+                    it.id == status.id &&
+                        it.myReactionId == "entertainment_blazing_hype_fire_002" &&
+                        it.reactionsCount == 1
+                }
+            }
+            .first { it.id == status.id }
+        assertEquals("entertainment_blazing_hype_fire_002", reactedStatus.myReactionId)
+        assertEquals("entertainment_blazing_hype_fire_002", reactedStatus.latestReactionId)
+        assertEquals(1, reactedStatus.reactionsCount)
+
+        // Add real comment to status
+        repository.addComment(status.id, "Gwo ide toutbon!")
+        val commentsMap = repository.commentsFlow.first { map ->
+            map[status.id]?.any { it.text == "Gwo ide toutbon!" } == true
+        }
+        val statusComments = commentsMap[status.id].orEmpty()
+        assertTrue(statusComments.any { it.text == "Gwo ide toutbon!" })
     }
 }

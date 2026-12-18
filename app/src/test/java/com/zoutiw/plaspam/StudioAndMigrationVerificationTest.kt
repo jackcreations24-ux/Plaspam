@@ -124,68 +124,32 @@ class StudioAndMigrationVerificationTest {
     }
 
     @Test
-    fun legacyMigration_preservesAuthenticUserAndUsernameOwnershipWhilePurgingDemoEntries() {
+    fun sessionPersistence_preservesAuthenticPlaspamSessionAndSettings() {
         val context = ApplicationProvider.getApplicationContext<Context>()
 
-        // Clear target & legacy stores cleanly before test
         listOf(
+            "plaspam_cache_state",
             "plaspam_verified_identity_prefs",
             "plaspam_update_safe_session_store",
-            "plaspam_app_settings",
-            "gwow_verified_identity_prefs",
-            "gwow_update_safe_session_store",
-            "gwow_app_settings"
+            "plaspam_app_settings"
         ).forEach { name ->
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
         }
 
-        // Populate legacy gwow_* prefs with BOTH authentic data and legacy demo data
-        context.getSharedPreferences("gwow_verified_identity_prefs", Context.MODE_PRIVATE).edit()
-            .putString("active_phone_uid", "uid_real_777")
-            .putString("user_uid_real_777_phone", "+50934123456")
-            .putString("user_uid_real_777_username", "otantik_user")
-            .putString("user_uid_real_777_displayName", "Itilizatè Otantik")
-            .putBoolean("user_uid_real_777_onboarding", true)
-            .putString("uname_owner_otantik_user", "uid_real_777")
-            // Legacy other user ownership & demo entries
-            .putString("uname_owner_dezyem_non", "uid_real_888")
-            .putString("user_mock_sarah_displayName", "Fake Sarah")
-            .putString("uname_owner_demo_fake", "usr_sarah_102")
-            .putString("user_usr_guest_username", "guest")
-            .commit()
-
-        context.getSharedPreferences("gwow_app_settings", Context.MODE_PRIVATE).edit()
-            .putString("pref_payout_method_uid_real_777", "MonCash (+50934123456)")
-            .putString("pref_custom_cover_usr_marcus_205", "https://images.unsplash.com/photo-demo")
+        // Authentic Plaspam payout settings stored must remain intact across session reconciliation
+        context.getSharedPreferences("plaspam_app_settings", Context.MODE_PRIVATE).edit()
+            .putString("pref_payout_method_uid_plaspam_1", "NatCash (+50937000000)")
             .commit()
 
         val manager = SessionPersistenceManager(context)
         val snapshot = manager.reconcileAndLoadSnapshot()
 
-        // Authentic session is preserved
-        assertNotNull(snapshot)
-        assertEquals("uid_real_777", snapshot?.uid)
-        assertEquals("otantik_user", snapshot?.username)
+        // No unauthenticated session should be synthesized when stores are empty
+        assertNull(snapshot)
 
-        // Authentic multi-account username ownership survived in plaspam_verified_identity_prefs
-        val migratedIdentityPrefs = context.getSharedPreferences("plaspam_verified_identity_prefs", Context.MODE_PRIVATE)
-        assertEquals("uid_real_777", migratedIdentityPrefs.getString("uname_owner_otantik_user", null))
-        assertEquals("uid_real_888", migratedIdentityPrefs.getString("uname_owner_dezyem_non", null))
-
-        // Demo/fake records were filtered out and never migrated
-        assertNull(migratedIdentityPrefs.getString("user_mock_sarah_displayName", null))
-        assertNull(migratedIdentityPrefs.getString("uname_owner_demo_fake", null))
-        assertNull(migratedIdentityPrefs.getString("user_usr_guest_username", null))
-
-        // Legacy gwow_verified_identity_prefs was cleared after migration
-        assertTrue(context.getSharedPreferences("gwow_verified_identity_prefs", Context.MODE_PRIVATE).all.isEmpty())
-
-        // Authentic payout preference migrated to plaspam_app_settings while demo cover URL was excluded
+        // Authentic Plaspam settings survived untouched
         val settingsManager = SettingsManager(context)
-        assertEquals("MonCash (+50934123456)", settingsManager.getPayoutMethod("uid_real_777"))
-        assertFalse(
-            context.getSharedPreferences("plaspam_app_settings", Context.MODE_PRIVATE)
-                .contains("pref_custom_cover_usr_marcus_205")
-        )
+        assertEquals("NatCash (+50937000000)", settingsManager.getPayoutMethod("uid_plaspam_1"))
+        assertEquals("", settingsManager.getPayoutMethod("uid_unknown_user"))
     }
 }

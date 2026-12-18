@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+    <!-- Strict allowlist: only app settings are included in cloud backup and device transfer -->
     <cloud-backup>
-        <include domain="sharedpref" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
+        <include domain="sharedpref" path="plaspam_app_settings.xml" />
     </cloud-backup>
     <device-transfer>
-        <include domain="sharedpref" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
+        <include domain="sharedpref" path="plaspam_app_settings.xml" />
     </device-transfer>
 </data-extraction-rules>

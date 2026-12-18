@@ -4,7 +4,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import com.zoutiw.plaspam.data.model.Conversation
 
 /**
- * Tracks locally read conversation state and structured phone contacts for Plaspam Messaging.
+ * Tracks locally read conversation state with timestamps and structured phone contacts for Plaspam Messaging.
  */
 object PlaspamChatStateStore {
 
@@ -16,21 +16,32 @@ object PlaspamChatStateStore {
     )
 
     val readConversationState = mutableStateMapOf<String, Boolean>()
+    val readConversationTimestamps = mutableStateMapOf<String, Long>()
 
-    fun markConversationRead(conversationId: String) {
+    fun markConversationRead(conversationId: String, readAtMs: Long = System.currentTimeMillis()) {
         if (conversationId.isNotBlank()) {
             readConversationState[conversationId] = true
+            val existing = readConversationTimestamps[conversationId] ?: 0L
+            if (readAtMs > existing) {
+                readConversationTimestamps[conversationId] = readAtMs
+            }
         }
     }
 
+    fun getReadTimestamp(conversationId: String): Long =
+        readConversationTimestamps[conversationId] ?: 0L
+
     fun clearReadConversationsForTesting() {
         readConversationState.clear()
+        readConversationTimestamps.clear()
     }
 
     fun applyReadState(provided: List<Conversation>): List<Conversation> {
         if (readConversationState.isEmpty()) return provided
         return provided.map { conv ->
-            if (readConversationState[conv.id] == true && conv.unreadCount > 0) {
+            val markedRead = readConversationState[conv.id] == true
+            val readAtMs = readConversationTimestamps[conv.id] ?: 0L
+            if (markedRead && conv.unreadCount > 0 && (readAtMs == 0L || conv.lastTimestamp <= readAtMs)) {
                 conv.copy(unreadCount = 0)
             } else {
                 conv

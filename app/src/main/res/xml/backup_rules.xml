@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <include domain="sharedpref" path="." />
-    <include domain="file" path="." />
-    <include domain="database" path="." />
+    <!-- Strict allowlist: only app settings are backed up; auth/session prefs, files, and databases are excluded automatically -->
+    <include domain="sharedpref" path="plaspam_app_settings.xml" />
 </full-backup-content>

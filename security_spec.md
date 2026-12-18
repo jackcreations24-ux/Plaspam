@@ -1,4 +1,4 @@
-# GwowApp Firestore Security Specification (`security_spec.md`)
+# Plaspam Firestore Security Specification (`security_spec.md`)
 
 ## 1. Data Invariants
 1. **Strict Multi-Tenant Ownership**: Every document under `/users/{userId}`, `/users/{userId}/posts/{postId}`, and `/users/{userId}/statuses/{statusId}` belongs exclusively to `userId` and requires `request.auth != null && request.auth.uid == userId`.

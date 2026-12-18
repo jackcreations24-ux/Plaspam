@@ -1,44 +1,32 @@
 package com.zoutiw.plaspam.playback
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.zoutiw.plaspam.data.model.Post
+import com.zoutiw.plaspam.ui.components.LocalWavAudioPlayer
+import com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-data class PlaybackUiState(
-    val activePost: Post? = null,
-    val isPlaying: Boolean = false,
-    val isBuffering: Boolean = false,
-    val currentPositionMs: Long = 0L,
-    val durationMs: Long = 0L,
-    val isMuted: Boolean = true,
-    val isMiniPlayerActive: Boolean = false,
-    val isInWatchMode: Boolean = false,
-    val isInlineFeedPlayback: Boolean = false
-)
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
 
-    // Single source of truth zero-latency ExoPlayer instance (resilient to device media init errors)
-    val exoPlayer: ExoPlayer? = try {
-        com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper
-            .createZeroLatencyExoPlayer(application.applicationContext)
-            .apply {
-                volume = 0f
-            }
-    } catch (t: Throwable) {
-        android.util.Log.e("PlaybackViewModel", "Failed to initialize ExoPlayer", t)
-        null
-    }
+    @Volatile
+    private var _exoPlayer: ExoPlayer? = null
+
+    val exoPlayer: ExoPlayer?
+        get() = _exoPlayer
 
     var hasRenderedHardwareFrame: Boolean = false
         private set
@@ -46,194 +34,114 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private val _uiState = MutableStateFlow(PlaybackUiState())
     val uiState: StateFlow<PlaybackUiState> = _uiState.asStateFlow()
 
-    private var hasRetriedFallback = false
     private var activePlayerView: PlayerView? = null
-    // Starts muted by default on Feed auto-play and remembers user's Mute/Unmute choice
     private var rememberedMuteState: Boolean = true
-    private var activeCompanionVoicePlayer: com.zoutiw.plaspam.ui.components.LocalWavAudioPlayer? = null
+    private var activeCompanionVoicePlayer: LocalWavAudioPlayer? = null
     private var isActivePostRecordedBundle: Boolean = false
 
-    private fun resolvePostDurationMs(post: Post): Long {
-        val resolvedPlayable = resolvePlayableMediaUrl(
-            rawUrl = post.mediaUrl,
-            isAudio = post.type == com.zoutiw.plaspam.data.model.PostType.AUDIO
-        )
-        if (com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper.hasTrimSegment(post.mediaUrl)) {
-            return try {
-                com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper.extractAccurateVideoDurationMs(
-                    context = getApplication(),
-                    rawUriStr = post.mediaUrl,
-                    resolvedUriStr = resolvedPlayable,
-                    respectTrimFragment = true
-                ).coerceAtLeast(1000L)
-            } catch (_: Throwable) {
-                post.durationMs.coerceAtLeast(1000L)
-            }
+    private val playerListener = PlaybackMediaHelpers.createPlayerListener(
+        playerProvider = { _exoPlayer },
+        isRecordedBundle = { isActivePostRecordedBundle },
+        hasRenderedFrame = { hasRenderedHardwareFrame },
+        onFirstFrameRendered = { hasRenderedHardwareFrame = true },
+        currentState = { _uiState.value },
+        onUpdateState = { _uiState.value = it }
+    )
+
+    init {
+        viewModelScope.launch {
+            _uiState
+                .map { it.isPlaying }
+                .distinctUntilChanged()
+                .collectLatest { playing ->
+                    if (!playing) return@collectLatest
+                    while (true) {
+                        runCatching {
+                            val player = _exoPlayer
+                            if (player != null && player.isPlaying) {
+                                val pos = player.currentPosition.coerceAtLeast(0L)
+                                val dur = player.duration
+                                _uiState.value = _uiState.value.copy(
+                                    currentPositionMs = pos,
+                                    durationMs = if (dur > 0L) dur else _uiState.value.durationMs
+                                )
+                            } else if (isActivePostRecordedBundle && _uiState.value.isPlaying) {
+                                val dur = _uiState.value.durationMs.coerceAtLeast(1000L)
+                                val nextPos = _uiState.value.currentPositionMs + 200L
+                                if (nextPos >= dur) {
+                                    if (_uiState.value.isInlineFeedPlayback) {
+                                        _uiState.value = _uiState.value.copy(currentPositionMs = 0L)
+                                        if (!_uiState.value.isMuted) {
+                                            runCatching {
+                                                activeCompanionVoicePlayer?.seekTo(0)
+                                                activeCompanionVoicePlayer?.start()
+                                            }
+                                        }
+                                    } else {
+                                        _uiState.value = _uiState.value.copy(isPlaying = false, currentPositionMs = dur)
+                                        runCatching { activeCompanionVoicePlayer?.pause() }
+                                    }
+                                } else {
+                                    _uiState.value = _uiState.value.copy(currentPositionMs = nextPos)
+                                }
+                            }
+                        }
+                        delay(200L)
+                    }
+                }
         }
-        if (post.durationMs > 1000L && post.durationMs != 30_000L && post.durationMs != 180_000L) {
-            return post.durationMs
-        }
-        // Avoid synchronous MediaMetadataRetriever over remote HTTP/HTTPS on the Main UI Thread
-        if (resolvedPlayable.startsWith("http://") || resolvedPlayable.startsWith("https://")) {
-            return post.durationMs.takeIf { it > 1000L } ?: 15_000L
-        }
+    }
+
+    @Synchronized
+    private fun ensurePlayer(): ExoPlayer? {
+        _exoPlayer?.let { return it }
         return try {
-            com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper.extractAccurateVideoDurationMs(
-                context = getApplication(),
-                rawUriStr = post.mediaUrl,
-                resolvedUriStr = resolvedPlayable,
-                respectTrimFragment = true
-            ).coerceAtLeast(post.durationMs.coerceAtLeast(1000L))
-        } catch (_: Throwable) {
-            post.durationMs.coerceAtLeast(5000L)
+            RecordedVideoBundleHelper
+                .createZeroLatencyExoPlayer(getApplication<Application>().applicationContext)
+                .apply {
+                    volume = if (rememberedMuteState) 0f else 1f
+                    addListener(playerListener)
+                }
+                .also { _exoPlayer = it }
+        } catch (t: Throwable) {
+            Log.e("PlaybackViewModel", "Failed to initialize ExoPlayer", t)
+            null
         }
     }
 
     private fun prepareCompanionVoiceForPost(post: Post) {
-        try {
-            activeCompanionVoicePlayer?.release()
-        } catch (_: Exception) {}
+        runCatching { activeCompanionVoicePlayer?.release() }
         activeCompanionVoicePlayer = null
         hasRenderedHardwareFrame = false
         val app = getApplication<Application>()
-        isActivePostRecordedBundle = try {
-            com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper.isRecordedCameraVideoUri(app, post.mediaUrl)
-        } catch (_: Exception) {
-            false
-        }
+        isActivePostRecordedBundle = runCatching {
+            RecordedVideoBundleHelper.isRecordedCameraVideoUri(app, post.mediaUrl)
+        }.getOrDefault(false)
         if (isActivePostRecordedBundle) {
-            activeCompanionVoicePlayer = try {
-                com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper.loadRecordedVoicePlayer(app, post.mediaUrl)
-            } catch (_: Exception) {
-                null
-            }
+            activeCompanionVoicePlayer = runCatching {
+                RecordedVideoBundleHelper.loadRecordedVoicePlayer(app, post.mediaUrl)
+            }.getOrNull()
             if (!rememberedMuteState) {
-                try {
+                runCatching {
                     activeCompanionVoicePlayer?.seekTo(0)
                     activeCompanionVoicePlayer?.start()
-                } catch (_: Exception) {}
-            }
-        }
-    }
-
-    private val playerListener = object : Player.Listener {
-        override fun onRenderedFirstFrame() {
-            hasRenderedHardwareFrame = true
-        }
-
-        override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (isActivePostRecordedBundle && !hasRenderedHardwareFrame) return
-            val player = exoPlayer
-            val effectivePlaying = isPlaying ||
-                (player != null && player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
-            _uiState.value = _uiState.value.copy(isPlaying = effectivePlaying)
-        }
-
-        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (isActivePostRecordedBundle && !hasRenderedHardwareFrame) return
-            val player = exoPlayer
-            if (!playWhenReady) {
-                _uiState.value = _uiState.value.copy(isPlaying = false)
-            } else if (player != null && (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)) {
-                _uiState.value = _uiState.value.copy(isPlaying = true)
-            }
-        }
-
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            if (isActivePostRecordedBundle && !hasRenderedHardwareFrame) return
-            val player = exoPlayer ?: return
-            val isBuffering = playbackState == Player.STATE_BUFFERING
-            val playerDur = player.duration
-            val effectiveDur = if (playerDur > 0L) playerDur else _uiState.value.durationMs
-            if (playbackState == Player.STATE_ENDED) {
-                player.playWhenReady = false
-                _uiState.value = _uiState.value.copy(
-                    isBuffering = false,
-                    isPlaying = false,
-                    durationMs = effectiveDur,
-                    currentPositionMs = effectiveDur
-                )
-            } else {
-                val effectivePlaying = player.isPlaying || (player.playWhenReady && isBuffering)
-                _uiState.value = _uiState.value.copy(
-                    isBuffering = isBuffering,
-                    isPlaying = effectivePlaying,
-                    durationMs = effectiveDur
-                )
-            }
-        }
-
-        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-            super.onPlayerError(error)
-            hasRenderedHardwareFrame = false
-            if (isActivePostRecordedBundle) {
-                // Keep recorded camera video bundle playing via its captured frame sequence & companion voice
-                _uiState.value = _uiState.value.copy(
-                    isBuffering = false,
-                    isPlaying = true
-                )
-                return
-            }
-            _uiState.value = _uiState.value.copy(
-                isBuffering = false,
-                isPlaying = false
-            )
-        }
-    }
-
-    init {
-        exoPlayer?.addListener(playerListener)
-        // Position updater loop (backs off when idle to avoid waking CPU unnecessarily)
-        viewModelScope.launch {
-            while (true) {
-                var isActivelyPlaying = false
-                try {
-                    val player = exoPlayer
-                    if (player != null && player.isPlaying) {
-                        isActivelyPlaying = true
-                        val pos = player.currentPosition.coerceAtLeast(0L)
-                        val dur = player.duration
-                        _uiState.value = _uiState.value.copy(
-                            currentPositionMs = pos,
-                            durationMs = if (dur > 0L) dur else _uiState.value.durationMs
-                        )
-                    } else if (isActivePostRecordedBundle && _uiState.value.isPlaying) {
-                        isActivelyPlaying = true
-                        val dur = _uiState.value.durationMs.coerceAtLeast(1000L)
-                        val nextPos = _uiState.value.currentPositionMs + 200L
-                        if (nextPos >= dur) {
-                            if (_uiState.value.isInlineFeedPlayback) {
-                                _uiState.value = _uiState.value.copy(currentPositionMs = 0L)
-                                if (!_uiState.value.isMuted) {
-                                    try {
-                                        activeCompanionVoicePlayer?.seekTo(0)
-                                        activeCompanionVoicePlayer?.start()
-                                    } catch (_: Exception) {}
-                                }
-                            } else {
-                                _uiState.value = _uiState.value.copy(
-                                    isPlaying = false,
-                                    currentPositionMs = dur
-                                )
-                                try { activeCompanionVoicePlayer?.pause() } catch (_: Exception) {}
-                            }
-                        } else {
-                            _uiState.value = _uiState.value.copy(currentPositionMs = nextPos)
-                        }
-                    }
-                } catch (_: Throwable) {
                 }
-                delay(if (isActivelyPlaying) 200L else 750L)
             }
         }
     }
 
-    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    @androidx.annotation.OptIn(UnstableApi::class)
     fun attachPlayerView(playerView: PlayerView) {
-        val player = exoPlayer ?: return
-        try {
-            if (activePlayerView !== playerView) {
-                PlayerView.switchTargetView(player, activePlayerView, playerView)
+        val player = ensurePlayer() ?: return
+        runCatching {
+            val prev = activePlayerView
+            if (prev !== playerView) {
+                if (prev != null && !prev.isAttachedToWindow) {
+                    prev.player = null
+                    playerView.player = player
+                } else {
+                    PlayerView.switchTargetView(player, prev, playerView)
+                }
                 activePlayerView = playerView
             } else if (playerView.player !== player) {
                 playerView.player = player
@@ -245,62 +153,59 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 player.playWhenReady = true
                 player.play()
             }
-        } catch (_: Throwable) {
         }
     }
 
     fun detachPlayerView(playerView: PlayerView) {
-        try {
+        runCatching {
             if (activePlayerView === playerView) {
                 playerView.player = null
                 activePlayerView = null
             }
-        } catch (_: Throwable) {
         }
     }
 
-    private fun buildMediaItemForPost(post: Post): MediaItem {
-        val rawUrl = post.mediaUrl
-        val cleanUrl = rawUrl.substringBefore("#")
-
-        val url = resolvePlayableMediaUrl(
-            rawUrl = cleanUrl,
-            isAudio = post.type == com.zoutiw.plaspam.data.model.PostType.AUDIO
-        )
-
-        return com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper.buildClippedMediaItem(
-            rawUriStr = rawUrl,
-            resolvedPlayableUriStr = url
-        )
+    fun onAppBackgrounded() {
+        runCatching { activeCompanionVoicePlayer?.pause() }
+        runCatching {
+            _exoPlayer?.playWhenReady = false
+            _exoPlayer?.pause()
+            activePlayerView?.player = null
+            activePlayerView = null
+        }
+        if (_uiState.value.isPlaying) {
+            _uiState.value = _uiState.value.copy(isPlaying = false, isBuffering = false)
+        }
     }
 
-    /**
-     * Automatic inline playback when a video post enters the active Feed reading zone.
-     * Starts muted by default and remembers the user's Mute/Unmute preference across the Feed.
-     */
+    fun onAppForegrounded() {
+        val player = _exoPlayer ?: return
+        if (_uiState.value.activePost != null && _uiState.value.isPlaying && player.playbackState == Player.STATE_IDLE) {
+            runCatching { player.prepare() }
+        }
+    }
+
     fun playFeedInline(post: Post) {
-        if (_uiState.value.isInWatchMode || _uiState.value.isMiniPlayerActive) {
-            return
-        }
+        if (_uiState.value.isInWatchMode || _uiState.value.isMiniPlayerActive) return
+        val player = ensurePlayer()
         if (_uiState.value.activePost?.id == post.id) {
-            try {
-                exoPlayer?.let { player ->
-                    player.repeatMode = Player.REPEAT_MODE_ONE
-                    player.volume = if (rememberedMuteState) 0f else 1f
-                    if (!player.isPlaying) {
-                        if (player.playbackState == Player.STATE_ENDED ||
-                            (player.duration > 0L && player.currentPosition >= player.duration - 150L)
+            runCatching {
+                player?.let { p ->
+                    p.repeatMode = Player.REPEAT_MODE_ONE
+                    p.volume = if (rememberedMuteState) 0f else 1f
+                    if (!p.isPlaying) {
+                        if (p.playbackState == Player.STATE_ENDED ||
+                            (p.duration > 0L && p.currentPosition >= p.duration - 150L)
                         ) {
-                            player.seekTo(0L)
+                            p.seekTo(0L)
                             _uiState.value = _uiState.value.copy(currentPositionMs = 0L)
-                        } else if (player.playbackState == Player.STATE_IDLE) {
-                            player.prepare()
+                        } else if (p.playbackState == Player.STATE_IDLE) {
+                            p.prepare()
                         }
-                        player.playWhenReady = true
-                        player.play()
+                        p.playWhenReady = true
+                        p.play()
                     }
                 }
-            } catch (_: Throwable) {
             }
             _uiState.value = _uiState.value.copy(
                 activePost = post,
@@ -313,10 +218,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        hasRetriedFallback = false
         prepareCompanionVoiceForPost(post)
-        val resolvedDur = resolvePostDurationMs(post)
-
+        val resolvedDur = PlaybackMediaHelpers.resolvePostDurationMs(getApplication(), post)
         _uiState.value = _uiState.value.copy(
             activePost = post,
             isPlaying = true,
@@ -327,76 +230,56 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             currentPositionMs = 0L,
             durationMs = resolvedDur
         )
-
-        try {
-            exoPlayer?.let { player ->
-                player.repeatMode = Player.REPEAT_MODE_ONE
-                player.volume = if (rememberedMuteState) 0f else 1f
-                player.setMediaItem(buildMediaItemForPost(post))
-                player.prepare()
-                player.playWhenReady = true
-                player.play()
+        runCatching {
+            player?.let { p ->
+                p.repeatMode = Player.REPEAT_MODE_ONE
+                p.volume = if (rememberedMuteState) 0f else 1f
+                p.setMediaItem(PlaybackMediaHelpers.buildMediaItemForPost(post))
+                p.prepare()
+                p.playWhenReady = true
+                p.play()
             }
-        } catch (e: Throwable) {
-            e.printStackTrace()
         }
     }
 
-    /**
-     * Pauses inline Feed playback when no video post is in the active Feed reading zone
-     * or when navigating away from the Feed tab (without disturbing WatchMode or MiniPlayer PiP).
-     */
     fun stopFeedInlinePlayback() {
         if (_uiState.value.isInlineFeedPlayback && !_uiState.value.isInWatchMode && !_uiState.value.isMiniPlayerActive) {
-            try {
-                activeCompanionVoicePlayer?.pause()
-            } catch (_: Exception) {}
-            try {
-                exoPlayer?.playWhenReady = false
-                exoPlayer?.pause()
-            } catch (_: Throwable) {
+            runCatching { activeCompanionVoicePlayer?.pause() }
+            runCatching {
+                _exoPlayer?.playWhenReady = false
+                _exoPlayer?.pause()
             }
-            _uiState.value = _uiState.value.copy(
-                isInlineFeedPlayback = false,
-                isPlaying = false
-            )
+            _uiState.value = _uiState.value.copy(isInlineFeedPlayback = false, isPlaying = false)
         }
     }
 
     fun playPost(post: Post, startInWatchMode: Boolean = true) {
+        val player = ensurePlayer()
         val effectiveMute = if (startInWatchMode) false else rememberedMuteState
-        if (startInWatchMode) {
-            rememberedMuteState = false
-        }
+        if (startInWatchMode) rememberedMuteState = false
         if (_uiState.value.activePost?.id == post.id) {
-            // Already active (e.g. from Feed inline auto-play) -> continue seamlessly at exact same millisecond!
-            try {
-                exoPlayer?.let { player ->
-                    player.repeatMode = Player.REPEAT_MODE_OFF
-                    player.volume = if (effectiveMute) 0f else 1f
-                    if (!player.isPlaying) {
-                        if (player.playbackState == Player.STATE_ENDED ||
-                            (player.duration > 0L && player.currentPosition >= player.duration - 150L)
+            runCatching {
+                player?.let { p ->
+                    p.repeatMode = Player.REPEAT_MODE_OFF
+                    p.volume = if (effectiveMute) 0f else 1f
+                    if (!p.isPlaying) {
+                        if (p.playbackState == Player.STATE_ENDED ||
+                            (p.duration > 0L && p.currentPosition >= p.duration - 150L)
                         ) {
-                            player.seekTo(0L)
+                            p.seekTo(0L)
                             _uiState.value = _uiState.value.copy(currentPositionMs = 0L)
-                        } else if (player.playbackState == Player.STATE_IDLE) {
-                            player.prepare()
+                        } else if (p.playbackState == Player.STATE_IDLE) {
+                            p.prepare()
                         }
-                        player.playWhenReady = true
-                        player.play()
+                        p.playWhenReady = true
+                        p.play()
                     }
                 }
-            } catch (_: Throwable) {
             }
-            try {
+            runCatching {
                 activeCompanionVoicePlayer?.seekTo(_uiState.value.currentPositionMs.toInt())
-                if (!effectiveMute) {
-                    activeCompanionVoicePlayer?.start()
-                } else {
-                    activeCompanionVoicePlayer?.pause()
-                }
-            } catch (_: Exception) {}
+                if (!effectiveMute) activeCompanionVoicePlayer?.start() else activeCompanionVoicePlayer?.pause()
+            }
             _uiState.value = _uiState.value.copy(
                 activePost = post,
                 isPlaying = true,
@@ -408,11 +291,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        hasRetriedFallback = false
         prepareCompanionVoiceForPost(post)
-        val resolvedDur = resolvePostDurationMs(post)
-
-        // New media item
+        val resolvedDur = PlaybackMediaHelpers.resolvePostDurationMs(getApplication(), post)
         _uiState.value = _uiState.value.copy(
             activePost = post,
             isPlaying = true,
@@ -423,91 +303,82 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             currentPositionMs = 0L,
             durationMs = resolvedDur
         )
-
-        try {
-            exoPlayer?.let { player ->
-                player.repeatMode = Player.REPEAT_MODE_OFF
-                player.volume = if (effectiveMute) 0f else 1f
-                player.setMediaItem(buildMediaItemForPost(post))
-                player.prepare()
-                player.playWhenReady = true
-                player.play()
+        runCatching {
+            player?.let { p ->
+                p.repeatMode = Player.REPEAT_MODE_OFF
+                p.volume = if (effectiveMute) 0f else 1f
+                p.setMediaItem(PlaybackMediaHelpers.buildMediaItemForPost(post))
+                p.prepare()
+                p.playWhenReady = true
+                p.play()
             }
             if (!effectiveMute) {
-                try {
-                    activeCompanionVoicePlayer?.start()
-                } catch (_: Exception) {}
+                activeCompanionVoicePlayer?.start()
             }
-        } catch (e: Throwable) {
-            e.printStackTrace()
         }
     }
 
     fun togglePlayPause() {
-        try {
-            val player = exoPlayer
+        runCatching {
+            val player = _exoPlayer
             val isCurrentlyPlaying = if (isActivePostRecordedBundle || player == null) {
                 _uiState.value.isPlaying
             } else {
-                player.isPlaying ||
-                    (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
+                player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
             }
             if (isCurrentlyPlaying) {
                 player?.playWhenReady = false
                 player?.pause()
-                try { activeCompanionVoicePlayer?.pause() } catch (_: Exception) {}
+                runCatching { activeCompanionVoicePlayer?.pause() }
                 _uiState.value = _uiState.value.copy(isPlaying = false, isBuffering = false)
             } else {
-                if (player != null) {
-                    val dur = if (player.duration > 0L) player.duration else _uiState.value.durationMs
-                    val isAtEnd = player.playbackState == Player.STATE_ENDED ||
+                val p = ensurePlayer()
+                if (p != null) {
+                    val dur = if (p.duration > 0L) p.duration else _uiState.value.durationMs
+                    val isAtEnd = p.playbackState == Player.STATE_ENDED ||
                         (dur > 0L && _uiState.value.currentPositionMs >= dur - 150L)
                     if (isAtEnd) {
-                        player.seekTo(0L)
-                        try { activeCompanionVoicePlayer?.seekTo(0) } catch (_: Exception) {}
+                        p.seekTo(0L)
+                        runCatching { activeCompanionVoicePlayer?.seekTo(0) }
                         _uiState.value = _uiState.value.copy(currentPositionMs = 0L)
-                    } else if (player.playbackState == Player.STATE_IDLE) {
-                        player.prepare()
+                    } else if (p.playbackState == Player.STATE_IDLE) {
+                        p.prepare()
                     }
-                    player.playWhenReady = true
-                    player.play()
+                    p.playWhenReady = true
+                    p.play()
                 }
                 if (!_uiState.value.isMuted) {
-                    try { activeCompanionVoicePlayer?.start() } catch (_: Exception) {}
+                    runCatching { activeCompanionVoicePlayer?.start() }
                 }
                 _uiState.value = _uiState.value.copy(isPlaying = true)
             }
-        } catch (_: Throwable) {
         }
     }
 
     fun seekTo(positionMs: Long) {
-        try {
-            exoPlayer?.seekTo(positionMs)
-            try { activeCompanionVoicePlayer?.seekTo(positionMs.toInt()) } catch (_: Exception) {}
+        runCatching {
+            _exoPlayer?.seekTo(positionMs)
+            activeCompanionVoicePlayer?.seekTo(positionMs.toInt())
             _uiState.value = _uiState.value.copy(currentPositionMs = positionMs)
-        } catch (_: Throwable) {
         }
     }
 
     fun toggleMute() {
         val newMuted = !_uiState.value.isMuted
         rememberedMuteState = newMuted
-        try {
-            exoPlayer?.volume = if (newMuted) 0f else 1f
+        runCatching {
+            _exoPlayer?.volume = if (newMuted) 0f else 1f
             if (newMuted) {
                 activeCompanionVoicePlayer?.pause()
             } else if (_uiState.value.isPlaying) {
                 activeCompanionVoicePlayer?.seekTo(_uiState.value.currentPositionMs.toInt())
                 activeCompanionVoicePlayer?.start()
             }
-        } catch (_: Throwable) {
         }
         _uiState.value = _uiState.value.copy(isMuted = newMuted)
     }
 
     fun setMiniPlayerVisible(visible: Boolean) {
-        // Only show miniplayer if there is an active post and video is playing/paused
         if (_uiState.value.activePost != null) {
             _uiState.value = _uiState.value.copy(isMiniPlayerActive = visible)
         }
@@ -515,20 +386,18 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun setInWatchMode(inWatchMode: Boolean) {
         val hasPost = _uiState.value.activePost != null
-        val player = exoPlayer
+        val player = _exoPlayer
         val shouldKeepPlaying = _uiState.value.isPlaying || (player != null && (player.isPlaying || player.playWhenReady))
-
         var newMuted = _uiState.value.isMuted
         if (inWatchMode && newMuted) {
             newMuted = false
             rememberedMuteState = false
-            try {
+            runCatching {
                 player?.volume = 1f
                 activeCompanionVoicePlayer?.seekTo(_uiState.value.currentPositionMs.toInt())
                 activeCompanionVoicePlayer?.start()
-            } catch (_: Throwable) {}
+            }
         }
-
         _uiState.value = _uiState.value.copy(
             isInWatchMode = inWatchMode,
             isInlineFeedPlayback = false,
@@ -536,28 +405,23 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             isMuted = newMuted
         )
         if (hasPost && shouldKeepPlaying) {
-            try {
+            runCatching {
                 if (player != null) {
-                    if (player.playbackState == Player.STATE_IDLE) {
-                        player.prepare()
-                    }
+                    if (player.playbackState == Player.STATE_IDLE) player.prepare()
                     player.playWhenReady = true
                     player.play()
                 }
-                if (!newMuted) {
-                    activeCompanionVoicePlayer?.start()
-                }
-            } catch (_: Throwable) {
+                if (!newMuted) activeCompanionVoicePlayer?.start()
             }
         }
     }
 
     fun minimizeToMiniPlayer(forcePlay: Boolean = false) {
         if (_uiState.value.activePost != null) {
-            val player = exoPlayer
+            val player = _exoPlayer
             val shouldPlay = forcePlay || _uiState.value.isPlaying || (player != null && (player.isPlaying || player.playWhenReady))
             if (shouldPlay && player != null) {
-                try {
+                runCatching {
                     val dur = player.duration
                     if (player.playbackState == Player.STATE_ENDED ||
                         (dur > 0L && player.currentPosition >= dur - 150L)
@@ -569,7 +433,6 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     }
                     player.playWhenReady = true
                     player.play()
-                } catch (_: Throwable) {
                 }
             }
             _uiState.value = _uiState.value.copy(
@@ -579,22 +442,16 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 isPlaying = shouldPlay
             )
         } else {
-            _uiState.value = _uiState.value.copy(
-                isInWatchMode = false,
-                isInlineFeedPlayback = false
-            )
+            _uiState.value = _uiState.value.copy(isInWatchMode = false, isInlineFeedPlayback = false)
         }
     }
 
     fun closeMiniPlayer() {
-        try {
-            activeCompanionVoicePlayer?.release()
-        } catch (_: Exception) {}
+        runCatching { activeCompanionVoicePlayer?.release() }
         activeCompanionVoicePlayer = null
-        try {
-            exoPlayer?.playWhenReady = false
-            exoPlayer?.pause()
-        } catch (_: Throwable) {
+        runCatching {
+            _exoPlayer?.playWhenReady = false
+            _exoPlayer?.pause()
         }
         _uiState.value = _uiState.value.copy(
             isMiniPlayerActive = false,
@@ -612,20 +469,18 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         super.onCleared()
-        try { activeCompanionVoicePlayer?.release() } catch (_: Exception) {}
+        runCatching { activeCompanionVoicePlayer?.release() }
         activeCompanionVoicePlayer = null
+        activePlayerView?.player = null
         activePlayerView = null
         runCatching {
-            exoPlayer?.removeListener(playerListener)
-            exoPlayer?.release()
+            _exoPlayer?.removeListener(playerListener)
+            _exoPlayer?.release()
+            _exoPlayer = null
         }
     }
 
     companion object {
-        /**
-         * Normalizes a playable media URI/URL by stripping fragment metadata while preserving
-         * local URIs (content://, file://, asset://, android.resource://) and real remote URLs.
-         */
         fun resolvePlayableMediaUrl(rawUrl: String, isAudio: Boolean = false): String {
             return rawUrl.substringBefore("#").trim()
         }

@@ -19,7 +19,7 @@ enum class AppLanguage(val code: String, val displayName: String, val localName:
 enum class TextScale(val scale: Float, val label: String, val description: String) {
     SMALL(0.85f, "Piti", "Pou moun ki vle plis kontni sou ekran"),
     NORMAL(1.0f, "Nòmal", "Tay estanda (100%)"),
-    LARGE(1.15f, "Gwo", "Tay rekòmande pa defo (115%)"),
+    LARGE(1.1f, "110%", "Tay rekòmande pa defo (110%)"),
     EXTRA_LARGE(1.30f, "Pi Gwo", "Maksimòm vizibilite pou lekti konfòtab")
 }
 
@@ -33,7 +33,7 @@ enum class VideoQuality(val label: String, val detail: String) {
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.LIGHT,
     val language: AppLanguage = AppLanguage.KREYOL,
-    val textScale: TextScale = TextScale.NORMAL,
+    val textScale: TextScale = TextScale.LARGE,
     val isPrivateProfile: Boolean = false,
     val isDataSaverEnabled: Boolean = false,
     val videoQuality: VideoQuality = VideoQuality.AUTO,

@@ -83,8 +83,9 @@ fun Plaspam3DEmojiPickerBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens.SheetDragHandle) },
+        containerColor = com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens.SheetSurface,
+        scrimColor = com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens.SheetScrim,
         modifier = modifier.testTag("plaspam_3d_emoji_bottom_sheet")
     ) {
         Plaspam3DEmojiPicker(

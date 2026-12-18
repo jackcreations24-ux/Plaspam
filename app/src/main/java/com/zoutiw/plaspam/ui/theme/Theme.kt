@@ -1,19 +1,14 @@
 package com.zoutiw.plaspam.ui.theme
 
 import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.zoutiw.plaspam.data.model.AppLanguage
@@ -23,15 +18,15 @@ val LocalIsDarkTheme = compositionLocalOf { false }
 
 private val WhiteGlassColorScheme =
   lightColorScheme(
-    primary = PlaspamIndigoPrimary,
+    primary = PlaspamBrandBlue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFEEF2FF),
-    onPrimaryContainer = PlaspamIndigoPrimary,
-    secondary = PlaspamSecondaryAccent,
+    primaryContainer = PlaspamBrandBlueSoftContainer,
+    onPrimaryContainer = PlaspamBrandBlueDark,
+    secondary = Color(0xFF334155),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF3E8FF),
-    onSecondaryContainer = PlaspamSecondaryAccent,
-    tertiary = PlaspamHighlightPink,
+    secondaryContainer = Color(0xFFF1F5F9),
+    onSecondaryContainer = Color(0xFF0F172A),
+    tertiary = PlaspamBrandBlueHighlight,
     onTertiary = Color.White,
     background = PlaspamWhiteBackground,
     onBackground = PlaspamLightTextPrimary,
@@ -45,24 +40,29 @@ private val WhiteGlassColorScheme =
 
 val DarkGlassColorScheme =
   darkColorScheme(
-    primary = PlaspamIndigoLight,
+    primary = PlaspamBrandBlueLight,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFF312E81),
-    onPrimaryContainer = Color(0xFFEEF2FF),
-    secondary = PlaspamSecondaryAccent,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFF4C1D95),
-    onSecondaryContainer = Color(0xFFF3E8FF),
-    tertiary = PlaspamHighlightPink,
-    onTertiary = Color.White,
+    primaryContainer = PlaspamBrandBlueDarkContainer,
+    onPrimaryContainer = Color(0xFFD8E8FF),
+    secondary = Color(0xFF94A3B8),
+    onSecondary = Color(0xFF0B1120),
+    secondaryContainer = Color(0xFF1E293B),
+    onSecondaryContainer = Color(0xFFE2E8F0),
+    tertiary = PlaspamBrandBlueBright,
+    onTertiary = Color(0xFF001A4D),
     background = Color(0xFF000000),
-    onBackground = Color(0xFFF8FAFC),
+    onBackground = Color(0xFFFFFFFF),
     surface = Color(0xFF0B1120),
     onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF131D31),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF334155),
-    outlineVariant = Color(0x33334155),
+    surfaceVariant = Color(0xFF162135),
+    onSurfaceVariant = Color(0xFFB8C5D9),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF0B1120),
+    surfaceContainer = Color(0xFF101829),
+    surfaceContainerHigh = Color(0xFF162135),
+    surfaceContainerHighest = Color(0xFF1E2D45),
+    outline = Color(0xFF475569),
+    outlineVariant = Color(0x66475569),
   )
 
 @Composable
@@ -76,10 +76,12 @@ fun PlaspamTheme(
   val view = LocalView.current
   if (!view.isInEditMode) {
     SideEffect {
-      val window = (view.context as? Activity)?.window
-      if (window != null) {
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-        WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
+      runCatching {
+        val window = (view.context as? Activity)?.window
+        if (window != null) {
+          WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+          WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
+        }
       }
     }
   }
@@ -97,6 +99,5 @@ fun MyApplicationTheme(
   dynamicColor: Boolean = false,
   content: @Composable () -> Unit,
 ) {
-  PlaspamTheme(darkTheme = false, dynamicColor = false, content = content)
+  PlaspamTheme(darkTheme = darkTheme, dynamicColor = false, content = content)
 }
-

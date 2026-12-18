@@ -1,9 +1,6 @@
 package com.zoutiw.plaspam.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
@@ -11,8 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.core.content.ContextCompat
 import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.local.ContactCustomInfo
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
@@ -23,12 +18,8 @@ import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPickerModal
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatCameraGalleryOverlay
-import com.zoutiw.plaspam.ui.components.ChatClearAllMessagesConfirmDialog
-import com.zoutiw.plaspam.ui.components.ChatContactInfoModalSheet
-import com.zoutiw.plaspam.ui.components.ChatDeleteConversationConfirmDialog
 import com.zoutiw.plaspam.ui.components.ChatForwardMessageContactsModal
 import com.zoutiw.plaspam.ui.components.ChatImageLaboratory
-import com.zoutiw.plaspam.ui.components.ChatMuteNotificationsModal
 import com.zoutiw.plaspam.ui.components.VideoLaboratoryTrimmer
 import com.zoutiw.plaspam.ui.components.WhatsAppLocationShareDialog
 import com.zoutiw.plaspam.ui.components.encodeForwardedMessagePrefix
@@ -77,6 +68,7 @@ internal fun ChatDetailModalsHost(
     onOpenChangeBgSheet: () -> Unit,
     onDismissForwardModal: () -> Unit,
     onClearSelection: () -> Unit,
+    replyingToMessage: Message? = null,
     onClearReply: () -> Unit,
     onDismissClearAllMessagesDialog: () -> Unit,
     onRefreshAfterClearAll: (Set<String>) -> Unit,
@@ -104,10 +96,12 @@ internal fun ChatDetailModalsHost(
     onDeleteConversation: (() -> Unit)?,
     onBack: () -> Unit,
     bgGalleryPickerLauncher: ManagedActivityResultLauncher<PickVisualMediaRequest, Uri?>,
-    postNotificationPermissionLauncher: ManagedActivityResultLauncher<String, Boolean>
+    postNotificationPermissionLauncher: ManagedActivityResultLauncher<String, Boolean>,
+    onFollowAuthor: ((authorId: String, currentFollowing: Boolean) -> Unit)? = null,
+    onSyncBlockUserToAccount: ((user: User, isNowBlocked: Boolean) -> Unit)? = null,
+    currentUserId: String = ""
 ) {
     val context = LocalContext.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val primarySelectedMessage = selectedMessages.lastOrNull()
 
     if (showLocationDialog) {
@@ -125,7 +119,6 @@ internal fun ChatDetailModalsHost(
         )
     }
 
-    // Fullscreen Media Gallery Viewer Overlay
     viewingMediaUrl?.let { activeViewingMediaUrl ->
         val conversationMediaItems = remember(visibleMessages, activeViewingMediaUrl, viewingMediaType) {
             val itemsFromMessages = visibleMessages
@@ -133,22 +126,14 @@ internal fun ChatDetailModalsHost(
                     val url = msg.mediaUrl?.takeIf { it.isNotBlank() }
                     val type = msg.mediaType
                     if ((type == "IMAGE" || type == "VIDEO") && url != null) {
-                        ConversationMediaGalleryItem(
-                            url = url,
-                            type = type,
-                            messageId = msg.id
-                        )
-                    } else {
-                        null
-                    }
+                        ConversationMediaGalleryItem(url = url, type = type, messageId = msg.id)
+                    } else null
                 }
                 .distinctBy { it.url }
             val activeType = viewingMediaType ?: "IMAGE"
             if (itemsFromMessages.none { it.url == activeViewingMediaUrl }) {
                 itemsFromMessages + ConversationMediaGalleryItem(url = activeViewingMediaUrl, type = activeType)
-            } else {
-                itemsFromMessages
-            }
+            } else itemsFromMessages
         }
         FullScreenMediaDialog(
             mediaUrl = activeViewingMediaUrl,
@@ -190,7 +175,6 @@ internal fun ChatDetailModalsHost(
         )
     }
 
-    // In-Chat Camera Overlay
     if (showInChatCameraOverlay) {
         ChatCameraGalleryOverlay(
             onDismiss = onDismissCameraOverlay,
@@ -205,24 +189,24 @@ internal fun ChatDetailModalsHost(
         )
     }
 
-    // Plaspam Image Laboratory
     if (pendingLabImageUri != null) {
         ChatImageLaboratory(
             imageUri = pendingLabImageUri,
             onDismiss = { onSetPendingLabImageUri(null) },
             onSendEditedImage = { editedUri, caption ->
                 onSetPendingLabImageUri(null)
-                onSendMessage(
-                    caption.ifBlank { "📷 Foto" },
-                    editedUri,
-                    "IMAGE",
-                    true
+                val rawBody = caption.ifBlank { "📷 Foto" }
+                val finalPayload = encodeSyncedReplyPayload(
+                    replyTarget = replyingToMessage,
+                    partnerDisplayName = partnerDisplayName,
+                    rawBodyText = rawBody
                 )
+                onSendMessage(finalPayload, editedUri, "IMAGE", true)
+                if (replyingToMessage != null) onClearReply()
             }
         )
     }
 
-    // Video Laboratory Trimmer
     if (pendingLabVideoUri != null) {
         VideoLaboratoryTrimmer(
             videoUri = pendingLabVideoUri,
@@ -230,20 +214,19 @@ internal fun ChatDetailModalsHost(
             onApplyTrim = { trimmedUri, startMs, endMs ->
                 onSetPendingLabVideoUri(null)
                 val trimDurationSec = ((endMs - startMs).coerceAtLeast(1000L)) / 1000L
-                val mins = trimDurationSec / 60
-                val secs = trimDurationSec % 60
-                val durFormatted = String.format("%d:%02d", mins, secs)
-                onSendMessage(
-                    "🎥 Videyo ($durFormatted)",
-                    trimmedUri,
-                    "VIDEO",
-                    true
+                val durFormatted = String.format("%d:%02d", trimDurationSec / 60, trimDurationSec % 60)
+                val rawBody = "🎥 Videyo ($durFormatted)"
+                val finalPayload = encodeSyncedReplyPayload(
+                    replyTarget = replyingToMessage,
+                    partnerDisplayName = partnerDisplayName,
+                    rawBodyText = rawBody
                 )
+                onSendMessage(finalPayload, trimmedUri, "VIDEO", true)
+                if (replyingToMessage != null) onClearReply()
             }
         )
     }
 
-    // Change Private Chat Background Modal Bottom Sheet
     if (showChangeBgSheet) {
         ChatBackgroundPickerModal(
             currentBgSpec = activeChatBgSpec,
@@ -252,11 +235,7 @@ internal fun ChatDetailModalsHost(
             onSelectPreset = { preset ->
                 val newSpec = "preset:${preset.id}"
                 onSetActiveChatBgSpec(newSpec)
-                ChatDraftLocalStore.saveChatBackground(
-                    context = context,
-                    conversationId = activeConvId,
-                    bgSpec = newSpec
-                )
+                ChatDraftLocalStore.saveChatBackground(context, activeConvId, newSpec)
             },
             onPickFromGallery = {
                 onDismissChangeBgSheet()
@@ -277,19 +256,10 @@ internal fun ChatDetailModalsHost(
             },
             onToggleDoodles = { enabled ->
                 onSetChatBgDoodlesEnabled(enabled)
-                ChatDraftLocalStore.setChatBackgroundDoodlesEnabled(
-                    context = context,
-                    conversationId = activeConvId,
-                    enabled = enabled
-                )
+                ChatDraftLocalStore.setChatBackgroundDoodlesEnabled(context, activeConvId, enabled)
             },
             onApplyToAllChats = {
-                ChatDraftLocalStore.saveChatBackground(
-                    context = context,
-                    conversationId = activeConvId,
-                    bgSpec = activeChatBgSpec,
-                    applyToAllChats = true
-                )
+                ChatDraftLocalStore.saveChatBackground(context, activeConvId, activeChatBgSpec, applyToAllChats = true)
                 onDismissChangeBgSheet()
                 onShowNotice("Background sa a aplike pou tout konvèsasyon prive ou yo!")
             },
@@ -297,7 +267,6 @@ internal fun ChatDetailModalsHost(
         )
     }
 
-    // Forward / Share Selected Message(s)
     if (showForwardContactsModal && primarySelectedMessage != null && selectedMessages.isNotEmpty()) {
         val msgsToForward = remember(selectedMessages) { selectedMessages.toList() }
         val (existingFwdMeta, _) = remember(primarySelectedMessage.text) {
@@ -328,26 +297,13 @@ internal fun ChatDetailModalsHost(
                     val itemSourceBgSpec = itemFwdMeta?.bgSpec?.takeIf { it.isNotBlank() } ?: activeChatBgSpec
                     val isLastItem = idx == msgsToForward.lastIndex
                     if (onForwardMessageToUsers != null) {
-                        onForwardMessageToUsers(
-                            selectedUsers,
-                            msgItem,
-                            itemSourceBgSpec,
-                            openChatAfterSend && isLastItem
-                        )
+                        onForwardMessageToUsers(selectedUsers, msgItem, itemSourceBgSpec, openChatAfterSend && isLastItem)
                     } else {
                         val (_, afterFwd) = extractForwardedMessagePrefix(msgItem.text)
                         val (_, afterQuote) = extractQuotedReplyPrefix(afterFwd)
                         val (_, cleanBody) = extractReplyMediaPrefix(afterQuote)
-                        val senderLabel = if (msgItem.isOutgoing) {
-                            "Ou menm"
-                        } else {
-                            conversation?.participant?.name ?: "Manm Plaspam"
-                        }
-                        val encoded = encodeForwardedMessagePrefix(
-                            bgSpec = itemSourceBgSpec,
-                            originalSenderName = senderLabel,
-                            text = cleanBody
-                        )
+                        val senderLabel = if (msgItem.isOutgoing) "Ou menm" else (conversation?.participant?.name ?: "Manm Plaspam")
+                        val encoded = encodeForwardedMessagePrefix(itemSourceBgSpec, senderLabel, cleanBody)
                         onSendMessage(encoded, msgItem.mediaUrl, msgItem.mediaType, true)
                     }
                 }
@@ -359,234 +315,53 @@ internal fun ChatDetailModalsHost(
                         "Mesaj la pataje bay $recipientNames avèk menm stil, medya ak background li!"
                     }
                 )
-                Toast.makeText(
-                    context,
-                    "Mesaj transfere bay $recipientNames",
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(context, "Mesaj transfere bay $recipientNames", Toast.LENGTH_SHORT).show()
             }
         )
     }
 
-    // Clear All Messages Confirmation Dialog
-    if (showClearAllMessagesDialog) {
-        val lockedVisibleCount = remember(visibleMessages, lockedMessageIds) {
-            visibleMessages.count { it.id in lockedMessageIds }
-        }
-        ChatClearAllMessagesConfirmDialog(
-            partnerName = conversation?.participant?.name ?: "Patnè",
-            totalVisibleMessages = visibleMessages.size,
-            lockedMessagesCount = lockedVisibleCount,
-            bgPreset = activeBgPreset,
-            onDismiss = onDismissClearAllMessagesDialog,
-            onConfirmClearAll = { keepLocked ->
-                onDismissClearAllMessagesDialog()
-                onClearSelection()
-                onClearReply()
-                val updatedDeleted = ChatDraftLocalStore.clearAllConversationMessages(
-                    context = context,
-                    conversationId = activeConvId,
-                    allMessageIds = messages.map { it.id },
-                    keepLockedMessages = keepLocked
-                )
-                onRefreshAfterClearAll(updatedDeleted)
-                onShowNotice(
-                    if (keepLocked && lockedVisibleCount > 0) {
-                        "Mesaj yo netwaye ($lockedVisibleCount mesaj kadnase konsève 🔒)"
-                    } else {
-                        "Tout mesaj nan konvèsasyon sa a netwaye!"
-                    }
-                )
-            }
-        )
-    }
-
-    // Mute Notifications Modal
-    if (showMuteNotificationsModal) {
-        ChatMuteNotificationsModal(
-            partnerName = partnerDisplayName,
-            currentConfig = muteConfig,
-            phoneSyncState = phoneNotifSyncState,
-            bgPreset = activeBgPreset,
-            onDismiss = onDismissMuteModal,
-            onApplyMute = { durationCode, showSilentVisual, vibrate ->
-                onDismissMuteModal()
-                val updated = ChatDraftLocalStore.muteConversationForDuration(
-                    context = context,
-                    conversationId = activeConvId,
-                    conversationTitle = partnerDisplayName,
-                    durationCode = durationCode,
-                    showSilentVisualNotification = showSilentVisual,
-                    vibrateEnabled = vibrate
-                )
-                val syncedPhone = ChatDraftLocalStore.getPhoneNotificationSyncState(
-                    context = context,
-                    conversationId = activeConvId,
-                    conversationTitle = partnerDisplayName
-                )
-                onUpdateMuteAndPhoneState(updated, syncedPhone)
-                onShowNotice("🔕 ${updated.formattedStatusLabel()} • Senkronize ak paramèt telefòn ou")
-            },
-            onUnmute = {
-                onDismissMuteModal()
-                val updated = ChatDraftLocalStore.unmuteConversation(
-                    context = context,
-                    conversationId = activeConvId,
-                    conversationTitle = partnerDisplayName
-                )
-                val syncedPhone = ChatDraftLocalStore.getPhoneNotificationSyncState(
-                    context = context,
-                    conversationId = activeConvId,
-                    conversationTitle = partnerDisplayName
-                )
-                onUpdateMuteAndPhoneState(updated, syncedPhone)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    try {
-                        postNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } catch (_: Exception) {
-                        onShowNotice("🔕 Son konvèsasyon an louvri, men otorizasyon notifikasyon sistèm lan refize.")
-                    }
-                } else {
-                    onShowNotice("🔔 Notifikasyon ak son re-aktive • Senkronize ak paramèt telefòn ou")
-                }
-            },
-            onOpenPhoneNotificationSettings = {
-                ChatDraftLocalStore.openSystemNotificationSettingsForConversation(
-                    context = context,
-                    conversationId = activeConvId,
-                    conversationTitle = partnerDisplayName
-                )
-            }
-        )
-    }
-
-    // Contact Info Modal Bottom Sheet
-    if (showContactInfoModal) {
-        ChatContactInfoModalSheet(
-            conversation = conversation,
-            contactCustomInfo = contactCustomInfo,
-            muteConfig = muteConfig,
-            phoneSyncState = phoneNotifSyncState,
-            visibleMessages = visibleMessages,
-            favoriteMessageIds = favoriteMessageIds,
-            lockedMessageIds = lockedMessageIds,
-            bgPreset = activeBgPreset,
-            onDismiss = onDismissContactInfoModal,
-            onAvatarClick = onAvatarClick,
-            onOpenFullProfile = { u ->
-                onOpenAuthorProfile?.invoke(u.id)
-            },
-            onStartAudioCall = {
-                onShowNotice("Apèl odyo konekte ak $partnerDisplayName...")
-            },
-            onStartVideoCall = {
-                onShowNotice("Apèl videyo nan kòmansman ak $partnerDisplayName...")
-            },
-            onOpenSearchInChat = onOpenSearchInChat,
-            onOpenMuteModal = {
-                val (syncedCfg, syncedPhone) = ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-                    context = context,
-                    conversationId = activeConvId,
-                    conversationTitle = partnerDisplayName,
-                    defaultMuted = conversation?.isMuted == true
-                )
-                onOpenMuteModal(syncedCfg, syncedPhone)
-            },
-            onOpenQrCodeScreen = {
-                keyboardController?.hide()
-                onOpenQrCodeScreen()
-            },
-            onOpenChangeBackground = {
-                keyboardController?.hide()
-                onOpenChangeBgSheet()
-            },
-            onSaveNicknameAndNote = { nickname, note ->
-                val updated = ChatDraftLocalStore.saveContactNicknameAndNote(
-                    context = context,
-                    conversationId = activeConvId,
-                    customNickname = nickname,
-                    personalNote = note
-                )
-                onUpdateContactCustomInfo(updated)
-                onShowNotice(
-                    if (nickname.isNotBlank()) {
-                        "Ti non kontak anrejistre: ${nickname.trim()}"
-                    } else {
-                        "Enfòmasyon kontak mete ajou"
-                    }
-                )
-            },
-            onToggleBlockContact = {
-                val updated = ChatDraftLocalStore.toggleBlockContact(
-                    context = context,
-                    conversationId = activeConvId
-                )
-                onUpdateContactCustomInfo(updated)
-                onShowNotice(
-                    if (updated.isBlocked) {
-                        "🚫 Ou bloke $partnerDisplayName"
-                    } else {
-                        "🔓 Ou debloke $partnerDisplayName"
-                    }
-                )
-            },
-            onShareContactToChatOrExternal = { name, phone, avatarUrl ->
-                onSetPendingAttachment(
-                    PendingChatAttachment.Contact(
-                        name = name,
-                        phone = phone,
-                        avatarUrl = avatarUrl
-                    )
-                )
-                onShowNotice("Kontak $name pare pou pataje nan chat la")
-            },
-            onOpenMediaViewer = { mediaUrl, mediaType ->
-                if (mediaUrl.isNotBlank()) {
-                    onOpenMediaViewer(mediaUrl, mediaType)
-                }
-            },
-            onJumpToMessage = onJumpToMessage,
-            onRequestClearMessages = {
-                if (visibleMessages.isEmpty()) {
-                    onShowNotice("Konvèsasyon sa a deja vid.")
-                } else {
-                    onOpenClearMessagesFromInfo()
-                }
-            },
-            onRequestDeleteConversation = onOpenDeleteConversationFromInfo
-        )
-    }
-
-    // Delete Entire Conversation Confirmation Dialog
-    if (showDeleteConversationDialog) {
-        ChatDeleteConversationConfirmDialog(
-            partnerName = partnerDisplayName,
-            totalVisibleMessages = visibleMessages.size,
-            bgPreset = activeBgPreset,
-            onDismiss = onDismissDeleteConversationDialog,
-            onConfirmDeleteConversation = { resetBgToo ->
-                onDismissDeleteConversationDialog()
-                onClearSelection()
-                onClearReply()
-                ChatDraftLocalStore.deleteEntireConversation(
-                    context = context,
-                    conversationId = activeConvId,
-                    allMessageIds = messages.map { it.id },
-                    resetCustomBackground = resetBgToo
-                )
-                Toast.makeText(
-                    context,
-                    "Konvèsasyon ak $partnerDisplayName efase",
-                    Toast.LENGTH_SHORT
-                ).show()
-                if (onDeleteConversation != null) {
-                    onDeleteConversation()
-                } else {
-                    onBack()
-                }
-            }
-        )
-    }
+    ChatDetailActionDialogsHost(
+        conversation = conversation,
+        activeConvId = activeConvId,
+        partnerDisplayName = partnerDisplayName,
+        activeBgPreset = activeBgPreset,
+        messages = messages,
+        visibleMessages = visibleMessages,
+        favoriteMessageIds = favoriteMessageIds,
+        lockedMessageIds = lockedMessageIds,
+        muteConfig = muteConfig,
+        phoneNotifSyncState = phoneNotifSyncState,
+        contactCustomInfo = contactCustomInfo,
+        showClearAllMessagesDialog = showClearAllMessagesDialog,
+        showMuteNotificationsModal = showMuteNotificationsModal,
+        showContactInfoModal = showContactInfoModal,
+        showDeleteConversationDialog = showDeleteConversationDialog,
+        onSetPendingAttachment = onSetPendingAttachment,
+        onOpenChangeBgSheet = onOpenChangeBgSheet,
+        onClearSelection = onClearSelection,
+        onClearReply = onClearReply,
+        onDismissClearAllMessagesDialog = onDismissClearAllMessagesDialog,
+        onRefreshAfterClearAll = onRefreshAfterClearAll,
+        onDismissMuteModal = onDismissMuteModal,
+        onOpenMuteModal = onOpenMuteModal,
+        onUpdateMuteAndPhoneState = onUpdateMuteAndPhoneState,
+        onDismissContactInfoModal = onDismissContactInfoModal,
+        onUpdateContactCustomInfo = onUpdateContactCustomInfo,
+        onOpenSearchInChat = onOpenSearchInChat,
+        onOpenQrCodeScreen = onOpenQrCodeScreen,
+        onJumpToMessage = onJumpToMessage,
+        onOpenClearMessagesFromInfo = onOpenClearMessagesFromInfo,
+        onOpenDeleteConversationFromInfo = onOpenDeleteConversationFromInfo,
+        onDismissDeleteConversationDialog = onDismissDeleteConversationDialog,
+        onOpenMediaViewer = onOpenMediaViewer,
+        onShowNotice = onShowNotice,
+        onAvatarClick = onAvatarClick,
+        onOpenAuthorProfile = onOpenAuthorProfile,
+        onDeleteConversation = onDeleteConversation,
+        onBack = onBack,
+        postNotificationPermissionLauncher = postNotificationPermissionLauncher,
+        onFollowAuthor = onFollowAuthor,
+        onSyncBlockUserToAccount = onSyncBlockUserToAccount,
+        currentUserId = currentUserId
+    )
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.text.withStyle
 import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.ui.components.encodeQuotedReplyPrefix
 import com.zoutiw.plaspam.ui.components.extractForwardedMessagePrefix
 import com.zoutiw.plaspam.ui.components.extractQuotedReplyPrefix
 
@@ -72,6 +73,71 @@ fun extractReplyMediaPrefix(rawText: String): Pair<ReplyMediaPreviewInfo?, Strin
     val mediaUrl = metaContent.substring(pipeIndex + 1).trim()
     val cleanText = rawText.substring(closingBracketIndex + 1)
     return ReplyMediaPreviewInfo(mediaType = mediaType, mediaUrl = mediaUrl) to cleanText
+}
+
+fun buildReplyTargetSnippet(target: Message): String {
+    val clean = extractSearchableMessageText(target)
+    if (clean.isNotBlank()) return clean
+    return when (target.mediaType?.uppercase()) {
+        "IMAGE", "PHOTO" -> "📷 Foto"
+        "VIDEO" -> "🎥 Videyo"
+        "AUDIO", "VOICE" -> "🎤 Nòt vwa"
+        "DOCUMENT" -> "📄 Dokiman"
+        "LOCATION" -> "📍 Lokalizasyon"
+        "CONTACT" -> "👤 Kontak"
+        "EMOJI_3D" -> "✨ Emoji 3D"
+        else -> "Mesaj"
+    }
+}
+
+fun buildReplyBannerPreviewText(target: Message): String {
+    val clean = extractSearchableMessageText(target)
+        .replace("📷 Foto", "")
+        .replace("📸 Foto Kamera", "")
+        .replace("📷", "")
+        .trim()
+    if (clean.isNotBlank()) return clean
+    return when (target.mediaType?.uppercase()) {
+        "IMAGE", "PHOTO" -> ""
+        "VIDEO" -> if (!target.mediaUrl.isNullOrBlank()) "" else "Videyo"
+        "AUDIO", "VOICE" -> "Nòt vwa"
+        "DOCUMENT" -> "Dokiman"
+        "LOCATION" -> "Lokalizasyon"
+        "CONTACT" -> "Kontak"
+        "EMOJI_3D" -> "Emoji 3D"
+        else -> ""
+    }
+}
+
+fun encodeSyncedReplyPayload(
+    replyTarget: Message?,
+    partnerDisplayName: String,
+    rawBodyText: String
+): String {
+    if (replyTarget == null) return rawBodyText
+    val replyAuthor = if (replyTarget.isOutgoing) {
+        "Ou menm"
+    } else {
+        partnerDisplayName.ifBlank { "Patnè" }
+    }
+    val replySnippet = buildReplyTargetSnippet(replyTarget)
+    val mediaTypeUpper = replyTarget.mediaType?.uppercase()
+    val mediaUrl = replyTarget.mediaUrl?.takeIf { it.isNotBlank() }
+    val bodyWithOptionalMedia = if ((mediaTypeUpper == "IMAGE" || mediaTypeUpper == "VIDEO") && mediaUrl != null) {
+        encodeReplyMediaPrefix(
+            mediaType = mediaTypeUpper,
+            mediaUrl = mediaUrl,
+            text = rawBodyText
+        )
+    } else {
+        rawBodyText
+    }
+    return encodeQuotedReplyPrefix(
+        messageId = replyTarget.id,
+        senderName = replyAuthor,
+        snippet = replySnippet,
+        text = bodyWithOptionalMedia
+    )
 }
 
 fun extractSearchableMessageText(message: Message): String {

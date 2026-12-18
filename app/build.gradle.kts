@@ -18,8 +18,8 @@ android {
     applicationId = "com.zoutiw.plaspam"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = 3
+    versionName = "1.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -93,6 +93,34 @@ tasks.withType<Test> {
   timeout.set(Duration.ofMinutes(2))
   testLogging {
     events("passed", "failed", "skipped")
+  }
+}
+
+// Suppresses known upstream KSP2 headless shutdown race (KSP #2763 / KT-81874) where
+// BinaryFileTypeDecompilers posts to AWT-EventQueue-0 after KSP disposes ApplicationManager.
+tasks.configureEach {
+  if (name.startsWith("ksp")) {
+    doFirst {
+      if (System.getProperty("plaspam.ksp.awt.filter.installed") != "true") {
+        System.setProperty("plaspam.ksp.awt.filter.installed", "true")
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+          val isKnownKspHeadlessAwtBug =
+            thread.name.startsWith("AWT-EventQueue") &&
+              throwable is NullPointerException &&
+              (throwable.message?.contains("ApplicationManager.getApplication()") == true ||
+                throwable.stackTrace.any { it.className.contains("BinaryFileTypeDecompilers") })
+          if (!isKnownKspHeadlessAwtBug) {
+            if (previousHandler != null) {
+              previousHandler.uncaughtException(thread, throwable)
+            } else {
+              System.err.println("Exception in thread \"${thread.name}\" $throwable")
+              throwable.printStackTrace(System.err)
+            }
+          }
+        }
+      }
+    }
   }
 }
 

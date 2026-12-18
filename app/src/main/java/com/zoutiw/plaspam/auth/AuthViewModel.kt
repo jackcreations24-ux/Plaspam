@@ -1,6 +1,5 @@
 package com.zoutiw.plaspam.auth
 
-import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.util.Log
@@ -12,6 +11,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.zoutiw.plaspam.data.model.CountryDialCode
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
+import com.zoutiw.plaspam.data.remote.PlaspamContactsAndRecoveryRepository
 import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 import com.zoutiw.plaspam.data.settings.SettingsManager
 import com.zoutiw.plaspam.util.DeviceCountryDetector
@@ -34,6 +34,20 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     } catch (t: Throwable) {
         Log.e("AuthViewModel", "Firestore repository initialization failed", t)
         null
+    }
+
+    private val contactsAndRecoveryRepository: PlaspamContactsAndRecoveryRepository? = try {
+        PlaspamContactsAndRecoveryRepository(application.applicationContext)
+    } catch (t: Throwable) {
+        Log.e("AuthViewModel", "Contacts/Recovery repository initialization failed", t)
+        null
+    }
+
+    private val accountSecurityDelegate: PlaspamAccountSecurityDelegate by lazy {
+        PlaspamAccountSecurityDelegate(
+            auth = auth,
+            recoveryRepository = contactsAndRecoveryRepository
+        )
     }
 
     private val localPrefs = application.applicationContext.getSharedPreferences(
@@ -64,16 +78,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         }
     )
 
-    private val phoneOtpDelegate = PlaspamAuthPhoneOtpDelegate(
-        auth = auth,
-        firestoreRepository = firestoreRepository,
-        localPrefs = localPrefs,
-        sessionPersistenceManager = sessionPersistenceManager,
-        sessionDelegate = sessionDelegate,
-        uiState = _uiState,
-        scope = viewModelScope
-    )
-
     private val credentialDelegate: PlaspamAuthCredentialAndBiometricDelegate
 
     private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -81,32 +85,38 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         if (user == null) {
             sessionDelegate.cancelIdentityObserver()
             val state = _uiState.value
-            val hasActiveDirectPhoneSession = (state.phoneVerified || state.step == AuthStep.AUTHENTICATED) &&
+            val hasActivePersistedSession = state.step == AuthStep.AUTHENTICATED &&
                 !state.currentUserId.isNullOrBlank()
-            val isInPhoneFlow = state.step in setOf(
-                AuthStep.PHONE_INPUT,
-                AuthStep.OTP_VERIFY,
+            val isInUnauthenticatedSubFlow = state.step in setOf(
+                AuthStep.WELCOME,
+                AuthStep.SIGN_IN,
+                AuthStep.ACCOUNT_RECOVERY,
                 AuthStep.USERNAME_SETUP,
-                AuthStep.PROFILE_SETUP,
-                AuthStep.CONTACT_DISCOVERY
+                AuthStep.PROFILE_SETUP
             )
-            if (!hasActiveDirectPhoneSession && !isInPhoneFlow) {
-                val restored = sessionDelegate.restoreDirectPhoneSessionIfPresent()
+            if (!hasActivePersistedSession && !isInUnauthenticatedSubFlow) {
+                val restored = sessionDelegate.restorePersistedSessionIfPresent()
                 if (!restored) {
                     _uiState.value = _uiState.value.copy(
                         step = AuthStep.WELCOME,
                         currentUserId = null,
                         isLoading = false,
-                        isChangingPhoneNumber = false
+                        hasPasswordAuth = false
                     )
                 }
             }
         } else if (
             _uiState.value.currentUserId != user.uid ||
             _uiState.value.step == AuthStep.LOADING ||
-            _uiState.value.step == AuthStep.WELCOME
+            _uiState.value.step == AuthStep.WELCOME ||
+            _uiState.value.step == AuthStep.SIGN_IN ||
+            _uiState.value.step == AuthStep.ACCOUNT_RECOVERY
         ) {
+            _uiState.value = _uiState.value.copy(
+                hasPasswordAuth = accountSecurityDelegate.hasPasswordProvider()
+            )
             sessionDelegate.evaluateAuthenticatedUserSession(user)
+            syncRecoveryHandleInBackground()
         }
     }
 
@@ -126,55 +136,98 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             localPrefs = localPrefs,
             sessionPersistenceManager = sessionPersistenceManager,
             sessionDelegate = sessionDelegate,
-            phoneOtpDelegate = phoneOtpDelegate,
             onboardingDelegate = onboardingDelegate,
             uiState = _uiState,
             scope = viewModelScope
         )
 
-        _uiState.value = sessionDelegate.buildInitialAuthUiState()
+        val cachedUiState = runCatching {
+            sessionDelegate.buildInitialAuthUiStateFromCache()
+        }.getOrNull()
+
+        if (cachedUiState != null) {
+            _uiState.value = cachedUiState
+        }
+
         credentialDelegate.checkBiometricAvailability()
-        val restoredBeforeAuthListener = sessionDelegate.restoreDirectPhoneSessionIfPresent(
-            preloadedSnapshot = sessionDelegate.cachedInitialSnapshot
-        )
-        auth?.addAuthStateListener(authStateListener)
-        val initialUser = auth?.currentUser
-        if (initialUser != null) {
-            sessionDelegate.evaluateAuthenticatedUserSession(initialUser)
-        } else if (!restoredBeforeAuthListener && _uiState.value.step == AuthStep.LOADING) {
-            _uiState.value = _uiState.value.copy(step = AuthStep.WELCOME, isLoading = false)
+
+        runCatching { auth?.addAuthStateListener(authStateListener) }
+        val initialUser = runCatching { auth?.currentUser }.getOrNull()
+        if (cachedUiState != null) {
+            if (initialUser != null) {
+                runCatching { sessionDelegate.evaluateAuthenticatedUserSession(initialUser) }
+            }
+            sessionDelegate.cachedInitialSnapshot = null
+        } else {
+            // Reconcile disk/Keystore snapshot asynchronously so cold start and process reopen never block UI frames
+            viewModelScope.launch {
+                val reconciledState = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { sessionDelegate.buildInitialAuthUiState() }
+                        .onFailure { t -> Log.e("AuthViewModel", "Failed to build initial auth state", t) }
+                        .getOrDefault(AuthUiState(step = AuthStep.WELCOME, isLoading = false))
+                }
+                _uiState.value = reconciledState
+                val restored = runCatching {
+                    sessionDelegate.restorePersistedSessionIfPresent(
+                        preloadedSnapshot = sessionDelegate.cachedInitialSnapshot
+                    )
+                }.getOrDefault(false)
+
+                val activeUser = runCatching { auth?.currentUser }.getOrNull()
+                if (activeUser != null) {
+                    runCatching { sessionDelegate.evaluateAuthenticatedUserSession(activeUser) }
+                } else if (!restored && _uiState.value.step == AuthStep.LOADING) {
+                    _uiState.value = _uiState.value.copy(step = AuthStep.WELCOME, isLoading = false)
+                }
+                sessionDelegate.cachedInitialSnapshot = null
+            }
         }
-        sessionDelegate.cachedInitialSnapshot = null
     }
 
-    fun startPhoneRegistrationFlow() {
+    fun proceedFromWelcomeToSignIn() {
         _uiState.value = _uiState.value.copy(
-            step = AuthStep.PHONE_INPUT,
-            errorMessage = null,
-            infoMessage = null
-        )
-        sessionPersistenceManager.saveFromUiState(_uiState.value, explicitlyLoggedOut = false)
-    }
-
-    fun navigateBackInAuthFlow() {
-        val current = _uiState.value
-        val previous = when (current.step) {
-            AuthStep.PHONE_INPUT -> if (current.isChangingPhoneNumber) AuthStep.AUTHENTICATED else AuthStep.WELCOME
-            AuthStep.OTP_VERIFY -> AuthStep.PHONE_INPUT
-            AuthStep.PROFILE_SETUP -> AuthStep.USERNAME_SETUP
-            AuthStep.CONTACT_DISCOVERY -> AuthStep.PROFILE_SETUP
-            else -> current.step
-        }
-        _uiState.value = current.copy(
-            step = previous,
-            isChangingPhoneNumber = if (previous == AuthStep.AUTHENTICATED) false else current.isChangingPhoneNumber,
+            step = AuthStep.SIGN_IN,
             errorMessage = null,
             infoMessage = null
         )
         sessionPersistenceManager.saveFromUiState(_uiState.value)
     }
 
-    fun selectCountry(country: CountryDialCode) = phoneOtpDelegate.selectCountry(country)
+    fun startAccountRecoveryFlow() {
+        _uiState.value = _uiState.value.copy(
+            step = AuthStep.ACCOUNT_RECOVERY,
+            errorMessage = null,
+            infoMessage = null
+        )
+    }
+
+    fun navigateBackInAuthFlow() {
+        val current = _uiState.value
+        val previous = when (current.step) {
+            AuthStep.SIGN_IN -> AuthStep.WELCOME
+            AuthStep.ACCOUNT_RECOVERY -> AuthStep.SIGN_IN
+            AuthStep.PROFILE_SETUP -> AuthStep.USERNAME_SETUP
+            AuthStep.LOADING -> AuthStep.WELCOME
+            else -> current.step
+        }
+        _uiState.value = current.copy(
+            step = previous,
+            errorMessage = null,
+            infoMessage = null
+        )
+        sessionPersistenceManager.saveFromUiState(_uiState.value)
+    }
+
+    fun selectCountry(country: CountryDialCode) {
+        _uiState.value = _uiState.value.copy(
+            selectedCountry = country,
+            optionalSelectedCountry = country,
+            isCountryAutoDetected = false,
+            countryLocationMessage = null,
+            errorMessage = null
+        )
+        sessionPersistenceManager.saveFromUiState(_uiState.value)
+    }
 
     fun clearOptionalCountry() {
         _uiState.value = _uiState.value.copy(
@@ -226,11 +279,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    fun onLocalPhoneInputChanged(input: String) = phoneOtpDelegate.onLocalPhoneInputChanged(input)
-
-    fun requestPhoneVerificationCode(activity: Activity, isResend: Boolean = false) =
-        phoneOtpDelegate.requestPhoneVerificationCode(activity, isResend)
-
     fun setAuthLoading(loading: Boolean) {
         _uiState.value = _uiState.value.copy(isLoading = loading)
     }
@@ -238,10 +286,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     fun setGoogleLoading(loading: Boolean) {
         _uiState.value = _uiState.value.copy(isGoogleLoading = loading)
     }
-
-    fun onOtpInputChanged(otp: String) = phoneOtpDelegate.onOtpInputChanged(otp)
-
-    fun verifyOtpCode() = phoneOtpDelegate.verifyOtpCode()
 
     fun onUsernameInputChanged(raw: String) = onboardingDelegate.onUsernameInputChanged(raw)
 
@@ -255,10 +299,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         displayName: String,
         username: String,
         bio: String,
-        photoUrl: String = _uiState.value.photoUrl
-    ) = onboardingDelegate.syncUpdatedProfile(displayName, username, bio, photoUrl)
+        photoUrl: String = _uiState.value.photoUrl,
+        coverUrl: String = _uiState.value.coverUrl
+    ) = onboardingDelegate.syncUpdatedProfile(displayName, username, bio, photoUrl, coverUrl)
 
     fun onProfilePhotoSelected(uriString: String) = onboardingDelegate.onProfilePhotoSelected(uriString)
+
+    fun onCoverPhotoSelected(uriString: String) = onboardingDelegate.onCoverPhotoSelected(uriString)
 
     fun onPrivacyToggleChanged(discoverableByPhone: Boolean, showPhoneNumber: Boolean) =
         onboardingDelegate.onPrivacyToggleChanged(discoverableByPhone, showPhoneNumber)
@@ -268,17 +315,11 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun submitProfileSetup() = onboardingDelegate.submitProfileSetup()
 
-    fun runOptionalContactDiscovery(context: Context) = onboardingDelegate.runOptionalContactDiscovery(context)
-
-    fun finishOnboardingToMainApp() = onboardingDelegate.finishOnboardingToMainApp()
-
-    fun startPhoneNumberChangeFlow() = phoneOtpDelegate.startPhoneNumberChangeFlow()
-
     fun changePhoneNumberAutomatically(
         oldPhoneRaw: String,
         newPhoneRaw: String,
         onResult: (Result<String>) -> Unit
-    ) = phoneOtpDelegate.changePhoneNumberAutomatically(oldPhoneRaw, newPhoneRaw, onResult)
+    ) = onboardingDelegate.changePhoneNumberAutomatically(oldPhoneRaw, newPhoneRaw, onResult)
 
     fun deleteAccount(context: Context? = null) = credentialDelegate.deleteAccount(context)
 
@@ -295,7 +336,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             sessionDelegate.evaluateAuthenticatedUserSession(user)
-        } else if (!sessionDelegate.restoreDirectPhoneSessionIfPresent()) {
+        } else if (!sessionDelegate.restorePersistedSessionIfPresent()) {
             _uiState.value = _uiState.value.copy(
                 step = AuthStep.WELCOME,
                 isLoading = false
@@ -330,10 +371,108 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun logout(context: Context? = null) = credentialDelegate.logout(context)
 
+    fun refreshPasswordProviderStatus(): Boolean {
+        val linked = accountSecurityDelegate.hasPasswordProvider()
+        _uiState.value = _uiState.value.copy(hasPasswordAuth = linked)
+        return linked
+    }
+
+    fun currentAccountEmail(): String {
+        return accountSecurityDelegate.currentEmail().ifBlank { _uiState.value.email }
+    }
+
+    fun syncRecoveryHandleInBackground(explicitUsername: String? = null) {
+        viewModelScope.launch {
+            val uname = (explicitUsername ?: _uiState.value.usernameInput).trim().removePrefix("@")
+            if (uname.length >= 3) {
+                accountSecurityDelegate.syncCurrentUserRecoveryHandle(uname)
+            }
+        }
+    }
+
+    fun createAccountPassword(
+        newPassword: String,
+        confirmPassword: String,
+        onResult: (PasswordActionResult) -> Unit
+    ) {
+        viewModelScope.launch {
+            val username = _uiState.value.usernameInput
+            val result = accountSecurityDelegate.createPassword(newPassword, confirmPassword, username)
+            if (result is PasswordActionResult.Success) {
+                _uiState.value = _uiState.value.copy(hasPasswordAuth = true)
+            }
+            onResult(result)
+        }
+    }
+
+    fun changeAccountPassword(
+        currentPassword: String,
+        newPassword: String,
+        confirmPassword: String,
+        onResult: (PasswordActionResult) -> Unit
+    ) {
+        viewModelScope.launch {
+            val username = _uiState.value.usernameInput
+            val result = accountSecurityDelegate.changePassword(
+                currentPassword = currentPassword,
+                newPassword = newPassword,
+                confirmPassword = confirmPassword,
+                username = username
+            )
+            if (result is PasswordActionResult.Success) {
+                _uiState.value = _uiState.value.copy(hasPasswordAuth = true)
+            }
+            onResult(result)
+        }
+    }
+
+    fun reauthenticateWithGoogleIdToken(
+        idToken: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val res = accountSecurityDelegate.reauthenticateWithGoogleIdToken(idToken)
+            onResult(res)
+        }
+    }
+
+    fun initiateAccountRecovery(
+        emailOrUsername: String,
+        onResult: (AccountRecoveryLookupResult) -> Unit
+    ) {
+        viewModelScope.launch {
+            val res = accountSecurityDelegate.initiateRecoveryByEmailOrUsername(emailOrUsername)
+            onResult(res)
+        }
+    }
+
+    fun sendRecoveryEmail(
+        email: String,
+        onResult: (AccountRecoveryLookupResult) -> Unit
+    ) {
+        viewModelScope.launch {
+            val res = accountSecurityDelegate.sendRecoveryEmail(email)
+            onResult(res)
+        }
+    }
+
+    fun signInWithEmailPassword(
+        email: String,
+        password: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val res = accountSecurityDelegate.signInWithEmailAndPassword(email, password)
+            if (res.isSuccess) {
+                onAuthSuccess()
+            }
+            onResult(res)
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         sessionDelegate.cancelIdentityObserver()
-        phoneOtpDelegate.cancelCountdown()
         onboardingDelegate.cancelUsernameCheck()
         auth?.removeAuthStateListener(authStateListener)
     }

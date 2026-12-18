@@ -50,6 +50,7 @@ import com.zoutiw.plaspam.data.model.ThemeMode
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
 import com.zoutiw.plaspam.data.settings.SettingsManager
+import com.zoutiw.plaspam.ui.components.ChatBackgroundPresets
 import com.zoutiw.plaspam.ui.components.ChatContactInfoModalSheet
 import com.zoutiw.plaspam.ui.components.OledMidnightGlassChatPreset
 import com.zoutiw.plaspam.ui.components.PlaspamBottomNav
@@ -59,6 +60,7 @@ import com.zoutiw.plaspam.ui.components.PostCommentsBottomSheet
 import com.zoutiw.plaspam.ui.components.PostReactionStore
 import com.zoutiw.plaspam.ui.components.SharePostBottomSheet
 import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
+import com.zoutiw.plaspam.ui.components.toHarmonyPalette
 import com.zoutiw.plaspam.ui.screens.ConversationListView
 import com.zoutiw.plaspam.ui.screens.FeedScreen
 import com.zoutiw.plaspam.ui.screens.KnowledgeScreen
@@ -1158,6 +1160,133 @@ class OledDarkThemeUiTest {
             node = composeTestRule.onNodeWithTag("language_picker_sheet"),
             surfaceName = "LanguagePickerBottomSheet",
             useTopWindow = true
+        )
+    }
+
+    // ==================== 16. OLED SHEET ELEVATION, CHAT HARMONY & PANELS ====================
+
+    @Test
+    fun oledSheetTokens_haveElevatedSurfaceSeparationAndHighContrast() {
+        var sheetSurface = Color.Unspecified
+        var primaryBg = Color.Unspecified
+        var textPrimary = Color.Unspecified
+        var textSecondary = Color.Unspecified
+        var dragHandle = Color.Unspecified
+
+        composeTestRule.setContent {
+            PlaspamTheme(darkTheme = true) {
+                sheetSurface = PlaspamGlassTokens.SheetSurface
+                primaryBg = PlaspamGlassTokens.PrimaryBackground
+                textPrimary = PlaspamGlassTokens.TextPrimary
+                textSecondary = PlaspamGlassTokens.TextSecondary
+                dragHandle = PlaspamGlassTokens.SheetDragHandle
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(Color(0xFF000000), primaryBg)
+        assertTrue("OLED SheetSurface must be elevated above pure #000000 canvas", sheetSurface != primaryBg)
+        assertTrue(
+            "OLED SheetSurface must remain deep obsidian (luminance < 0.03), was ${relativeLuminance(sheetSurface)}",
+            relativeLuminance(sheetSurface) < 0.03
+        )
+        assertTrue(
+            "SheetDragHandle must be clearly visible above SheetSurface",
+            relativeLuminance(dragHandle) > relativeLuminance(sheetSurface)
+        )
+        assertTrue(
+            "Primary text on SheetSurface must achieve >= 14:1 contrast, was ${wcagContrastRatio(textPrimary, sheetSurface)}",
+            wcagContrastRatio(textPrimary, sheetSurface) >= 14.0
+        )
+        assertTrue(
+            "Secondary text on SheetSurface must achieve >= 7:1 contrast, was ${wcagContrastRatio(textSecondary, sheetSurface)}",
+            wcagContrastRatio(textSecondary, sheetSurface) >= 7.0
+        )
+    }
+
+    @Test
+    fun chatWallpaperHarmonyPalette_adaptsComposerAndHeaderToActiveBackgroundWithHighContrast() {
+        val oledHarmony = OledMidnightGlassChatPreset.toHarmonyPalette(
+            isDarkTheme = true
+        )
+        val goldPreset = ChatBackgroundPresets.first { it.id == "royal_gold" }
+        val goldHarmony = goldPreset.toHarmonyPalette(
+            isDarkTheme = true
+        )
+        val lightPreset = ChatBackgroundPresets.first { it.id == "default" }
+        val lightHarmony = lightPreset.toHarmonyPalette(
+            isDarkTheme = false
+        )
+
+        assertTrue(oledHarmony.isDarkChrome)
+        assertTrue(goldHarmony.isDarkChrome)
+        assertFalse(lightHarmony.isDarkChrome)
+
+        // Composer & header harmonize distinctly with gold vs OLED wallpaper
+        assertTrue(
+            "Royal Gold composer dock must harmonize distinctly from OLED dock",
+            goldHarmony.composerDockBgColors.first() != oledHarmony.composerDockBgColors.first()
+        )
+        assertEquals(goldPreset.accentColor.copy(alpha = 1f), goldHarmony.accentColor)
+        assertEquals(OledMidnightGlassChatPreset.accentColor.copy(alpha = 1f), oledHarmony.accentColor)
+
+        // Contrast checks on composer input capsule (opaque base)
+        val oledInputBg = oledHarmony.composerInputBgColors.first().copy(alpha = 1f)
+        assertTrue(
+            "OLED composer text contrast >= 12:1, was ${wcagContrastRatio(oledHarmony.composerTextColor, oledInputBg)}",
+            wcagContrastRatio(oledHarmony.composerTextColor, oledInputBg) >= 12.0
+        )
+        assertTrue(
+            "OLED composer placeholder contrast >= 5.5:1, was ${wcagContrastRatio(oledHarmony.composerPlaceholderColor, oledInputBg)}",
+            wcagContrastRatio(oledHarmony.composerPlaceholderColor, oledInputBg) >= 5.5
+        )
+
+        val goldInputBg = goldHarmony.composerInputBgColors.first().copy(alpha = 1f)
+        assertTrue(
+            "Gold wallpaper composer text contrast >= 10:1, was ${wcagContrastRatio(goldHarmony.composerTextColor, goldInputBg)}",
+            wcagContrastRatio(goldHarmony.composerTextColor, goldInputBg) >= 10.0
+        )
+        assertTrue(
+            "Gold wallpaper composer placeholder contrast >= 5.0:1, was ${wcagContrastRatio(goldHarmony.composerPlaceholderColor, goldInputBg)}",
+            wcagContrastRatio(goldHarmony.composerPlaceholderColor, goldInputBg) >= 5.0
+        )
+    }
+
+    @Test
+    fun chatAttachmentPanelAndEmojiPicker_renderDarkOledWithoutWhiteLeaks() {
+        composeTestRule.setContent {
+            PlaspamTheme(darkTheme = true) {
+                Column(modifier = Modifier.fillMaxSize().background(PlaspamGlassTokens.PrimaryBackground)) {
+                    com.zoutiw.plaspam.ui.components.WhatsAppAttachmentPanel(
+                        onPickDocument = {},
+                        onLaunchCamera = {},
+                        onPickGallery = {},
+                        onPickAudio = {},
+                        onShareLocation = {},
+                        onShareContact = {},
+                        onPickVideo = {},
+                        bgPreset = OledMidnightGlassChatPreset
+                    )
+                    com.zoutiw.plaspam.ui.components.Plaspam3DEmojiPicker(
+                        onEmojiSelected = {},
+                        onBackspaceClick = {},
+                        bgPreset = OledMidnightGlassChatPreset
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("chat_attachment_panel").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("plaspam_3d_emoji_picker").assertIsDisplayed()
+
+        assertOledDarkRenderedPixels(
+            node = composeTestRule.onNodeWithTag("chat_attachment_panel"),
+            surfaceName = "WhatsAppAttachmentPanel"
+        )
+        assertOledDarkRenderedPixels(
+            node = composeTestRule.onNodeWithTag("plaspam_3d_emoji_picker"),
+            surfaceName = "Plaspam3DEmojiPicker"
         )
     }
 }

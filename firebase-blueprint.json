@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Authenticated GwowApp user profile stored under /users/{userId}.",
+      "description": "Authenticated Plaspam user profile stored under /users/{userId}.",
       "type": "object",
       "properties": {
         "userId": {
@@ -23,7 +23,11 @@
         },
         "avatarUrl": {
           "type": "string",
-          "description": "Profile picture URL (0 to 1000 chars)."
+          "description": "Profile picture URL or compressed Data URI (0 to 200000 chars)."
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Profile cover banner URL or compressed Data URI (0 to 200000 chars)."
         },
         "followersCount": {
           "type": "integer",
@@ -114,6 +118,22 @@
           "type": "string",
           "description": "Owner UID matching path {userId} and request.auth.uid."
         },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name."
+        },
+        "authorUsername": {
+          "type": "string",
+          "description": "Author username."
+        },
+        "authorAvatarUrl": {
+          "type": "string",
+          "description": "Author avatar URL."
+        },
+        "authorIsVerified": {
+          "type": "boolean",
+          "description": "Whether author has a verified badge."
+        },
         "title": {
           "type": "string",
           "description": "Status title or summary (0 to 200 chars)."
@@ -122,17 +142,81 @@
           "type": "string",
           "description": "Status caption/description (1 to 2000 chars)."
         },
+        "mediaUrl": {
+          "type": "string",
+          "description": "Optional media URL or preset tag (0 to 1500 chars)."
+        },
         "mediaType": {
           "type": "string",
-          "description": "Media type (TEXT, IMAGE, VIDEO, VOICE)."
+          "description": "Media type (TEXT, IMAGE, VIDEO, VOICE, AUDIO)."
+        },
+        "backgroundGradientIndex": {
+          "type": "integer",
+          "description": "Gradient preset index (>= 0)."
+        },
+        "audioTrackTitle": {
+          "type": "string",
+          "description": "Attached audio track title."
+        },
+        "audioTrackUri": {
+          "type": "string",
+          "description": "Attached audio track URI."
         },
         "categoryBadge": {
           "type": "string",
           "description": "Category badge label (1 to 80 chars)."
         },
+        "privacyAudience": {
+          "type": "string",
+          "description": "Audience visibility (Tout kontak, Zanmi sèlman, Sèlman mwen)."
+        },
+        "durationHours": {
+          "type": "integer",
+          "description": "Status lifetime in hours (24 or 168)."
+        },
+        "fontStyleIndex": {
+          "type": "integer",
+          "description": "Font style index."
+        },
+        "textAlignIndex": {
+          "type": "integer",
+          "description": "Text alignment index."
+        },
+        "voiceDurationSeconds": {
+          "type": "integer",
+          "description": "Voice duration in seconds (>= 0)."
+        },
         "viewsCount": {
           "type": "integer",
           "description": "Number of status views (>= 0)."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Number of status likes (>= 0)."
+        },
+        "commentsCount": {
+          "type": "integer",
+          "description": "Number of status comments (>= 0)."
+        },
+        "reactionsCount": {
+          "type": "integer",
+          "description": "Number of status 3D reactions (>= 0)."
+        },
+        "latestReactorUid": {
+          "type": "string",
+          "description": "UID of the latest user who reacted."
+        },
+        "latestReactorName": {
+          "type": "string",
+          "description": "Display name of the latest user who reacted."
+        },
+        "latestReactorAvatarUrl": {
+          "type": "string",
+          "description": "Avatar URL of the latest user who reacted."
+        },
+        "latestReactionId": {
+          "type": "string",
+          "description": "Latest 3D reaction option ID."
         },
         "createdAt": {
           "type": "string",
@@ -170,7 +254,7 @@
         },
         "blockedAvatarUrl": {
           "type": "string",
-          "description": "Optional avatar URL of the blocked account (0 to 1000 chars)."
+          "description": "Optional avatar URL or Data URI of the blocked account (0 to 200000 chars)."
         },
         "reason": {
           "type": "string",
@@ -333,6 +417,477 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "SavedContact": {
+      "title": "SavedContact",
+      "description": "Account-synced contact saved by a user under their private Plaspam account with offline-first persistence.",
+      "type": "object",
+      "properties": {
+        "contactId": {
+          "type": "string",
+          "description": "Unique contact document identifier (1 to 128 chars)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "UID of the user who owns this saved contact."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "Contact first name (1 to 80 chars)."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Contact last name (0 to 80 chars)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full display name (1 to 120 chars)."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Optional phone number (0 to 40 chars; empty string allowed because @username is primary on Plaspam)."
+        },
+        "countryDialCode": {
+          "type": "string",
+          "description": "Optional country dial code such as +509 (0 to 16 chars)."
+        },
+        "username": {
+          "type": "string",
+          "description": "Primary Plaspam username identifier (2 to 80 chars)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Optional note or bio for the contact (0 to 300 chars)."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Optional avatar URL or Data URI (0 to 200000 chars)."
+        },
+        "syncedToDevice": {
+          "type": "boolean",
+          "description": "Whether the user also exported this contact to native Android Contacts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "contactId",
+        "ownerUid",
+        "firstName",
+        "lastName",
+        "displayName",
+        "phoneNumber",
+        "countryDialCode",
+        "username",
+        "bio",
+        "avatarUrl",
+        "syncedToDevice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecoveryHandle": {
+      "title": "RecoveryHandle",
+      "description": "Non-enumerable point-lookup handle storing only a masked email hint and auth provider flags for username-based account recovery.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID of the owning user."
+        },
+        "normalizedUsername": {
+          "type": "string",
+          "description": "Lowercase normalized username."
+        },
+        "maskedEmailHint": {
+          "type": "string",
+          "description": "Obfuscated email hint containing asterisks (never a raw email)."
+        },
+        "hasPasswordAuth": {
+          "type": "boolean",
+          "description": "Whether the user linked an email/password credential."
+        },
+        "hasGoogleAuth": {
+          "type": "boolean",
+          "description": "Whether the user has Google sign-in linked."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "normalizedUsername",
+        "maskedEmailHint",
+        "hasPasswordAuth",
+        "hasGoogleAuth",
+        "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII public profile projection stored under /public_profiles/{userId} for synchronized avatars, cover photos, and contact discovery.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Authenticated user UID matching {userId}."
+        },
+        "username": {
+          "type": "string",
+          "description": "Display handle (1 to 50 chars)."
+        },
+        "normalizedUsername": {
+          "type": "string",
+          "description": "Lowercase normalized username (1 to 50 chars)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full display name (1 to 80 chars)."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Synchronized profile picture URL or compressed Data URI (0 to 200000 chars)."
+        },
+        "coverUrl": {
+          "type": "string",
+          "description": "Synchronized profile cover banner URL or compressed Data URI (0 to 200000 chars)."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Public biography (0 to 500 chars)."
+        },
+        "isVerified": {
+          "type": "boolean",
+          "description": "Verification badge status."
+        },
+        "followersCount": {
+          "type": "integer",
+          "description": "Follower count (>= 0)."
+        },
+        "followingCount": {
+          "type": "integer",
+          "description": "Following count (>= 0)."
+        },
+        "isOnline": {
+          "type": "boolean",
+          "description": "Live activity presence indicator (respecting privacy settings)."
+        },
+        "lastActiveAt": {
+          "type": "integer",
+          "description": "Epoch millis of last user activity (0 when hidden by privacy settings)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "normalizedUsername",
+        "displayName",
+        "avatarUrl",
+        "coverUrl",
+        "bio",
+        "isVerified",
+        "updatedAt"
+      ]
+    },
+    "AutoReplyConfig": {
+      "title": "AutoReplyConfig",
+      "description": "Optional user-configured personal auto-reply preference stored under /users/{userId}/messaging_settings/auto_reply (disabled by default).",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Owner UID matching {userId} and request.auth.uid."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether personal auto-reply is currently active."
+        },
+        "message": {
+          "type": "string",
+          "description": "Custom auto-reply message text (0 to 300 chars)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerUid", "enabled", "message", "updatedAt"]
+    },
+    "CloudConversation": {
+      "title": "CloudConversation",
+      "description": "Direct 1-to-1 user conversation stored under /conversations/{conversationId} with strict participant isolation.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "type": "string",
+          "description": "Deterministic DM room ID (dm--{minUid}--{maxUid})."
+        },
+        "participantIds": {
+          "type": "array",
+          "description": "Exact list of 2 distinct participant UIDs."
+        },
+        "participantNames": {
+          "type": "object",
+          "description": "Map of UID to display name snapshot."
+        },
+        "participantUsernames": {
+          "type": "object",
+          "description": "Map of UID to username snapshot."
+        },
+        "participantAvatars": {
+          "type": "object",
+          "description": "Map of UID to avatar URL snapshot."
+        },
+        "participantCovers": {
+          "type": "object",
+          "description": "Map of UID to cover URL snapshot."
+        },
+        "lastMessage": {
+          "type": "string",
+          "description": "Preview of the most recent message (0 to 4000 chars)."
+        },
+        "lastSenderId": {
+          "type": "string",
+          "description": "UID of the sender of the most recent message."
+        },
+        "lastMessageType": {
+          "type": "string",
+          "description": "Preview type (TEXT, PHOTO, VIDEO, DOCUMENT, VOICE, LOCATION, CONTACT)."
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of the most recent message."
+        },
+        "deliveredTimestamps": {
+          "type": "object",
+          "description": "Map of participant UID to epoch millis when messages were delivered to their device."
+        },
+        "readTimestamps": {
+          "type": "object",
+          "description": "Map of participant UID to epoch millis when messages were read by that participant."
+        },
+        "typingTimestamps": {
+          "type": "object",
+          "description": "Map of participant UID to epoch millis when they were actively typing."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable conversation creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last conversation update timestamp."
+        }
+      },
+      "required": [
+        "conversationId",
+        "participantIds",
+        "lastMessage",
+        "lastSenderId",
+        "lastMessageType",
+        "lastMessageAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudMessage": {
+      "title": "CloudMessage",
+      "description": "Real user-to-user chat message stored under /conversations/{conversationId}/messages/{messageId}.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "description": "Unique message document ID matching {messageId}."
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Parent conversation ID matching {conversationId}."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Authenticated sender UID (must equal request.auth.uid)."
+        },
+        "recipientId": {
+          "type": "string",
+          "description": "Recipient participant UID (must differ from senderId)."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text (0 to 4000 chars)."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "description": "Optional media URL (0 to 1500 chars)."
+        },
+        "mediaType": {
+          "type": "string",
+          "description": "Message media type (TEXT, PHOTO, VIDEO, DOCUMENT, VOICE, LOCATION, CONTACT)."
+        },
+        "isAutoReply": {
+          "type": "boolean",
+          "description": "Internal anti-loop flag indicating whether the sender's personal auto-reply dispatched this message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable message creation timestamp."
+        }
+      },
+      "required": [
+        "messageId",
+        "conversationId",
+        "senderId",
+        "recipientId",
+        "text",
+        "mediaType",
+        "isAutoReply",
+        "createdAt"
+      ]
+    },
+    "FollowEdge": {
+      "title": "FollowEdge",
+      "description": "Directed follow edge stored under /follows/{followId} where followId is {followerUid}--{targetUid}.",
+      "type": "object",
+      "properties": {
+        "followerUid": { "type": "string", "description": "Follower UID matching request.auth.uid." },
+        "targetUid": { "type": "string", "description": "Target followed user UID." },
+        "followerName": { "type": "string", "description": "Follower display name." },
+        "followerUsername": { "type": "string", "description": "Follower username." },
+        "followerAvatarUrl": { "type": "string", "description": "Follower avatar URL." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." }
+      },
+      "required": ["followerUid", "targetUid", "createdAt"]
+    },
+    "StatusReaction": {
+      "title": "StatusReaction",
+      "description": "Per-user status like and 3D reaction stored under /users/{userId}/statuses/{statusId}/reactions/{reactorUid}.",
+      "type": "object",
+      "properties": {
+        "reactorUid": { "type": "string", "description": "UID of the user reacting." },
+        "statusId": { "type": "string", "description": "Target status ID." },
+        "reactorName": { "type": "string", "description": "Display name of the reacting user." },
+        "reactorAvatarUrl": { "type": "string", "description": "Avatar URL of the reacting user." },
+        "reactionId": { "type": "string", "description": "3D reaction ID or empty when only liked." },
+        "isLiked": { "type": "boolean", "description": "Whether the user liked this status." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["reactorUid", "statusId", "reactorName", "isLiked", "updatedAt"]
+    },
+    "StatusComment": {
+      "title": "StatusComment",
+      "description": "Real comment on a status stored under /users/{userId}/statuses/{statusId}/comments/{commentId}.",
+      "type": "object",
+      "properties": {
+        "commentId": { "type": "string", "description": "Comment ID matching {commentId}." },
+        "statusId": { "type": "string", "description": "Parent status ID matching {statusId}." },
+        "authorUid": { "type": "string", "description": "Comment author UID matching request.auth.uid." },
+        "authorName": { "type": "string", "description": "Comment author display name." },
+        "authorUsername": { "type": "string", "description": "Comment author username." },
+        "authorAvatarUrl": { "type": "string", "description": "Comment author avatar URL." },
+        "text": { "type": "string", "description": "Comment body text (1 to 1000 chars)." },
+        "parentCommentId": { "type": "string", "description": "Optional parent comment ID for replies." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." }
+      },
+      "required": ["commentId", "statusId", "authorUid", "authorName", "text", "createdAt"]
+    },
+    "CloudNotification": {
+      "title": "CloudNotification",
+      "description": "User notification record stored under /users/{userId}/notifications/{notificationId}.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string", "description": "Unique notification ID." },
+        "recipientId": { "type": "string", "description": "Recipient user UID matching {userId}." },
+        "senderId": { "type": "string", "description": "Sender user UID matching request.auth.uid." },
+        "senderName": { "type": "string", "description": "Sender display name." },
+        "senderAvatarUrl": { "type": "string", "description": "Sender avatar URL." },
+        "title": { "type": "string", "description": "Notification title." },
+        "message": { "type": "string", "description": "Notification body." },
+        "type": { "type": "string", "description": "LIKE, COMMENT, FOLLOW, MESSAGE, or PURCHASE." },
+        "targetId": { "type": "string", "description": "Target post, status, user, or conversation ID." },
+        "isRead": { "type": "boolean", "description": "Read flag." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." }
+      },
+      "required": ["notificationId", "recipientId", "senderId", "title", "message", "type", "targetId", "isRead", "createdAt"]
+    },
+    "ConversationPref": {
+      "title": "ConversationPref",
+      "description": "Private per-user conversation preferences (pin, archive, mute, delete-for-me watermark) stored under /users/{userId}/conversation_prefs/{conversationId}.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Owner UID matching {userId} and request.auth.uid."
+        },
+        "conversationId": {
+          "type": "string",
+          "description": "Target conversation ID matching {conversationId}."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the conversation is pinned for this user."
+        },
+        "pinnedAtMs": {
+          "type": "integer",
+          "description": "Epoch millis when the conversation was pinned (0 when unpinned)."
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "Whether the conversation is archived for this user."
+        },
+        "archivedAtMs": {
+          "type": "integer",
+          "description": "Epoch millis when the conversation was archived (0 when not archived)."
+        },
+        "muted": {
+          "type": "boolean",
+          "description": "Whether notifications are muted for this conversation."
+        },
+        "clearedBeforeMs": {
+          "type": "integer",
+          "description": "Per-user watermark epoch millis before which messages are hidden after 'Delete for me only'."
+        },
+        "hiddenFromList": {
+          "type": "boolean",
+          "description": "Whether the conversation is hidden from the user's chat list until a newer message arrives."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "conversationId",
+        "pinned",
+        "pinnedAtMs",
+        "archived",
+        "archivedAtMs",
+        "muted",
+        "clearedBeforeMs",
+        "hiddenFromList",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -354,11 +909,77 @@
       },
       "description": "User-authored 24h status items scoped under the owner's user document."
     },
+    "/users/{userId}/statuses/{statusId}/reactions/{reactorUid}": {
+      "schema": {
+        "$ref": "#/entities/StatusReaction"
+      },
+      "description": "Per-user likes and 3D reactions on a user status."
+    },
+    "/users/{userId}/statuses/{statusId}/comments/{commentId}": {
+      "schema": {
+        "$ref": "#/entities/StatusComment"
+      },
+      "description": "Real user comments on a user status."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": {
+        "$ref": "#/entities/CloudNotification"
+      },
+      "description": "In-app notifications delivered to {userId}."
+    },
+    "/follows/{followId}": {
+      "schema": {
+        "$ref": "#/entities/FollowEdge"
+      },
+      "description": "Real follow graph edges ({followerUid}--{targetUid})."
+    },
     "/users/{userId}/blocked_users/{blockedUid}": {
       "schema": {
         "$ref": "#/entities/BlockedUser"
       },
       "description": "Users blocked by {userId}."
+    },
+    "/users/{userId}/saved_contacts/{contactId}": {
+      "schema": {
+        "$ref": "#/entities/SavedContact"
+      },
+      "description": "Account-synced private contacts saved by {userId} with offline-first sync."
+    },
+    "/users/{userId}/messaging_settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/AutoReplyConfig"
+      },
+      "description": "Private messaging settings (such as personal auto-reply configuration) owned by {userId}."
+    },
+    "/users/{userId}/conversation_prefs/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/ConversationPref"
+      },
+      "description": "Private per-user chat list preferences (pin, archive, mute, delete-for-me watermark) owned by {userId}."
+    },
+    "/public_profiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PublicProfile"
+      },
+      "description": "Non-PII public profile projection storing synchronized display name, @username, avatarUrl, and coverUrl."
+    },
+    "/conversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/CloudConversation"
+      },
+      "description": "Direct 1-to-1 conversations isolated strictly to their 2 participants."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/CloudMessage"
+      },
+      "description": "Real user-to-user chat messages within a conversation."
+    },
+    "/recovery_handles/{normalizedUsername}": {
+      "schema": {
+        "$ref": "#/entities/RecoveryHandle"
+      },
+      "description": "Non-listable username recovery lookup containing only a masked email hint and provider flags."
     },
     "/user_reports/{reportId}": {
       "schema": {

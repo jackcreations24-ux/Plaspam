@@ -511,14 +511,8 @@ class FeedScreenTest {
             .assertIsDisplayed()
             .assertTextEquals("1")
 
-        // Frameless 3D reaction emoji at bottom-left of reactor avatar remains "Ri" (not overwritten by normal Like click)
-        composeTestRule.onNodeWithTag("status_last_reactor_box").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("status_last_reactor_avatar", useUnmergedTree = true).assertIsDisplayed()
-        composeTestRule.onNodeWithTag("status_last_reactor_emoji_badge", useUnmergedTree = true).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(
-            "status_last_reactor_3d_emoji_emotions_laughing_tears_001",
-            useUnmergedTree = true
-        ).assertIsDisplayed()
+        // Without a real reaction stored yet, the reactor badge must NOT invent fake reactor defaults
+        composeTestRule.onNodeWithTag("status_last_reactor_box").assertDoesNotExist()
         composeTestRule.onNodeWithTag("status_selected_reaction_emoji", useUnmergedTree = true).assertDoesNotExist()
         composeTestRule.onNodeWithTag("status_reaction_lottie_animation", useUnmergedTree = true).assertDoesNotExist()
 
@@ -536,7 +530,10 @@ class FeedScreenTest {
         ).performClick()
         composeTestRule.waitForIdle()
 
-        // Verify ONLY the bottom-left 3D emoji on the reactor avatar updates to 3D Dife accompanied by the transparent Lottie animation (no duplicate 3D emoji on the Like button)
+        // Verify the bottom-left 3D emoji on the reactor avatar updates to real 3D Dife accompanied by the transparent Lottie animation
+        composeTestRule.onNodeWithTag("status_last_reactor_box").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("status_last_reactor_avatar", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("status_last_reactor_emoji_badge", useUnmergedTree = true).assertIsDisplayed()
         composeTestRule.onNodeWithTag(
             "status_last_reactor_3d_emoji_entertainment_blazing_hype_fire_002",
             useUnmergedTree = true
@@ -646,6 +643,71 @@ class FeedScreenTest {
         composeTestRule.onNodeWithTag("conv_unread_badge_conv_team_plaspam", useUnmergedTree = true)
             .assertDoesNotExist()
         composeTestRule.onNodeWithTag("chat_filter_chip_badge_Ki pa li", useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun feedPost_displaysInlineFollowBesidePiblikAndTogglesRealState() {
+        val currentUser = User(
+            id = "me_user",
+            username = "mwenmenm",
+            name = "Mwen Menm",
+            avatarUrl = "",
+            bio = ""
+        )
+        val otherPost = Post(
+            id = "post_inline_follow_1",
+            author = sampleAuthor.copy(isFollowing = false),
+            type = PostType.TEXT,
+            title = "Konsèy Pwodwi",
+            content = "Pataje konesans reyèl sou Plaspam!"
+        )
+        val ownPost = Post(
+            id = "post_own_no_follow",
+            author = currentUser,
+            type = PostType.TEXT,
+            title = "Pòs Pa M",
+            content = "Pwòp pòs mwen pa dwe montre Follow."
+        )
+
+        var isFollowingState by mutableStateOf(false)
+
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                FeedScreen(
+                    posts = listOf(
+                        otherPost.copy(author = sampleAuthor.copy(isFollowing = isFollowingState)),
+                        ownPost
+                    ),
+                    commentsMap = emptyMap(),
+                    onLike = {},
+                    onSave = {},
+                    onShare = {},
+                    onFollowAuthor = { _, currentlyFollowing ->
+                        isFollowingState = !currentlyFollowing
+                    },
+                    onOpenWatchMode = {},
+                    onOpenKnowledge = {},
+                    onOpenAuthorProfile = {},
+                    onAddComment = { _, _, _ -> },
+                    currentUser = currentUser
+                )
+            }
+        }
+
+        // Inline Follow appears beside Piblik on other users' posts, hidden on own posts
+        composeTestRule.onNodeWithTag("post_follow_inline_post_inline_follow_1", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertTextEquals("Follow")
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue(isFollowingState)
+        composeTestRule.onNodeWithTag("post_follow_inline_post_inline_follow_1", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .assertTextEquals("Unfollow")
+
+        composeTestRule.onNodeWithTag("post_follow_inline_post_own_no_follow", useUnmergedTree = true)
             .assertDoesNotExist()
     }
 }

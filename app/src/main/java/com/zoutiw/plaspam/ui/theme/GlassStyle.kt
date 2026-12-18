@@ -224,6 +224,7 @@ object GlassStyle {
             )
             .drawWithContent {
                 drawContent()
+                if (size.width <= 1f || size.height <= 1f) return@drawWithContent
                 // Top-left glossy specular highlight crescent
                 drawArc(
                     brush = Brush.verticalGradient(
@@ -290,6 +291,7 @@ object GlassStyle {
             .background(brush = gradient ?: defaultGradient, shape = shape)
             .drawWithContent {
                 drawContent()
+                if (size.width <= 1f || size.height <= 1f) return@drawWithContent
                 // Top specular reflection sheen
                 drawRoundRect(
                     brush = Brush.verticalGradient(
@@ -299,7 +301,7 @@ object GlassStyle {
                             Color.Transparent
                         ),
                         startY = 0f,
-                        endY = size.height * 0.55f
+                        endY = (size.height * 0.55f).coerceAtLeast(1f)
                     ),
                     topLeft = Offset(size.width * 0.03f, size.height * 0.04f),
                     size = Size(size.width * 0.94f, size.height * 0.48f),

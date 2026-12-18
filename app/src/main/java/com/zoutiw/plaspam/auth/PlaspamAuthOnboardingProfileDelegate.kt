@@ -1,6 +1,5 @@
 package com.zoutiw.plaspam.auth
 
-import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import com.zoutiw.plaspam.data.model.PhoneNumberValidator
 import com.zoutiw.plaspam.data.model.ProfileVisibilityAudience
@@ -115,7 +114,8 @@ internal class PlaspamAuthOnboardingProfileDelegate(
         }
         val valid = validation as UsernameValidationResult.Valid
         val resolvedUid = state.currentUserId
-            ?: "usr_${PhoneNumberValidator.sha256Hex(state.phoneNumberE164.ifBlank { valid.normalizedUsername }).take(20)}"
+            ?: auth?.currentUser?.uid
+            ?: "usr_${PhoneNumberValidator.sha256Hex(valid.normalizedUsername).take(20)}"
         val repo = firestoreRepository
         val hasCloudUser = auth?.currentUser != null
 
@@ -136,7 +136,7 @@ internal class PlaspamAuthOnboardingProfileDelegate(
                 isLoading = false,
                 errorMessage = null
             )
-            sessionDelegate.saveDirectPhoneIdentity(
+            sessionDelegate.saveVerifiedUserIdentity(
                 uid = resolvedUid,
                 phoneE164 = state.phoneNumberE164,
                 username = valid.username,
@@ -170,7 +170,7 @@ internal class PlaspamAuthOnboardingProfileDelegate(
                         isLoading = false,
                         errorMessage = null
                     )
-                    sessionDelegate.saveDirectPhoneIdentity(
+                    sessionDelegate.saveVerifiedUserIdentity(
                         uid = profile.uid.ifBlank { resolvedUid },
                         phoneE164 = state.phoneNumberE164,
                         username = profile.username,
@@ -206,28 +206,32 @@ internal class PlaspamAuthOnboardingProfileDelegate(
         displayName: String,
         username: String,
         bio: String,
-        photoUrl: String = uiState.value.photoUrl
+        photoUrl: String = uiState.value.photoUrl,
+        coverUrl: String = uiState.value.coverUrl
     ) {
         val cleanName = displayName.trim().take(80)
         val cleanUsername = username.trim().removePrefix("@").take(24)
         val cleanBio = bio.trim().take(500)
         val cleanPhoto = ProfilePhotoManager.resolveDisplayAvatar(photoUrl)
+        val cleanCover = coverUrl.trim()
         uiState.value = uiState.value.copy(
             displayName = cleanName,
             usernameInput = cleanUsername,
             bioInput = cleanBio,
             photoUrl = cleanPhoto,
+            coverUrl = cleanCover,
             errorMessage = null
         )
         val uid = uiState.value.currentUserId
         if (!uid.isNullOrBlank()) {
-            sessionDelegate.saveDirectPhoneIdentity(
+            sessionDelegate.saveVerifiedUserIdentity(
                 uid = uid,
                 phoneE164 = uiState.value.phoneNumberE164,
                 username = cleanUsername,
                 displayName = cleanName,
                 bio = cleanBio,
                 photoUrl = cleanPhoto,
+                coverUrl = cleanCover,
                 onboardingCompleted = true,
                 privacySettings = uiState.value.privacySettings
             )
@@ -241,7 +245,7 @@ internal class PlaspamAuthOnboardingProfileDelegate(
         uiState.value = uiState.value.copy(photoUrl = resolvedPhoto, errorMessage = null)
         val uid = uiState.value.currentUserId
         if (!uid.isNullOrBlank()) {
-            sessionDelegate.saveDirectPhoneIdentity(
+            sessionDelegate.saveVerifiedUserIdentity(
                 uid = uid,
                 phoneE164 = uiState.value.phoneNumberE164,
                 photoUrl = resolvedPhoto
@@ -259,6 +263,28 @@ internal class PlaspamAuthOnboardingProfileDelegate(
                         profilePhoto = resolvedPhoto,
                         privacySettings = stateSnapshot.privacySettings
                     )
+                }
+            }
+        }
+    }
+
+    fun onCoverPhotoSelected(uriString: String) {
+        val resolvedCover = uriString.trim()
+        uiState.value = uiState.value.copy(coverUrl = resolvedCover, errorMessage = null)
+        val uid = uiState.value.currentUserId
+        if (!uid.isNullOrBlank()) {
+            sessionDelegate.saveVerifiedUserIdentity(
+                uid = uid,
+                phoneE164 = uiState.value.phoneNumberE164,
+                coverUrl = resolvedCover
+            )
+        } else {
+            sessionPersistenceManager.saveFromUiState(uiState.value)
+        }
+        if (uiState.value.step == AuthStep.AUTHENTICATED && auth?.currentUser != null) {
+            scope.launch {
+                runCatching {
+                    firestoreRepository?.updateCoverPhotoUrl(resolvedCover)
                 }
             }
         }
@@ -286,7 +312,7 @@ internal class PlaspamAuthOnboardingProfileDelegate(
         uiState.value = uiState.value.copy(privacySettings = updated, errorMessage = null)
         val uid = uiState.value.currentUserId
         if (!uid.isNullOrBlank()) {
-            sessionDelegate.saveDirectPhoneIdentity(
+            sessionDelegate.saveVerifiedUserIdentity(
                 uid = uid,
                 phoneE164 = uiState.value.phoneNumberE164,
                 privacySettings = updated
@@ -298,6 +324,51 @@ internal class PlaspamAuthOnboardingProfileDelegate(
             scope.launch {
                 firestoreRepository?.updatePrivacySettings(updated)
             }
+        }
+    }
+
+    fun changePhoneNumberAutomatically(
+        oldPhoneRaw: String,
+        newPhoneRaw: String,
+        onResult: (Result<String>) -> Unit
+    ) {
+        val state = uiState.value
+        val validation = PhoneNumberValidator.validateAndNormalizePhoneChange(
+            currentPhoneE164 = state.phoneNumberE164,
+            oldPhoneRaw = oldPhoneRaw,
+            newPhoneRaw = newPhoneRaw,
+            fallbackDialCode = state.selectedCountry.dialCode.ifBlank { "+509" }
+        )
+        val newPhoneE164 = validation.getOrElse { err ->
+            onResult(Result.failure(err))
+            return
+        }
+
+        scope.launch {
+            val firebaseUser = auth?.currentUser
+            if (firebaseUser != null && firestoreRepository != null) {
+                runCatching { firestoreRepository.updateVerifiedPhoneNumber(newPhoneE164) }
+            }
+
+            val resolvedUid = state.currentUserId?.takeIf { it.isNotBlank() }
+                ?: firebaseUser?.uid
+                ?: "usr_${PhoneNumberValidator.sha256Hex(newPhoneE164).take(20)}"
+
+            uiState.value = uiState.value.copy(
+                currentUserId = resolvedUid,
+                phoneNumberE164 = newPhoneE164,
+                phoneVerified = true,
+                errorMessage = null,
+                infoMessage = null
+            )
+
+            sessionDelegate.saveVerifiedUserIdentity(
+                uid = resolvedUid,
+                phoneE164 = newPhoneE164,
+                onboardingCompleted = true
+            )
+            sessionPersistenceManager.saveFromUiState(uiState.value)
+            onResult(Result.success(newPhoneE164))
         }
     }
 
@@ -315,22 +386,23 @@ internal class PlaspamAuthOnboardingProfileDelegate(
         val resolvedPhotoUrl = ProfilePhotoManager.resolveDisplayAvatar(state.photoUrl)
         val resolvedUid = state.currentUserId
             ?: auth?.currentUser?.uid
-            ?: "usr_${PhoneNumberValidator.sha256Hex(state.phoneNumberE164.ifBlank { cleanName }).take(20)}"
+            ?: "usr_${PhoneNumberValidator.sha256Hex(cleanName).take(20)}"
         val repo = firestoreRepository
         val hasCloudUser = auth?.currentUser != null
 
         if (repo == null || !hasCloudUser) {
             uiState.value = state.copy(
-                step = AuthStep.CONTACT_DISCOVERY,
+                step = AuthStep.AUTHENTICATED,
                 currentUserId = resolvedUid,
                 displayName = cleanName,
                 bioInput = state.bioInput.trim(),
                 photoUrl = resolvedPhotoUrl,
                 onboardingCompleted = true,
                 isLoading = false,
-                errorMessage = null
+                errorMessage = null,
+                infoMessage = null
             )
-            sessionDelegate.saveDirectPhoneIdentity(
+            sessionDelegate.saveVerifiedUserIdentity(
                 uid = resolvedUid,
                 phoneE164 = state.phoneNumberE164,
                 username = state.usernameInput,
@@ -367,18 +439,21 @@ internal class PlaspamAuthOnboardingProfileDelegate(
             }
             finalResult.fold(
                 onSuccess = { profile ->
+                    val effectiveUid = profile.uid.ifBlank { resolvedUid }
                     val effectivePhoto = profile.profilePhoto.ifBlank { resolvedPhotoUrl }
                     uiState.value = uiState.value.copy(
-                        step = AuthStep.CONTACT_DISCOVERY,
+                        step = AuthStep.AUTHENTICATED,
+                        currentUserId = effectiveUid,
                         displayName = profile.displayName.ifBlank { cleanName },
                         bioInput = profile.bio,
                         photoUrl = effectivePhoto,
                         onboardingCompleted = true,
                         isLoading = false,
-                        errorMessage = null
+                        errorMessage = null,
+                        infoMessage = null
                     )
-                    sessionDelegate.saveDirectPhoneIdentity(
-                        uid = profile.uid.ifBlank { resolvedUid },
+                    sessionDelegate.saveVerifiedUserIdentity(
+                        uid = effectiveUid,
                         phoneE164 = state.phoneNumberE164,
                         username = profile.username.ifBlank { state.usernameInput },
                         displayName = profile.displayName.ifBlank { cleanName },
@@ -387,19 +462,21 @@ internal class PlaspamAuthOnboardingProfileDelegate(
                         onboardingCompleted = true,
                         privacySettings = state.privacySettings
                     )
+                    sessionDelegate.startRealtimeIdentityObserver(effectiveUid)
                 },
                 onFailure = {
                     uiState.value = uiState.value.copy(
-                        step = AuthStep.CONTACT_DISCOVERY,
+                        step = AuthStep.AUTHENTICATED,
                         currentUserId = resolvedUid,
                         displayName = cleanName,
                         bioInput = state.bioInput.trim(),
                         photoUrl = resolvedPhotoUrl,
                         onboardingCompleted = true,
                         isLoading = false,
-                        errorMessage = null
+                        errorMessage = null,
+                        infoMessage = null
                     )
-                    sessionDelegate.saveDirectPhoneIdentity(
+                    sessionDelegate.saveVerifiedUserIdentity(
                         uid = resolvedUid,
                         phoneE164 = state.phoneNumberE164,
                         username = state.usernameInput,
@@ -409,69 +486,9 @@ internal class PlaspamAuthOnboardingProfileDelegate(
                         onboardingCompleted = true,
                         privacySettings = state.privacySettings
                     )
+                    sessionDelegate.startRealtimeIdentityObserver(resolvedUid)
                 }
             )
-        }
-    }
-
-    fun runOptionalContactDiscovery(context: Context) {
-        val repo = firestoreRepository
-        if (repo == null || auth?.currentUser == null) {
-            uiState.value = uiState.value.copy(
-                discoveredContacts = emptyList(),
-                isDiscoveringContacts = false,
-                errorMessage = null,
-                infoMessage = "Nou pa jwenn okenn kontak nan lis ou a ki deja aktive dekouvèt sou Plaspam."
-            )
-            return
-        }
-        uiState.value = uiState.value.copy(
-            isDiscoveringContacts = true,
-            errorMessage = null
-        )
-        scope.launch {
-            val dialCode = uiState.value.selectedCountry.dialCode
-            val result = repo.discoverContactsFromDevice(context, dialCode)
-            result.fold(
-                onSuccess = { contacts ->
-                    uiState.value = uiState.value.copy(
-                        discoveredContacts = contacts,
-                        isDiscoveringContacts = false,
-                        infoMessage = if (contacts.isEmpty()) {
-                            "Nou pa jwenn okenn kontak nan lis ou a ki deja aktive dekouvèt sou Plaspam."
-                        } else {
-                            "Nou jwenn ${contacts.size} kontak ki sou Plaspam!"
-                        }
-                    )
-                },
-                onFailure = {
-                    uiState.value = uiState.value.copy(
-                        isDiscoveringContacts = false,
-                        errorMessage = "Dekouvèt kontak pa t kapab fèt."
-                    )
-                }
-            )
-        }
-    }
-
-    fun finishOnboardingToMainApp() {
-        val uid = uiState.value.currentUserId
-        uiState.value = uiState.value.copy(
-            step = AuthStep.AUTHENTICATED,
-            onboardingCompleted = true,
-            isLoading = false,
-            errorMessage = null,
-            infoMessage = null
-        )
-        if (uid != null) {
-            sessionDelegate.saveDirectPhoneIdentity(
-                uid = uid,
-                phoneE164 = uiState.value.phoneNumberE164,
-                onboardingCompleted = true
-            )
-            sessionDelegate.startRealtimeIdentityObserver(uid)
-        } else {
-            sessionPersistenceManager.saveFromUiState(uiState.value)
         }
     }
 

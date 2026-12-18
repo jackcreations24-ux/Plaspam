@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
+import com.zoutiw.plaspam.ui.components.toHarmonyPalette
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.PlaspamRose
@@ -82,6 +83,7 @@ fun ChatInConversationSearchBar(
     onNextMatch: () -> Unit,
     partnerName: String,
     bgPreset: ChatBackgroundPreset,
+    hasCustomBgImage: Boolean = false,
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier
 ) {
@@ -98,43 +100,28 @@ fun ChatInConversationSearchBar(
     }
 
     val isDark = LocalIsDarkTheme.current
+    val harmony = remember(bgPreset, isDark, hasCustomBgImage) {
+        bgPreset.toHarmonyPalette(isDarkTheme = isDark, hasCustomBgImage = hasCustomBgImage)
+    }
     val barShape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .shadow(
-                elevation = if (isDark) 0.dp else 7.dp,
+                elevation = if (harmony.isDarkChrome) 0.dp else 7.dp,
                 shape = barShape,
-                ambientColor = bgPreset.accentColor.copy(alpha = 0.22f),
-                spotColor = bgPreset.accentColor.copy(alpha = 0.26f)
+                ambientColor = harmony.accentColor.copy(alpha = 0.22f),
+                spotColor = harmony.accentColor.copy(alpha = 0.26f)
             )
             .clip(barShape)
             .background(
-                brush = Brush.verticalGradient(
-                    colors = if (isDark) {
-                        listOf(
-                            Color(0xFF0B1120).copy(alpha = 0.98f),
-                            Color(0xFF0F172A).copy(alpha = 0.95f)
-                        )
-                    } else {
-                        listOf(
-                            Color.White.copy(alpha = 0.96f),
-                            PlaspamGlassTokens.SecondaryPearl.copy(alpha = 0.93f)
-                        )
-                    }
-                ),
+                brush = Brush.verticalGradient(colors = harmony.panelBgColors),
                 shape = barShape
             )
             .border(
                 width = 1.dp,
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        bgPreset.accentColor.copy(alpha = 0.45f),
-                        PlaspamGlassTokens.CoolBorder,
-                        bgPreset.accentColor.copy(alpha = 0.35f)
-                    )
-                ),
+                brush = Brush.horizontalGradient(colors = harmony.panelBorderColors),
                 shape = barShape
             )
             .testTag("chat_in_conversation_search_bar")
@@ -160,7 +147,7 @@ fun ChatInConversationSearchBar(
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = "Chèche mesaj",
-                        tint = bgPreset.accentColor,
+                        tint = harmony.accentColor,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -173,12 +160,18 @@ fun ChatInConversationSearchBar(
                         .heightIn(min = 36.dp)
                         .clip(inputShape)
                         .background(
-                            PlaspamGlassTokens.SubtleIceSurface.copy(alpha = 0.90f),
-                            inputShape
+                            brush = Brush.verticalGradient(colors = harmony.composerInputBgColors),
+                            shape = inputShape
                         )
                         .border(
-                            width = 0.8.dp,
-                            color = if (hasQuery) bgPreset.accentColor.copy(alpha = 0.40f) else PlaspamGlassTokens.CoolBorder,
+                            width = 1.dp,
+                            brush = if (hasQuery) {
+                                Brush.horizontalGradient(
+                                    listOf(harmony.accentColor.copy(alpha = 0.72f), harmony.accentColor.copy(alpha = 0.40f))
+                                )
+                            } else {
+                                Brush.verticalGradient(colors = harmony.composerInputBorderColors)
+                            },
                             shape = inputShape
                         )
                         .padding(horizontal = 10.dp, vertical = 6.dp),

@@ -267,7 +267,8 @@ fun AnimatedStickerVisual(
     ) {
         // 1. Soft radial glow aura pulsing with the sticker
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val radius = this.size.minDimension / 2f
+            if (this.size.minDimension <= 1f) return@Canvas
+            val radius = (this.size.minDimension / 2f).coerceAtLeast(1f)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(

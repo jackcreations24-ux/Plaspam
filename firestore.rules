@@ -39,14 +39,14 @@ service cloud.firestore {
 
     function isReservedUsername(uname) {
       return uname in [
-        'admin', 'support', 'gwowapp', 'growapp', 'growap', 'gwowap', 'gwowup',
+        'admin', 'support', 'plaspam', 'plaspamapp',
         'moderator', 'system', 'root', 'official', 'security', 'help', 'staff',
         'superadmin', 'super_admin', 'verified'
       ] ||
-      uname.matches('.*(gwowapp|growapp|growap|gwowap|gwowup|gwow_app|grow_app|grow_ap|gwow_ap|gwow_up).*') ||
+      uname.matches('.*(plaspam|plaspamapp|plaspam_app).*') ||
       uname.matches('^(admin|support|official|moderator|system|root|security|staff|help|superadmin|super_admin|verified)_.*') ||
       uname.matches('.*_(admin|support|official|moderator|system|root|security|staff|help|superadmin|super_admin|verified)$') ||
-      uname.matches('^(gwow|grow)_(official|admin|support|staff|system|mod|team|help).*');
+      uname.matches('^plaspam_(official|admin|support|staff|system|mod|team|help).*');
     }
 
     function isValidNormalizedUsername(uname) {
@@ -107,8 +107,9 @@ service cloud.firestore {
              isValidNormalizedUsername(data.normalizedUsername) &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
              data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
-             data.profilePhoto is string && data.profilePhoto.size() <= 1000 &&
-             data.avatarUrl is string && data.avatarUrl.size() <= 1000 &&
+             data.profilePhoto is string && data.profilePhoto.size() <= 200000 &&
+             data.avatarUrl is string && data.avatarUrl.size() <= 200000 &&
+             (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 200000)) &&
              data.bio is string && data.bio.size() <= 500 &&
              data.accountStatus is string && data.accountStatus in ['active', 'suspended', 'banned', 'under_review'] &&
              data.role is string && data.role in ['user', 'super_admin', 'moderator', 'finance_manager', 'support_agent'] &&
@@ -161,11 +162,31 @@ service cloud.firestore {
 
     function isValidCloudStatus(data, userId) {
       return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 80)) &&
+             (!('authorUsername' in data) || (data.authorUsername is string && data.authorUsername.size() <= 50)) &&
+             (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 200000)) &&
+             (!('authorIsVerified' in data) || data.authorIsVerified is bool) &&
              (!('title' in data) || data.title == null || (data.title is string && data.title.size() <= 200)) &&
              data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
-             data.mediaType is string && data.mediaType in ['TEXT', 'IMAGE', 'VIDEO', 'VOICE'] &&
+             (!('mediaUrl' in data) || data.mediaUrl == null || (data.mediaUrl is string && data.mediaUrl.size() <= 1500)) &&
+             data.mediaType is string && data.mediaType in ['TEXT', 'IMAGE', 'VIDEO', 'VOICE', 'AUDIO'] &&
+             (!('backgroundGradientIndex' in data) || (data.backgroundGradientIndex is int && data.backgroundGradientIndex >= 0)) &&
+             (!('audioTrackTitle' in data) || (data.audioTrackTitle is string && data.audioTrackTitle.size() <= 200)) &&
+             (!('audioTrackUri' in data) || data.audioTrackUri == null || (data.audioTrackUri is string && data.audioTrackUri.size() <= 1500)) &&
              data.categoryBadge is string && data.categoryBadge.size() >= 1 && data.categoryBadge.size() <= 80 &&
+             (!('privacyAudience' in data) || (data.privacyAudience is string && data.privacyAudience.size() <= 60)) &&
+             (!('durationHours' in data) || (data.durationHours is int && data.durationHours > 0)) &&
+             (!('fontStyleIndex' in data) || (data.fontStyleIndex is int && data.fontStyleIndex >= 0)) &&
+             (!('textAlignIndex' in data) || (data.textAlignIndex is int && data.textAlignIndex >= 0)) &&
+             (!('voiceDurationSeconds' in data) || (data.voiceDurationSeconds is int && data.voiceDurationSeconds >= 0)) &&
              (!('viewsCount' in data) || (data.viewsCount is int && data.viewsCount >= 0)) &&
+             (!('likesCount' in data) || (data.likesCount is int && data.likesCount >= 0)) &&
+             (!('commentsCount' in data) || (data.commentsCount is int && data.commentsCount >= 0)) &&
+             (!('reactionsCount' in data) || (data.reactionsCount is int && data.reactionsCount >= 0)) &&
+             (!('latestReactorUid' in data) || (data.latestReactorUid is string && data.latestReactorUid.size() <= 128)) &&
+             (!('latestReactorName' in data) || (data.latestReactorName is string && data.latestReactorName.size() <= 80)) &&
+             (!('latestReactorAvatarUrl' in data) || (data.latestReactorAvatarUrl is string && data.latestReactorAvatarUrl.size() <= 200000)) &&
+             (!('latestReactionId' in data) || data.latestReactionId == null || (data.latestReactionId is string && data.latestReactionId.size() <= 100)) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
@@ -192,7 +213,7 @@ service cloud.firestore {
                        ]) &&
                        incoming().keys().hasOnly([
                          'uid', 'userId', 'phoneNumber', 'phoneVerified', 'username', 'normalizedUsername',
-                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'bio',
+                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'coverUrl', 'bio',
                          'accountStatus', 'role', 'isVerified', 'onboardingCompleted', 'privacySettings',
                          'followersCount', 'followingCount', 'lastUsernameChange', 'usernameChangeCountMonth',
                          'createdAt', 'updatedAt', 'lastLoginAt'
@@ -209,7 +230,7 @@ service cloud.firestore {
                        existing().accountStatus == 'active' &&
                        incoming().keys().hasOnly([
                          'uid', 'userId', 'phoneNumber', 'phoneVerified', 'username', 'normalizedUsername',
-                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'bio',
+                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'coverUrl', 'bio',
                          'accountStatus', 'role', 'isVerified', 'onboardingCompleted', 'privacySettings',
                          'followersCount', 'followingCount', 'lastUsernameChange', 'usernameChangeCountMonth',
                          'createdAt', 'updatedAt', 'lastLoginAt'
@@ -224,7 +245,7 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'phoneNumber', 'phoneVerified', 'username', 'normalizedUsername',
-                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'bio',
+                         'displayName', 'name', 'profilePhoto', 'avatarUrl', 'coverUrl', 'bio',
                          'onboardingCompleted', 'privacySettings',
                          'followersCount', 'followingCount', 'lastUsernameChange', 'usernameChangeCountMonth',
                          'updatedAt', 'lastLoginAt'
@@ -255,25 +276,155 @@ service cloud.firestore {
       }
 
       match /statuses/{statusId} {
-        allow get: if isOwner(userId) && isValidId(userId) && isValidId(statusId);
-        allow list: if isOwner(userId);
+        allow get: if isSignedIn() && isValidId(userId) && (
+                         isOwner(userId) ||
+                         !('privacyAudience' in resource.data) ||
+                         existing().privacyAudience != 'Sèlman mwen'
+                       );
+        allow list: if isSignedIn() && isValidId(userId) && (
+                          isOwner(userId) ||
+                          existing().privacyAudience in ['Piblik', 'Tout kontak', 'Zanmi']
+                        );
 
         allow create: if isOwner(userId) &&
                          isValidId(userId) &&
                          isValidId(statusId) &&
                          incoming().keys().hasAll(['userId', 'content', 'mediaType', 'categoryBadge', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'title', 'content', 'mediaType', 'categoryBadge', 'viewsCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'authorName', 'authorUsername', 'authorAvatarUrl', 'authorIsVerified',
+                           'title', 'content', 'mediaUrl', 'mediaType', 'backgroundGradientIndex',
+                           'audioTrackTitle', 'audioTrackUri', 'categoryBadge', 'privacyAudience',
+                           'durationHours', 'fontStyleIndex', 'textAlignIndex', 'voiceDurationSeconds',
+                           'viewsCount', 'likesCount', 'commentsCount', 'reactionsCount',
+                           'latestReactorUid', 'latestReactorName', 'latestReactorAvatarUrl', 'latestReactionId',
+                           'createdAt', 'updatedAt'
+                         ]) &&
                          isValidCloudStatus(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(statusId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) && (
+                           (
+                             isOwner(userId) &&
+                             isValidCloudStatus(incoming(), userId) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'authorName', 'authorUsername', 'authorAvatarUrl', 'authorIsVerified',
+                               'title', 'content', 'mediaUrl', 'mediaType', 'backgroundGradientIndex',
+                               'audioTrackTitle', 'audioTrackUri', 'categoryBadge', 'privacyAudience',
+                               'durationHours', 'fontStyleIndex', 'textAlignIndex', 'voiceDurationSeconds',
+                               'viewsCount', 'likesCount', 'commentsCount', 'reactionsCount',
+                               'latestReactorUid', 'latestReactorName', 'latestReactorAvatarUrl', 'latestReactionId',
+                               'updatedAt'
+                             ])
+                           ) || (
+                             isSignedIn() &&
+                             (!('privacyAudience' in existing()) || existing().privacyAudience != 'Sèlman mwen') &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'viewsCount', 'likesCount', 'commentsCount', 'reactionsCount',
+                               'latestReactorUid', 'latestReactorName', 'latestReactorAvatarUrl', 'latestReactionId',
+                               'updatedAt'
+                             ]) &&
+                             (!('viewsCount' in incoming()) || (incoming().viewsCount is int && incoming().viewsCount >= 0)) &&
+                             (!('likesCount' in incoming()) || (incoming().likesCount is int && incoming().likesCount >= 0)) &&
+                             (!('commentsCount' in incoming()) || (incoming().commentsCount is int && incoming().commentsCount >= 0)) &&
+                             (!('reactionsCount' in incoming()) || (incoming().reactionsCount is int && incoming().reactionsCount >= 0)) &&
+                             (!('latestReactorUid' in incoming()) || (incoming().latestReactorUid is string && incoming().latestReactorUid == request.auth.uid)) &&
+                             (!('latestReactorName' in incoming()) || (incoming().latestReactorName is string && incoming().latestReactorName.size() <= 80)) &&
+                             (!('latestReactorAvatarUrl' in incoming()) || (incoming().latestReactorAvatarUrl is string && incoming().latestReactorAvatarUrl.size() <= 200000)) &&
+                             (!('latestReactionId' in incoming()) || incoming().latestReactionId == null || (incoming().latestReactionId is string && incoming().latestReactionId.size() <= 100))
+                           )
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(statusId);
+
+        match /reactions/{reactorUid} {
+          allow get, list: if isSignedIn() && isValidId(userId) && isValidId(statusId);
+
+          allow create, update: if isOwner(reactorUid) &&
+                                   isValidId(userId) &&
+                                   isValidId(statusId) &&
+                                   isValidId(reactorUid) &&
+                                   incoming().keys().hasAll(['reactorUid', 'statusId', 'reactorName', 'isLiked', 'updatedAt']) &&
+                                   incoming().keys().hasOnly([
+                                     'reactorUid', 'statusId', 'reactorName', 'reactorAvatarUrl',
+                                     'reactionId', 'isLiked', 'updatedAt'
+                                   ]) &&
+                                   incoming().reactorUid is string && incoming().reactorUid == request.auth.uid &&
+                                   incoming().statusId is string && incoming().statusId == statusId &&
+                                   incoming().reactorName is string && incoming().reactorName.size() >= 1 && incoming().reactorName.size() <= 80 &&
+                                   (!('reactorAvatarUrl' in incoming()) || (incoming().reactorAvatarUrl is string && incoming().reactorAvatarUrl.size() <= 200000)) &&
+                                   (!('reactionId' in incoming()) || incoming().reactionId == null || (incoming().reactionId is string && incoming().reactionId.size() <= 100)) &&
+                                   incoming().isLiked is bool &&
+                                   isValidTimestamp(incoming().updatedAt);
+
+          allow delete: if isOwner(reactorUid) && isValidId(userId) && isValidId(statusId) && isValidId(reactorUid);
+        }
+
+        match /comments/{commentId} {
+          allow get, list: if isSignedIn() && isValidId(userId) && isValidId(statusId);
+
+          allow create: if isSignedIn() &&
+                           isValidId(userId) &&
+                           isValidId(statusId) &&
+                           isValidId(commentId) &&
+                           incoming().keys().hasAll(['commentId', 'statusId', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+                           incoming().keys().hasOnly([
+                             'commentId', 'statusId', 'authorUid', 'authorName',
+                             'authorUsername', 'authorAvatarUrl', 'text', 'parentCommentId', 'createdAt'
+                           ]) &&
+                           incoming().commentId is string && incoming().commentId == commentId &&
+                           incoming().statusId is string && incoming().statusId == statusId &&
+                           incoming().authorUid is string && incoming().authorUid == request.auth.uid &&
+                           incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 80 &&
+                           (!('authorUsername' in incoming()) || (incoming().authorUsername is string && incoming().authorUsername.size() <= 50)) &&
+                           (!('authorAvatarUrl' in incoming()) || (incoming().authorAvatarUrl is string && incoming().authorAvatarUrl.size() <= 200000)) &&
+                           incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1000 &&
+                           (!('parentCommentId' in incoming()) || incoming().parentCommentId == null || (incoming().parentCommentId is string && incoming().parentCommentId.size() <= 128)) &&
+                           isValidTimestamp(incoming().createdAt);
+
+          allow update: if false;
+          allow delete: if isSignedIn() && isValidId(userId) && isValidId(statusId) && isValidId(commentId) && (
+                            existing().authorUid == request.auth.uid || isOwner(userId)
+                          );
+        }
+      }
+
+      match /notifications/{notificationId} {
+        allow get, list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notificationId) &&
+                         incoming().keys().hasAll([
+                           'notificationId', 'recipientId', 'senderId',
+                           'title', 'message', 'type', 'targetId', 'isRead', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'notificationId', 'recipientId', 'senderId', 'senderName', 'senderAvatarUrl',
+                           'title', 'message', 'type', 'targetId', 'thumbnailUrl', 'isRead', 'createdAt'
+                         ]) &&
+                         incoming().notificationId is string && incoming().notificationId == notificationId &&
+                         incoming().recipientId is string && incoming().recipientId == userId &&
+                         incoming().senderId is string && incoming().senderId == request.auth.uid &&
+                         (!('senderName' in incoming()) || (incoming().senderName is string && incoming().senderName.size() <= 80)) &&
+                         (!('senderAvatarUrl' in incoming()) || (incoming().senderAvatarUrl is string && incoming().senderAvatarUrl.size() <= 200000)) &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+                         incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 500 &&
+                         incoming().type is string && incoming().type in ['LIKE', 'COMMENT', 'FOLLOW', 'MESSAGE', 'PURCHASE'] &&
+                         incoming().targetId is string && incoming().targetId.size() <= 128 &&
+                         (!('thumbnailUrl' in incoming()) || incoming().thumbnailUrl == null || (incoming().thumbnailUrl is string && incoming().thumbnailUrl.size() <= 200000)) &&
+                         incoming().isRead is bool &&
+                         isValidTimestamp(incoming().createdAt);
 
         allow update: if isOwner(userId) &&
                          isValidId(userId) &&
-                         isValidId(statusId) &&
-                         isValidCloudStatus(incoming(), userId) &&
-                         incoming().userId == existing().userId &&
-                         incoming().createdAt == existing().createdAt &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'mediaType', 'categoryBadge', 'viewsCount', 'updatedAt']);
+                         isValidId(notificationId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['isRead']) &&
+                         incoming().isRead is bool;
 
-        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(statusId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(notificationId);
       }
 
       match /blocked_users/{blockedUid} {
@@ -290,12 +441,56 @@ service cloud.firestore {
                                  incoming().blockedUid is string && incoming().blockedUid == blockedUid &&
                                  incoming().blockedUsername is string && incoming().blockedUsername.size() >= 1 && incoming().blockedUsername.size() <= 80 &&
                                  incoming().blockedDisplayName is string && incoming().blockedDisplayName.size() >= 1 && incoming().blockedDisplayName.size() <= 100 &&
-                                 (!('blockedAvatarUrl' in incoming()) || (incoming().blockedAvatarUrl is string && incoming().blockedAvatarUrl.size() <= 1000)) &&
+                                 (!('blockedAvatarUrl' in incoming()) || (incoming().blockedAvatarUrl is string && incoming().blockedAvatarUrl.size() <= 200000)) &&
                                  incoming().reason is string && incoming().reason.size() >= 1 && incoming().reason.size() <= 300 &&
                                  isValidTimestamp(incoming().createdAt) &&
                                  isValidTimestamp(incoming().updatedAt);
 
         allow delete: if isOwner(userId) && isValidId(userId) && isValidId(blockedUid);
+      }
+
+      match /saved_contacts/{contactId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(contactId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(contactId) &&
+                         isValidSavedContact(incoming(), userId, contactId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(contactId) &&
+                         isValidSavedContact(incoming(), userId, contactId) &&
+                         incoming().contactId == existing().contactId &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt;
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(contactId);
+      }
+
+      match /messaging_settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && settingId == 'auto_reply';
+        allow list: if isOwner(userId);
+
+        allow create, update: if isOwner(userId) &&
+                                 isValidId(userId) &&
+                                 settingId == 'auto_reply' &&
+                                 isValidAutoReplyConfig(incoming(), userId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && settingId == 'auto_reply';
+      }
+
+      match /conversation_prefs/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId);
+
+        allow create, update: if isOwner(userId) &&
+                                 isValidId(userId) &&
+                                 isValidId(conversationId) &&
+                                 isValidConversationPref(incoming(), userId, conversationId);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(conversationId);
       }
     }
 
@@ -443,6 +638,335 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt;
 
       allow delete: if isSuperAdmin() && isValidId(moduleId);
+    }
+
+    function isValidSavedContact(data, userId, contactId) {
+      return data.keys().hasAll([
+               'contactId', 'ownerUid', 'firstName', 'lastName', 'displayName',
+               'phoneNumber', 'countryDialCode', 'username', 'bio', 'avatarUrl',
+               'syncedToDevice', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'contactId', 'ownerUid', 'firstName', 'lastName', 'displayName',
+               'phoneNumber', 'countryDialCode', 'username', 'bio', 'avatarUrl',
+               'syncedToDevice', 'createdAt', 'updatedAt'
+             ]) &&
+             data.contactId is string && data.contactId == contactId &&
+             data.contactId.size() >= 1 && data.contactId.size() <= 128 &&
+             data.ownerUid is string && data.ownerUid == userId && data.ownerUid == request.auth.uid &&
+             data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 80 &&
+             data.lastName is string && data.lastName.size() <= 80 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 40 &&
+             data.countryDialCode is string && data.countryDialCode.size() <= 16 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 80 &&
+             data.bio is string && data.bio.size() <= 300 &&
+             data.avatarUrl is string && data.avatarUrl.size() <= 200000 &&
+             data.syncedToDevice is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRecoveryHandle(data, normalizedUsername) {
+      return data.keys().hasAll([
+               'uid', 'normalizedUsername', 'maskedEmailHint',
+               'hasPasswordAuth', 'hasGoogleAuth', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid', 'normalizedUsername', 'maskedEmailHint',
+               'hasPasswordAuth', 'hasGoogleAuth', 'updatedAt'
+             ]) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.normalizedUsername is string && data.normalizedUsername == normalizedUsername &&
+             data.maskedEmailHint is string &&
+             data.maskedEmailHint.size() >= 3 && data.maskedEmailHint.size() <= 120 &&
+             data.maskedEmailHint.matches('.*\\*.*') &&
+             data.hasPasswordAuth is bool &&
+             data.hasGoogleAuth is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 7. Privacy-Preserving Account Recovery Index: recovery_handles/{normalizedUsername}
+    // Single-document point lookup ONLY (allow list: false) containing exclusively a masked email hint
+    // and authentication provider flags so users can recover accounts by @username without exposing raw PII.
+    match /recovery_handles/{normalizedUsername} {
+      allow get: if isValidNormalizedUsername(normalizedUsername);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidNormalizedUsername(normalizedUsername) &&
+                       !exists(/databases/$(database)/documents/recovery_handles/$(normalizedUsername)) &&
+                       isValidRecoveryHandle(incoming(), normalizedUsername);
+
+      allow update: if isSignedIn() &&
+                       isValidNormalizedUsername(normalizedUsername) &&
+                       existing().uid == request.auth.uid &&
+                       incoming().uid == existing().uid &&
+                       incoming().normalizedUsername == existing().normalizedUsername &&
+                       isValidRecoveryHandle(incoming(), normalizedUsername);
+
+      allow delete: if isSignedIn() && existing().uid == request.auth.uid;
+    }
+
+    function isValidAutoReplyConfig(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'enabled', 'message', 'updatedAt']) &&
+             data.keys().hasOnly(['ownerUid', 'enabled', 'message', 'updatedAt']) &&
+             data.ownerUid is string && data.ownerUid == userId && data.ownerUid == request.auth.uid &&
+             data.enabled is bool &&
+             data.message is string && data.message.size() <= 300 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversationPref(data, userId, conversationId) {
+      return data.keys().hasAll([
+               'ownerUid', 'conversationId', 'pinned', 'pinnedAtMs',
+               'archived', 'archivedAtMs', 'muted', 'clearedBeforeMs',
+               'hiddenFromList', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'ownerUid', 'conversationId', 'pinned', 'pinnedAtMs',
+               'archived', 'archivedAtMs', 'muted', 'clearedBeforeMs',
+               'hiddenFromList', 'updatedAt'
+             ]) &&
+             data.ownerUid is string && data.ownerUid == userId && data.ownerUid == request.auth.uid &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.pinned is bool &&
+             data.pinnedAtMs is int && data.pinnedAtMs >= 0 &&
+             data.archived is bool &&
+             data.archivedAtMs is int && data.archivedAtMs >= 0 &&
+             data.muted is bool &&
+             data.clearedBeforeMs is int && data.clearedBeforeMs >= 0 &&
+             data.hiddenFromList is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll([
+               'uid', 'username', 'normalizedUsername', 'displayName',
+               'avatarUrl', 'coverUrl', 'bio', 'isVerified', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid', 'username', 'normalizedUsername', 'displayName',
+               'avatarUrl', 'coverUrl', 'bio', 'isVerified',
+               'followersCount', 'followingCount', 'isOnline', 'lastActiveAt', 'updatedAt'
+             ]) &&
+             data.uid is string && data.uid == userId && data.uid == request.auth.uid &&
+             data.username is string && data.username.size() >= 1 && data.username.size() <= 50 &&
+             data.normalizedUsername is string && data.normalizedUsername.size() >= 1 && data.normalizedUsername.size() <= 50 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.avatarUrl is string && data.avatarUrl.size() <= 200000 &&
+             data.coverUrl is string && data.coverUrl.size() <= 200000 &&
+             data.bio is string && data.bio.size() <= 500 &&
+             data.isVerified is bool &&
+             (
+               data.isVerified == false ||
+               (
+                 exists(/databases/$(database)/documents/users/$(userId)) &&
+                 get(/databases/$(database)/documents/users/$(userId)).data.isVerified == true
+               )
+             ) &&
+             (!('followersCount' in data) || (data.followersCount is int && data.followersCount >= 0)) &&
+             (!('followingCount' in data) || (data.followingCount is int && data.followingCount >= 0)) &&
+             (!('isOnline' in data) || data.isOnline is bool) &&
+             (!('lastActiveAt' in data) || (data.lastActiveAt is int && data.lastActiveAt >= 0)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFollowerCountDeltaUpdate(userId) {
+      return isSignedIn() &&
+             request.auth.uid != userId &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt']) &&
+             incoming().followersCount is int &&
+             incoming().followersCount >= 0 &&
+             isValidTimestamp(incoming().updatedAt) &&
+             (
+               (
+                 incoming().followersCount == ((('followersCount' in existing()) ? existing().followersCount : 0) + 1) &&
+                 !exists(/databases/$(database)/documents/follows/$(request.auth.uid + '--' + userId)) &&
+                 existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '--' + userId))
+               ) ||
+               (
+                 incoming().followersCount == ((('followersCount' in existing()) && existing().followersCount > 0) ? (existing().followersCount - 1) : 0) &&
+                 exists(/databases/$(database)/documents/follows/$(request.auth.uid + '--' + userId)) &&
+                 !existsAfter(/databases/$(database)/documents/follows/$(request.auth.uid + '--' + userId))
+               )
+             );
+    }
+
+    // 8. Public Profile Projection: public_profiles/{userId}
+    // Stores strictly non-PII public identity fields (avatarUrl, coverUrl, displayName, @username, bio)
+    // so contacts and conversations stay in sync across devices without ever exposing email or phoneNumber.
+    match /public_profiles/{userId} {
+      allow get, list: if isSignedIn() && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPublicProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) && (
+                       (isOwner(userId) && isValidPublicProfile(incoming(), userId)) ||
+                       isValidFollowerCountDeltaUpdate(userId)
+                     );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 8b. Follow Graph Collection: follows/{followId} where followId == "{followerUid}--{targetUid}"
+    match /follows/{followId} {
+      allow get, list: if isSignedIn() && isValidId(followId);
+
+      allow create: if isSignedIn() &&
+                       isValidId(followId) &&
+                       incoming().keys().hasAll(['followerUid', 'targetUid', 'createdAt']) &&
+                       incoming().keys().hasOnly([
+                         'followerUid', 'targetUid', 'followerName',
+                         'followerUsername', 'followerAvatarUrl', 'createdAt'
+                       ]) &&
+                       incoming().followerUid is string && incoming().followerUid == request.auth.uid &&
+                       incoming().targetUid is string && isValidId(incoming().targetUid) &&
+                       incoming().targetUid != request.auth.uid &&
+                       followId == (request.auth.uid + '--' + incoming().targetUid) &&
+                       (!('followerName' in incoming()) || (incoming().followerName is string && incoming().followerName.size() <= 80)) &&
+                       (!('followerUsername' in incoming()) || (incoming().followerUsername is string && incoming().followerUsername.size() <= 50)) &&
+                       (!('followerAvatarUrl' in incoming()) || (incoming().followerAvatarUrl is string && incoming().followerAvatarUrl.size() <= 200000)) &&
+                       isValidTimestamp(incoming().createdAt);
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(followId) && resource != null && existing().followerUid == request.auth.uid;
+    }
+
+    // 8c. Collection Group Read Access for shared statuses (respecting private "Sèlman mwen" statuses)
+    match /{path=**}/statuses/{statusId} {
+      allow get: if isSignedIn() && (
+                       existing().userId == request.auth.uid ||
+                       !('privacyAudience' in resource.data) ||
+                       existing().privacyAudience != 'Sèlman mwen'
+                     );
+      allow list: if isSignedIn() && (
+                        existing().userId == request.auth.uid ||
+                        existing().privacyAudience in ['Piblik', 'Tout kontak', 'Zanmi']
+                      );
+    }
+
+    function isDeterministicDmParticipant(conversationId) {
+      return isSignedIn() && (
+        conversationId.matches('^dm--' + request.auth.uid + '--[a-zA-Z0-9_]+$') ||
+        conversationId.matches('^dm--[a-zA-Z0-9_]+--' + request.auth.uid + '$')
+      );
+    }
+
+    function isValidConversationDoc(data, conversationId) {
+      return data.keys().hasAll([
+               'conversationId', 'participantIds', 'lastMessage', 'lastSenderId',
+               'lastMessageType', 'lastMessageAt', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'conversationId', 'participantIds', 'participantNames', 'participantUsernames',
+               'participantAvatars', 'participantCovers', 'lastMessage', 'lastSenderId',
+               'lastMessageType', 'lastMessageAt', 'deliveredTimestamps', 'readTimestamps',
+               'typingTimestamps', 'createdAt', 'updatedAt'
+             ]) &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.participantIds is list &&
+             data.participantIds.size() == 2 &&
+             data.participantIds[0] is string && data.participantIds[1] is string &&
+             data.participantIds[0] != data.participantIds[1] &&
+             request.auth.uid in data.participantIds &&
+             (!('participantNames' in data) || data.participantNames is map) &&
+             (!('participantUsernames' in data) || data.participantUsernames is map) &&
+             (!('participantAvatars' in data) || data.participantAvatars is map) &&
+             (!('participantCovers' in data) || data.participantCovers is map) &&
+             (!('deliveredTimestamps' in data) || data.deliveredTimestamps is map) &&
+             (!('readTimestamps' in data) || data.readTimestamps is map) &&
+             (!('typingTimestamps' in data) || data.typingTimestamps is map) &&
+             data.lastMessage is string && data.lastMessage.size() <= 4000 &&
+             data.lastSenderId is string && data.lastSenderId.size() <= 128 &&
+             data.lastMessageType is string && data.lastMessageType in [
+               'TEXT', 'PHOTO', 'VIDEO', 'DOCUMENT', 'VOICE', 'LOCATION', 'CONTACT'
+             ] &&
+             isValidTimestamp(data.lastMessageAt) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCloudMessage(data, conversationId, messageId) {
+      return data.keys().hasAll([
+               'messageId', 'conversationId', 'senderId', 'recipientId',
+               'text', 'mediaType', 'isAutoReply', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'messageId', 'conversationId', 'senderId', 'recipientId',
+               'text', 'mediaUrl', 'mediaType', 'isAutoReply', 'createdAt'
+             ]) &&
+             data.messageId is string && data.messageId == messageId &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.senderId is string && data.senderId == request.auth.uid &&
+             data.recipientId is string && data.recipientId != request.auth.uid &&
+             data.text is string && data.text.size() <= 4000 &&
+             (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 1500)) &&
+             data.mediaType is string && data.mediaType in [
+               'TEXT', 'PHOTO', 'VIDEO', 'DOCUMENT', 'VOICE', 'LOCATION', 'CONTACT'
+             ] &&
+             data.isAutoReply is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isParentConversationParticipant(conversationId) {
+      return isSignedIn() && (
+        (
+          exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds
+        ) || (
+          !exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+          isDeterministicDmParticipant(conversationId)
+        )
+      );
+    }
+
+    // 9. Direct User-to-User Conversations: conversations/{conversationId}
+    match /conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isSignedIn() && (
+                   (resource != null && request.auth.uid in existing().participantIds) ||
+                   (resource == null && isDeterministicDmParticipant(conversationId))
+                 );
+      allow list: if isSignedIn() && request.auth.uid in existing().participantIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(conversationId) &&
+                       isValidConversationDoc(incoming(), conversationId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(conversationId) &&
+                       request.auth.uid in existing().participantIds &&
+                       isValidConversationDoc(incoming(), conversationId) &&
+                       incoming().conversationId == existing().conversationId &&
+                       incoming().participantIds == existing().participantIds &&
+                       incoming().createdAt == existing().createdAt;
+
+      allow delete: if isSignedIn() &&
+                       isValidId(conversationId) &&
+                       resource != null &&
+                       request.auth.uid in existing().participantIds;
+
+      match /messages/{messageId} {
+        allow get, list: if isValidId(conversationId) && isParentConversationParticipant(conversationId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(conversationId) &&
+                         isValidId(messageId) &&
+                         existsAfter(/databases/$(database)/documents/conversations/$(conversationId)) &&
+                         request.auth.uid in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
+                         incoming().recipientId in getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds &&
+                         isValidCloudMessage(incoming(), conversationId, messageId);
+
+        allow update: if false;
+        allow delete: if isSignedIn() &&
+                         isValidId(conversationId) &&
+                         isValidId(messageId) && (
+                           existing().senderId == request.auth.uid ||
+                           isParentConversationParticipant(conversationId)
+                         );
+      }
     }
   }
 }
