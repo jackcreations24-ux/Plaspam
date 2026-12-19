@@ -27,6 +27,7 @@ import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.remote.PlaspamRealMessagingRepository
 import com.zoutiw.plaspam.data.remote.PlaspamRealSocialAndStatusRepository
 import com.zoutiw.plaspam.data.settings.SettingsManager
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -59,12 +60,17 @@ class PlaspamRepository(private val context: Context) {
     private val socialRepo = PlaspamRealSocialAndStatusRepository(appContext)
     private val realMessagingRepo = PlaspamRealMessagingRepository(appContext)
 
+    private val isClosed = AtomicBoolean(false)
+
     private fun uniqueId(prefix: String): String =
         "${prefix}_${System.currentTimeMillis()}_${idSequence.incrementAndGet()}"
 
     fun close() {
+        if (!isClosed.compareAndSet(false, true)) return
         runCatching { coroutineScope.cancel() }
-        runCatching { db.close() }
+        synchronized(PlaspamDatabaseHelper.recoveryLock) {
+            runCatching { db.close() }
+        }
     }
 
     private val cachedSessionSnapshot = runCatching {
@@ -99,7 +105,7 @@ class PlaspamRepository(private val context: Context) {
         val cover = snapshot.coverUrl.ifBlank {
             runCatching { SettingsManager.getInstance(appContext).getCustomCoverUrl(snapshot.uid).orEmpty() }.getOrDefault("")
         }.ifBlank { existing.coverUrl }
-        currentUser.value = existing.copy(
+        val updated = existing.copy(
             id = snapshot.uid,
             username = snapshot.username.ifBlank { existing.username },
             name = snapshot.displayName.ifBlank { existing.name },
@@ -108,6 +114,9 @@ class PlaspamRepository(private val context: Context) {
             isVerified = snapshot.isVerifiedBadge || existing.isVerified,
             coverUrl = cover
         )
+        if (updated != existing) {
+            currentUser.value = updated
+        }
     }
 
     private val statusesDelegate = PlaspamStatusesAndNotificationsDelegate(
@@ -120,7 +129,9 @@ class PlaspamRepository(private val context: Context) {
     private val liveRoomDelegate = PlaspamLiveRoomAndGiftsDelegate(
         dao = dao, currentUser = currentUser, uniqueId = ::uniqueId,
         onGiftAppliedToBattle = { roomId, sender, giftName, comboCount, totalCost, side ->
-            liveBattleDelegate.applyGiftToBattle(roomId, sender, giftName, comboCount, totalCost, side)
+            if (::liveBattleDelegate.isInitialized) {
+                liveBattleDelegate.applyGiftToBattle(roomId, sender, giftName, comboCount, totalCost, side)
+            }
         }
     )
 
@@ -181,12 +192,18 @@ class PlaspamRepository(private val context: Context) {
         livePKBattleByRoom = liveBattleDelegate.livePKBattleByRoom
 
         coroutineScope.launch {
-            PlaspamDatabaseHelper.validateIntegrityOnBackground(appContext, db)
+            PlaspamDatabaseHelper.validateIntegrityOnBackground(
+                appContext = appContext,
+                db = db,
+                isClosing = { isClosed.get() }
+            )
+            if (isClosed.get()) return@launch
             runCatching {
                 dao.deleteLegacyDemoPosts()
                 dao.deleteLegacyDemoMessages()
                 dao.deleteLegacyDemoNotifications()
             }
+            if (isClosed.get()) return@launch
             if (cachedSessionSnapshot == null) {
                 runCatching { SessionPersistenceManager(appContext).reconcileAndLoadSnapshot() }
                     .getOrNull()?.let { syncWithSessionSnapshot(it) }
@@ -203,21 +220,23 @@ class PlaspamRepository(private val context: Context) {
                 }
                 .collectLatest { cloudProfile ->
                     if (cloudProfile != null) {
-                        val current = currentUser.value
-                        val targetFollowers = cloudProfile.followersCount.toInt().coerceAtLeast(0)
-                        val targetFollowing = maxOf(cloudProfile.followingCount.toInt().coerceAtLeast(0), current.followingCount)
-                        val resolvedAvatar = if (current.avatarUrl.isBlank() && cloudProfile.avatarUrl.isNotBlank()) cloudProfile.avatarUrl else current.avatarUrl
-                        val resolvedCover = if (cloudProfile.coverUrl.isNotBlank() && (current.coverUrl.isBlank() || current.coverUrl.startsWith("file://"))) {
-                            SettingsManager.getInstance(appContext).setCustomCoverUrl(current.id, cloudProfile.coverUrl)
-                            cloudProfile.coverUrl
-                        } else current.coverUrl
-                        if (current.followersCount != targetFollowers || current.followingCount != targetFollowing ||
-                            current.avatarUrl != resolvedAvatar || current.coverUrl != resolvedCover
-                        ) {
-                            currentUser.value = current.copy(
-                                followersCount = targetFollowers, followingCount = targetFollowing,
-                                avatarUrl = resolvedAvatar, coverUrl = resolvedCover
-                            )
+                        runCatching {
+                            val current = currentUser.value
+                            val targetFollowers = cloudProfile.followersCount.toInt().coerceAtLeast(0)
+                            val targetFollowing = maxOf(cloudProfile.followingCount.toInt().coerceAtLeast(0), current.followingCount)
+                            val resolvedAvatar = if (current.avatarUrl.isBlank() && cloudProfile.avatarUrl.isNotBlank()) cloudProfile.avatarUrl else current.avatarUrl
+                            val resolvedCover = if (cloudProfile.coverUrl.isNotBlank() && (current.coverUrl.isBlank() || current.coverUrl.startsWith("file://"))) {
+                                SettingsManager.getInstance(appContext).setCustomCoverUrl(current.id, cloudProfile.coverUrl)
+                                cloudProfile.coverUrl
+                            } else current.coverUrl
+                            if (current.followersCount != targetFollowers || current.followingCount != targetFollowing ||
+                                current.avatarUrl != resolvedAvatar || current.coverUrl != resolvedCover
+                            ) {
+                                currentUser.value = current.copy(
+                                    followersCount = targetFollowers, followingCount = targetFollowing,
+                                    avatarUrl = resolvedAvatar, coverUrl = resolvedCover
+                                )
+                            }
                         }
                     }
                 }
@@ -279,7 +298,7 @@ class PlaspamRepository(private val context: Context) {
     }
     suspend fun purchaseKnowledge(post: Post): Boolean = feedDelegate.purchaseKnowledge(post)
     suspend fun addComment(postId: String, text: String, parentCommentId: String? = null) {
-        if (dao.getStatusById(postId) != null) statusesDelegate.addStatusComment(postId, text, parentCommentId)
+        if (runCatching { dao.getStatusById(postId) }.getOrNull() != null) statusesDelegate.addStatusComment(postId, text, parentCommentId)
         else feedDelegate.addComment(postId, text, parentCommentId)
     }
     fun likeComment(postId: String, commentId: String) = feedDelegate.likeComment(postId, commentId)

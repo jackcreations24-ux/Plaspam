@@ -69,7 +69,7 @@ internal fun PlaspamAppEffectsHost(
         onViewingStatusIdChange(null)
         onActiveConversationIdChange(convId)
         navController.navigateToTab(PlaspamDestination.MESSAGES)
-        repository.markConversationAsRead(convId)
+        runCatching { repository.markConversationAsRead(convId) }
         onConsumeDeepLinkConversation()
     }
 

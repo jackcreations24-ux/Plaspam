@@ -7,7 +7,6 @@ import androidx.compose.ui.text.style.TextAlign
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.repository.EmojiRepository
-import com.zoutiw.plaspam.data.repository.PlaspamRepository
 
 internal fun executeCreatePostPublish(
     context: Context,
@@ -40,6 +39,17 @@ internal fun executeCreatePostPublish(
         type: PostType
     ) -> Unit,
     onStartLiveBroadcast: ((title: String, description: String, topicTag: String) -> Unit)?,
+    publishUsefulIdeaStatus: (
+        title: String,
+        content: String,
+        mediaUrl: String?,
+        mediaType: String,
+        backgroundGradientIndex: Int,
+        categoryBadge: String,
+        privacyAudience: String,
+        fontStyleIndex: Int,
+        textAlignIndex: Int
+    ) -> Unit,
     onDismiss: () -> Unit
 ) {
     if (isLiveModeActive) {
@@ -83,16 +93,16 @@ internal fun executeCreatePostPublish(
             TextAlign.End -> 2
             else -> 0
         }
-        PlaspamRepository.getInstance(context).postUsefulIdeaAsync(
-            title = normalizedTitle,
-            content = normalizedContent,
-            mediaUrl = finalPortraitVideoUrl,
-            mediaType = "VIDEO",
-            backgroundGradientIndex = currentBgIndex,
-            categoryBadge = "Videyo Estati",
-            privacyAudience = audienceLevel,
-            fontStyleIndex = currentFontIndex,
-            textAlignIndex = statusAlignIndex
+        publishUsefulIdeaStatus(
+            normalizedTitle,
+            normalizedContent,
+            finalPortraitVideoUrl,
+            "VIDEO",
+            currentBgIndex,
+            "Videyo Estati",
+            audienceLevel,
+            currentFontIndex,
+            statusAlignIndex
         )
         Toast.makeText(context, "📱 Videyo pòtrè a pibliye sou Estati w otomatikman!", Toast.LENGTH_SHORT).show()
         onDismiss()
@@ -154,16 +164,16 @@ internal fun executeCreatePostPublish(
             val statusTitle = normalizedTitle.ifBlank {
                 if (hasColoredBg) "Ti Panse Enstriktif" else normalizedContent.take(50).ifBlank { "Ide Itil" }
             }
-            PlaspamRepository.getInstance(context).postUsefulIdeaAsync(
-                title = statusTitle,
-                content = normalizedContent,
-                mediaUrl = finalMediaUrl.ifBlank { null },
-                mediaType = finalType.name,
-                backgroundGradientIndex = currentBgIndex,
-                categoryBadge = finalCategory,
-                privacyAudience = audienceLevel,
-                fontStyleIndex = currentFontIndex,
-                textAlignIndex = statusAlignIndex
+            publishUsefulIdeaStatus(
+                statusTitle,
+                normalizedContent,
+                finalMediaUrl.ifBlank { null },
+                finalType.name,
+                currentBgIndex,
+                finalCategory,
+                audienceLevel,
+                currentFontIndex,
+                statusAlignIndex
             )
         }
 

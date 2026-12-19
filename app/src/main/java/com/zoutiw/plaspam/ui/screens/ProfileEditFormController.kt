@@ -1,10 +1,10 @@
 package com.zoutiw.plaspam.ui.screens
 
 import android.content.Context
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -16,17 +16,12 @@ import com.zoutiw.plaspam.data.model.UserRole
 import com.zoutiw.plaspam.data.model.UsernameValidationResult
 import com.zoutiw.plaspam.data.model.UsernameValidator
 import com.zoutiw.plaspam.data.remote.CloudUserProfile
-import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
-import com.zoutiw.plaspam.data.settings.SettingsManager
-import com.zoutiw.plaspam.domain.usecase.CheckUsernameAvailabilityUseCase
-import com.zoutiw.plaspam.domain.usecase.UpdateUserProfileUseCase
 import com.zoutiw.plaspam.domain.usecase.UsernameAvailabilityStatus
+import com.zoutiw.plaspam.profile.ProfileViewModel
 import com.zoutiw.plaspam.util.ProfilePhotoManager
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal class ProfileEditFormState(
     val cloudProfile: CloudUserProfile?,
@@ -64,32 +59,16 @@ internal fun rememberProfileEditFormState(
     showEditProfileSheet: Boolean,
     onCloseEditProfileSheet: () -> Unit,
     resolvedMedia: ResolvedProfileMediaState,
-    effectiveSettingsManager: SettingsManager,
-    firestoreRepository: PlaspamFirestoreRepository?,
+    profileViewModel: ProfileViewModel,
     onUpdateAvatar: (String) -> Unit,
     onUpdateCover: (String) -> Unit,
     onUpdateProfile: (name: String, username: String, bio: String, interests: List<String>) -> Unit
 ): ProfileEditFormState {
-    val checkUsernameAvailabilityUseCase = remember(firestoreRepository) {
-        firestoreRepository?.let { CheckUsernameAvailabilityUseCase(it) }
-    }
-    val updateUserProfileUseCase = remember(firestoreRepository, checkUsernameAvailabilityUseCase) {
-        if (firestoreRepository != null && checkUsernameAvailabilityUseCase != null) {
-            UpdateUserProfileUseCase(firestoreRepository, checkUsernameAvailabilityUseCase)
-        } else null
-    }
+    val cloudProfile by profileViewModel.cloudProfile.collectAsState()
+    val initialRateLimit = remember(user.id) { profileViewModel.readUsernameRateLimit(user.id) }
+    var localLastUsernameChangeMs by remember(user.id) { mutableLongStateOf(initialRateLimit.first) }
+    var localUsernameChangeCountMonth by remember(user.id) { mutableIntStateOf(initialRateLimit.second) }
 
-    val rateLimitPrefs = remember(context, user.id) {
-        context.getSharedPreferences("plaspam_username_limit_${user.id}", Context.MODE_PRIVATE)
-    }
-    var localLastUsernameChangeMs by remember(user.id) {
-        mutableLongStateOf(rateLimitPrefs.getLong("lastUsernameChangeMs", 0L))
-    }
-    var localUsernameChangeCountMonth by remember(user.id) {
-        mutableIntStateOf(rateLimitPrefs.getInt("usernameChangeCountMonth", 0))
-    }
-
-    var cloudProfile by remember { mutableStateOf<CloudUserProfile?>(null) }
     var isSavingProfile by remember { mutableStateOf(false) }
     var isCheckingUsername by remember { mutableStateOf(false) }
     var usernameAvailabilityStatus by remember { mutableStateOf<UsernameAvailabilityStatus?>(null) }
@@ -105,24 +84,15 @@ internal fun rememberProfileEditFormState(
 
     val applyNewAvatarImmediately: (String) -> Unit = { rawUri ->
         coroutineScope.launch {
-            val resolvedRaw = ProfilePhotoManager.resolveDisplayAvatar(rawUri)
-            val finalAvatar = if (resolvedRaw.startsWith("file://") || resolvedRaw.startsWith("content://")) {
-                withContext(Dispatchers.IO) {
-                    ProfilePhotoManager.compressAvatarToDataUri(context, Uri.parse(resolvedRaw))
-                } ?: resolvedRaw
-            } else resolvedRaw
+            val finalAvatar = profileViewModel.compressAvatarToDataUri(rawUri)
             editAvatarUrl = finalAvatar
             onUpdateAvatar(finalAvatar)
-            if (updateUserProfileUseCase != null) {
-                runCatching {
-                    updateUserProfileUseCase(
-                        displayName = user.name,
-                        rawUsername = user.username,
-                        bio = user.bio,
-                        profilePhoto = finalAvatar
-                    ).getOrNull()?.let { cloudProfile = it }
-                }
-            }
+            profileViewModel.saveProfileToCloud(
+                displayName = user.name,
+                rawUsername = user.username,
+                bio = user.bio,
+                profilePhoto = finalAvatar
+            )
             Toast.makeText(context, "Foto pwofil ou mete ajou!", Toast.LENGTH_SHORT).show()
         }
     }
@@ -154,10 +124,7 @@ internal fun rememberProfileEditFormState(
             editProfession = resolvedMedia.customProfession
             editInterests = user.interests.joinToString(", ")
             editProfileErrorMessage = null
-            if (firestoreRepository != null) {
-                runCatching { firestoreRepository.getUserIdentity().getOrNull() }
-                    .getOrNull()?.let { cloudProfile = it }
-            }
+            profileViewModel.refreshOwnCloudIdentity()
         }
     }
 
@@ -196,23 +163,17 @@ internal fun rememberProfileEditFormState(
             )
             return@LaunchedEffect
         }
-        if (checkUsernameAvailabilityUseCase != null) {
-            isCheckingUsername = true
-            delay(280L)
-            val status = checkUsernameAvailabilityUseCase(
-                rawUsername = cleanedInput,
-                currentProfile = cloudProfile,
-                currentUid = user.id,
-                fallbackRole = effectiveRole
-            )
-            isCheckingUsername = false
-            usernameAvailabilityStatus = if (status is UsernameAvailabilityStatus.Error) {
-                UsernameAvailabilityStatus.Available(cleanedInput, inputNormalized, remainingUsernameChangesThisMonth)
-            } else status
-        } else {
-            isCheckingUsername = false
-            usernameAvailabilityStatus = UsernameAvailabilityStatus.Available(cleanedInput, inputNormalized, remainingUsernameChangesThisMonth)
-        }
+        isCheckingUsername = true
+        delay(280L)
+        val status = profileViewModel.checkUsernameAvailability(
+            rawUsername = cleanedInput,
+            currentUid = user.id,
+            fallbackRole = effectiveRole
+        )
+        isCheckingUsername = false
+        usernameAvailabilityStatus = if (status == null || status is UsernameAvailabilityStatus.Error) {
+            UsernameAvailabilityStatus.Available(cleanedInput, inputNormalized, remainingUsernameChangesThisMonth)
+        } else status
     }
 
     val submitProfileEdits: () -> Unit = submit@{
@@ -234,47 +195,36 @@ internal fun rememberProfileEditFormState(
         coroutineScope.launch {
             isSavingProfile = true
             editProfileErrorMessage = null
-            val rawAvatarToSave = ProfilePhotoManager.resolveDisplayAvatar(editAvatarUrl)
-            val resolvedAvatarToSave = if (rawAvatarToSave.startsWith("file://") || rawAvatarToSave.startsWith("content://")) {
-                withContext(Dispatchers.IO) { ProfilePhotoManager.compressAvatarToDataUri(context, Uri.parse(rawAvatarToSave)) } ?: rawAvatarToSave
-            } else rawAvatarToSave
+            val resolvedAvatarToSave = profileViewModel.compressAvatarToDataUri(editAvatarUrl)
             editAvatarUrl = resolvedAvatarToSave
             try {
-                if (updateUserProfileUseCase != null) {
-                    val result = updateUserProfileUseCase(cleanName, valid.username, cleanBio, resolvedAvatarToSave)
-                    val err = result.exceptionOrNull()
-                    if (err != null) {
-                        val msg = err.localizedMessage.orEmpty()
-                        if (!msg.contains("authenticated", ignoreCase = true)) {
-                            editProfileErrorMessage = msg.ifBlank { "Nou pa t kapab sove pwofil la." }
-                            isSavingProfile = false
-                            return@launch
-                        }
-                    } else {
-                        cloudProfile = result.getOrNull()
+                val result = profileViewModel.saveProfileToCloud(cleanName, valid.username, cleanBio, resolvedAvatarToSave)
+                val err = result?.exceptionOrNull()
+                if (err != null) {
+                    val msg = err.localizedMessage.orEmpty()
+                    if (!msg.contains("authenticated", ignoreCase = true)) {
+                        editProfileErrorMessage = msg.ifBlank { "Nou pa t kapab sove pwofil la." }
+                        isSavingProfile = false
+                        return@launch
                     }
                 }
                 if (isUsernameChanged) {
-                    val updatedCount = (effectiveChangesUsedThisMonth + 1).coerceAtMost(CloudUserProfile.MAX_USERNAME_CHANGES_PER_MONTH)
-                    val changeTimeMs = System.currentTimeMillis()
-                    localLastUsernameChangeMs = changeTimeMs
-                    localUsernameChangeCountMonth = updatedCount
-                    rateLimitPrefs.edit().putLong("lastUsernameChangeMs", changeTimeMs).putInt("usernameChangeCountMonth", updatedCount).apply()
+                    val updated = profileViewModel.recordUsernameChange(user.id, effectiveChangesUsedThisMonth + 1)
+                    localLastUsernameChangeMs = updated.first
+                    localUsernameChangeCountMonth = updated.second
                 }
                 val cleanLoc = editLocation.trim()
                 val cleanProf = editProfession.trim()
                 resolvedMedia.onUpdateCustomLocation(cleanLoc)
                 resolvedMedia.onUpdateCustomProfession(cleanProf)
-                effectiveSettingsManager.setCustomLocation(user.id, cleanLoc)
-                effectiveSettingsManager.setCustomProfession(user.id, cleanProf)
+                profileViewModel.saveCustomLocation(user.id, cleanLoc)
+                profileViewModel.saveCustomProfession(user.id, cleanProf)
                 resolvedMedia.customCoverUri?.let { uriToPersist ->
-                    val finalCover = if (uriToPersist.startsWith("file://") || uriToPersist.startsWith("content://")) {
-                        withContext(Dispatchers.IO) { ProfilePhotoManager.compressCoverToDataUri(context, Uri.parse(uriToPersist)) } ?: uriToPersist
-                    } else uriToPersist
+                    val finalCover = profileViewModel.compressCoverToDataUri(uriToPersist)
                     resolvedMedia.onUpdateCustomCoverUri(finalCover)
-                    effectiveSettingsManager.setCustomCoverUrl(user.id, finalCover)
+                    profileViewModel.saveCustomCover(user.id, finalCover)
                     onUpdateCover(finalCover)
-                    coroutineScope.launch { firestoreRepository?.updateCoverPhotoUrl(finalCover) }
+                    profileViewModel.updateCoverInCloud(finalCover)
                 }
                 onUpdateAvatar(resolvedAvatarToSave)
                 onUpdateProfile(cleanName, valid.username, cleanBio, tags)

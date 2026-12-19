@@ -43,13 +43,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         null
     }
 
-    private val accountSecurityDelegate: PlaspamAccountSecurityDelegate by lazy {
-        PlaspamAccountSecurityDelegate(
-            auth = auth,
-            recoveryRepository = contactsAndRecoveryRepository
-        )
-    }
-
     private val localPrefs = application.applicationContext.getSharedPreferences(
         PLASPAM_VERIFIED_IDENTITY_PREFS,
         Context.MODE_PRIVATE
@@ -59,6 +52,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState: MutableStateFlow<AuthUiState> = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    private val recoveryController: AuthAccountRecoveryController by lazy {
+        AuthAccountRecoveryController(
+            auth = auth,
+            recoveryRepository = contactsAndRecoveryRepository,
+            uiState = _uiState,
+            scope = viewModelScope,
+            onEmailPasswordAuthSuccess = ::onAuthSuccess
+        )
+    }
 
     private lateinit var onboardingDelegate: PlaspamAuthOnboardingProfileDelegate
 
@@ -80,7 +83,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     private val credentialDelegate: PlaspamAuthCredentialAndBiometricDelegate
 
+    @Volatile
+    private var initialReconciliationComplete: Boolean = false
+    @Volatile
+    private var isCleared: Boolean = false
+
     private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+        if (!initialReconciliationComplete || isCleared) return@AuthStateListener
         val user = firebaseAuth.currentUser
         if (user == null) {
             sessionDelegate.cancelIdentityObserver()
@@ -88,6 +97,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             val hasActivePersistedSession = state.step == AuthStep.AUTHENTICATED &&
                 !state.currentUserId.isNullOrBlank()
             val isInUnauthenticatedSubFlow = state.step in setOf(
+                AuthStep.LOADING,
                 AuthStep.WELCOME,
                 AuthStep.SIGN_IN,
                 AuthStep.ACCOUNT_RECOVERY,
@@ -112,9 +122,10 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.value.step == AuthStep.SIGN_IN ||
             _uiState.value.step == AuthStep.ACCOUNT_RECOVERY
         ) {
-            _uiState.value = _uiState.value.copy(
-                hasPasswordAuth = accountSecurityDelegate.hasPasswordProvider()
-            )
+            val hasPassword = recoveryController.hasPasswordProvider()
+            if (_uiState.value.hasPasswordAuth != hasPassword) {
+                _uiState.value = _uiState.value.copy(hasPasswordAuth = hasPassword)
+            }
             sessionDelegate.evaluateAuthenticatedUserSession(user)
             syncRecoveryHandleInBackground()
         }
@@ -151,27 +162,33 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
         credentialDelegate.checkBiometricAvailability()
 
-        runCatching { auth?.addAuthStateListener(authStateListener) }
-        val initialUser = runCatching { auth?.currentUser }.getOrNull()
         if (cachedUiState != null) {
+            initialReconciliationComplete = true
+            runCatching { auth?.addAuthStateListener(authStateListener) }
+            val initialUser = runCatching { auth?.currentUser }.getOrNull()
             if (initialUser != null) {
                 runCatching { sessionDelegate.evaluateAuthenticatedUserSession(initialUser) }
             }
             sessionDelegate.cachedInitialSnapshot = null
         } else {
-            // Reconcile disk/Keystore snapshot asynchronously so cold start and process reopen never block UI frames
+            // Reconcile disk/Keystore snapshot asynchronously before attaching authStateListener to avoid startup race
             viewModelScope.launch {
                 val reconciledState = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     runCatching { sessionDelegate.buildInitialAuthUiState() }
                         .onFailure { t -> Log.e("AuthViewModel", "Failed to build initial auth state", t) }
                         .getOrDefault(AuthUiState(step = AuthStep.WELCOME, isLoading = false))
                 }
+                if (isCleared) return@launch
                 _uiState.value = reconciledState
                 val restored = runCatching {
                     sessionDelegate.restorePersistedSessionIfPresent(
                         preloadedSnapshot = sessionDelegate.cachedInitialSnapshot
                     )
                 }.getOrDefault(false)
+
+                if (isCleared) return@launch
+                initialReconciliationComplete = true
+                runCatching { auth?.addAuthStateListener(authStateListener) }
 
                 val activeUser = runCatching { auth?.currentUser }.getOrNull()
                 if (activeUser != null) {
@@ -329,7 +346,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         if (user != null) {
             if (chosenCountry != null) {
                 runCatching {
-                    val settings = SettingsManager(getApplication())
+                    val settings = SettingsManager.getInstance(getApplication())
                     if (settings.getCustomLocation(user.uid).isNullOrBlank()) {
                         settings.setCustomLocation(user.uid, chosenCountry.name)
                     }
@@ -371,109 +388,53 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
     fun logout(context: Context? = null) = credentialDelegate.logout(context)
 
-    fun refreshPasswordProviderStatus(): Boolean {
-        val linked = accountSecurityDelegate.hasPasswordProvider()
-        _uiState.value = _uiState.value.copy(hasPasswordAuth = linked)
-        return linked
-    }
+    fun refreshPasswordProviderStatus(): Boolean = recoveryController.refreshPasswordProviderStatus()
 
-    fun currentAccountEmail(): String {
-        return accountSecurityDelegate.currentEmail().ifBlank { _uiState.value.email }
-    }
+    fun currentAccountEmail(): String = recoveryController.currentAccountEmail()
 
-    fun syncRecoveryHandleInBackground(explicitUsername: String? = null) {
-        viewModelScope.launch {
-            val uname = (explicitUsername ?: _uiState.value.usernameInput).trim().removePrefix("@")
-            if (uname.length >= 3) {
-                accountSecurityDelegate.syncCurrentUserRecoveryHandle(uname)
-            }
-        }
-    }
+    fun syncRecoveryHandleInBackground(explicitUsername: String? = null) =
+        recoveryController.syncRecoveryHandleInBackground(explicitUsername)
 
     fun createAccountPassword(
         newPassword: String,
         confirmPassword: String,
         onResult: (PasswordActionResult) -> Unit
-    ) {
-        viewModelScope.launch {
-            val username = _uiState.value.usernameInput
-            val result = accountSecurityDelegate.createPassword(newPassword, confirmPassword, username)
-            if (result is PasswordActionResult.Success) {
-                _uiState.value = _uiState.value.copy(hasPasswordAuth = true)
-            }
-            onResult(result)
-        }
-    }
+    ) = recoveryController.createAccountPassword(newPassword, confirmPassword, onResult)
 
     fun changeAccountPassword(
         currentPassword: String,
         newPassword: String,
         confirmPassword: String,
         onResult: (PasswordActionResult) -> Unit
-    ) {
-        viewModelScope.launch {
-            val username = _uiState.value.usernameInput
-            val result = accountSecurityDelegate.changePassword(
-                currentPassword = currentPassword,
-                newPassword = newPassword,
-                confirmPassword = confirmPassword,
-                username = username
-            )
-            if (result is PasswordActionResult.Success) {
-                _uiState.value = _uiState.value.copy(hasPasswordAuth = true)
-            }
-            onResult(result)
-        }
-    }
+    ) = recoveryController.changeAccountPassword(currentPassword, newPassword, confirmPassword, onResult)
 
     fun reauthenticateWithGoogleIdToken(
         idToken: String,
         onResult: (Result<Unit>) -> Unit
-    ) {
-        viewModelScope.launch {
-            val res = accountSecurityDelegate.reauthenticateWithGoogleIdToken(idToken)
-            onResult(res)
-        }
-    }
+    ) = recoveryController.reauthenticateWithGoogleIdToken(idToken, onResult)
 
     fun initiateAccountRecovery(
         emailOrUsername: String,
         onResult: (AccountRecoveryLookupResult) -> Unit
-    ) {
-        viewModelScope.launch {
-            val res = accountSecurityDelegate.initiateRecoveryByEmailOrUsername(emailOrUsername)
-            onResult(res)
-        }
-    }
+    ) = recoveryController.initiateAccountRecovery(emailOrUsername, onResult)
 
     fun sendRecoveryEmail(
         email: String,
         onResult: (AccountRecoveryLookupResult) -> Unit
-    ) {
-        viewModelScope.launch {
-            val res = accountSecurityDelegate.sendRecoveryEmail(email)
-            onResult(res)
-        }
-    }
+    ) = recoveryController.sendRecoveryEmail(email, onResult)
 
     fun signInWithEmailPassword(
         email: String,
         password: String,
         onResult: (Result<Unit>) -> Unit
-    ) {
-        viewModelScope.launch {
-            val res = accountSecurityDelegate.signInWithEmailAndPassword(email, password)
-            if (res.isSuccess) {
-                onAuthSuccess()
-            }
-            onResult(res)
-        }
-    }
+    ) = recoveryController.signInWithEmailPassword(email, password, onResult)
 
     override fun onCleared() {
         super.onCleared()
+        isCleared = true
+        initialReconciliationComplete = false
         sessionDelegate.cancelIdentityObserver()
         onboardingDelegate.cancelUsernameCheck()
-        auth?.removeAuthStateListener(authStateListener)
+        runCatching { auth?.removeAuthStateListener(authStateListener) }
     }
 }

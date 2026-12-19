@@ -26,7 +26,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zoutiw.plaspam.auth.AuthStep
 import com.zoutiw.plaspam.auth.AuthViewModel
-import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
+import com.zoutiw.plaspam.messaging.MessagingViewModel
+import com.zoutiw.plaspam.messaging.rememberMessagingViewModel
 import com.zoutiw.plaspam.data.model.AppSettings
 import com.zoutiw.plaspam.data.model.LiveRoomSession
 import com.zoutiw.plaspam.data.model.Post
@@ -42,6 +43,7 @@ import com.zoutiw.plaspam.ui.components.VoiceSearchDialog
 import com.zoutiw.plaspam.ui.navigation.rememberPlaspamNavController
 import com.zoutiw.plaspam.ui.screens.AuthScreen
 import com.zoutiw.plaspam.util.PlaspamDeepLinkTarget
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 
@@ -75,7 +77,13 @@ fun PlaspamMainApp(
     }
 
     val playbackViewModel: PlaybackViewModel = playbackViewModelOverride ?: viewModel()
-    val coroutineScope = rememberCoroutineScope()
+    val messagingViewModel: MessagingViewModel = rememberMessagingViewModel()
+    val uiScopeErrorHandler = remember {
+        CoroutineExceptionHandler { _, throwable ->
+            android.util.Log.e("PlaspamMainApp", "Uncaught UI coroutine error", throwable)
+        }
+    }
+    val coroutineScope = rememberCoroutineScope { uiScopeErrorHandler }
     val repository = remember { PlaspamRepository.getInstance(activity.applicationContext) }
     val firestoreRepository = remember(authState.currentUserId) {
         runCatching { PlaspamFirestoreRepository(activity.applicationContext) }.getOrNull()
@@ -84,7 +92,8 @@ fun PlaspamMainApp(
     val playbackState by playbackViewModel.uiState.collectAsState()
     val posts by repository.postsFlow.collectAsState(initial = emptyList())
     val followingIds by repository.followingIdsFlow.collectAsState(initial = emptySet())
-    val blockedUsers by (settingsManager?.blockedUsers ?: flowOf(emptyList())).collectAsState(initial = emptyList())
+    val emptyBlockedFlow = remember { flowOf(emptyList<com.zoutiw.plaspam.data.model.BlockedUserRecord>()) }
+    val blockedUsers by (settingsManager?.blockedUsers ?: emptyBlockedFlow).collectAsState(initial = emptyList())
     val visiblePosts = remember(posts, blockedUsers) {
         val blockedIds = blockedUsers.map { it.blockedUid }.toSet()
         if (blockedIds.isEmpty()) posts else posts.filter { it.author.id !in blockedIds }
@@ -116,7 +125,7 @@ fun PlaspamMainApp(
             val uid = authState.currentUserId
             if (!uid.isNullOrBlank()) {
                 val baseUser = repository.currentUser.value
-                repository.currentUser.value = baseUser.copy(
+                val updatedUser = baseUser.copy(
                     id = uid,
                     name = authState.displayName.ifBlank { baseUser.name },
                     username = authState.usernameInput.ifBlank { authState.email.substringBefore("@") }.ifBlank { baseUser.username },
@@ -125,6 +134,9 @@ fun PlaspamMainApp(
                     bio = authState.bioInput.ifBlank { baseUser.bio },
                     isVerified = authState.isVerifiedBadge || baseUser.isVerified
                 )
+                if (updatedUser != baseUser) {
+                    repository.currentUser.value = updatedUser
+                }
             }
         }
     }
@@ -228,12 +240,14 @@ fun PlaspamMainApp(
     }
 
     val currentConvId = activeConversationId
-    val activeMessages by (if (currentConvId != null) repository.getMessages(currentConvId) else flowOf(emptyList()))
-        .collectAsState(initial = emptyList())
+    val activeMessagesFlow = remember(repository, currentConvId) {
+        if (currentConvId != null) repository.getMessages(currentConvId) else flowOf(emptyList())
+    }
+    val activeMessages by activeMessagesFlow.collectAsState(initial = emptyList())
     val unreadNotifsCount = remember(notifications) { notifications.count { !it.isRead } }
-    val readConversationsSnapshot = PlaspamChatStateStore.readConversationState.size
+    val readConversationsSnapshot = messagingViewModel.readStateVersion()
     val unreadMessagesCount = remember(conversations, readConversationsSnapshot) {
-        PlaspamChatStateStore.applyReadState(conversations).sumOf { it.unreadCount }
+        messagingViewModel.applyReadState(conversations).sumOf { it.unreadCount }
     }
 
     if (PlaspamFullScreenModalHost(

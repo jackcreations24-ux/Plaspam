@@ -51,13 +51,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.EmojiCategory
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
@@ -75,8 +74,7 @@ fun PostReactionPickerOverlay(
     onSelectReaction: (PostReactionOption) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
-    val emojiRepository = remember { EmojiRepository.getInstance(context) }
+    val emojiRepository = rememberAssetCatalogViewModel().emojiRepository
     val allEmojis by emojiRepository.emojis.collectAsState()
     var isExpandedCatalog by remember { mutableStateOf(false) }
     var activeCategory by remember { mutableStateOf(EmojiCategory.ALL) }

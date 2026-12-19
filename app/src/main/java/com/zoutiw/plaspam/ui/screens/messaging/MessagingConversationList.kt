@@ -27,13 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
-import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.ConversationCategory
 import com.zoutiw.plaspam.data.model.StatusItem
 import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.messaging.MessagingViewModel
+import com.zoutiw.plaspam.messaging.rememberMessagingViewModel
 import com.zoutiw.plaspam.ui.components.StatusSubmissionPayload
 import com.zoutiw.plaspam.util.ChatMessagePreviewFormatter
 
@@ -60,6 +60,7 @@ fun ConversationListView(
     onDeleteAndResetConversationsForEveryone: (Set<String>) -> Unit = {},
     onEditStatus: ((StatusEditPayload) -> Unit)? = null,
     onDeleteStatus: ((String) -> Unit)? = null,
+    messagingViewModel: MessagingViewModel = rememberMessagingViewModel(),
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -95,34 +96,31 @@ fun ConversationListView(
     val viewedStatusMap = remember { mutableStateMapOf<String, Boolean>() }
     var locallyPostedStatuses by remember { mutableStateOf<List<StatusItem>>(emptyList()) }
 
-    remember(context) {
-        ChatDraftLocalStore.getDeletedConversationIds(context)
-        ChatDraftLocalStore.getPinnedConversationIds(context)
-        ChatDraftLocalStore.getArchivedConversationIds(context)
-        true
-    }
-    val deletedConvIds by ChatDraftLocalStore.deletedConversationIdsFlow.collectAsStateWithLifecycle()
-    val pinnedConvIds by ChatDraftLocalStore.pinnedConversationIdsFlow.collectAsStateWithLifecycle()
-    val archivedConvIds by ChatDraftLocalStore.archivedConversationIdsFlow.collectAsStateWithLifecycle()
-    val muteConfigsMap by ChatDraftLocalStore.muteConfigsFlow.collectAsStateWithLifecycle()
+    val deletedConvIds by messagingViewModel.deletedConversationIds.collectAsStateWithLifecycle()
+    val pinnedConvIds by messagingViewModel.pinnedConversationIds.collectAsStateWithLifecycle()
+    val archivedConvIds by messagingViewModel.archivedConversationIds.collectAsStateWithLifecycle()
+    val muteConfigsMap by messagingViewModel.muteConfigsMap.collectAsStateWithLifecycle()
+    val draftsMap by messagingViewModel.draftsMap.collectAsStateWithLifecycle()
+    val voiceDraftsMap by messagingViewModel.voiceDraftsMap.collectAsStateWithLifecycle()
+    val contactCustomInfoMap by messagingViewModel.contactCustomInfoMap.collectAsStateWithLifecycle()
 
-    val readStateVersion = PlaspamChatStateStore.readConversationState.size
+    val readStateVersion = messagingViewModel.readStateVersion()
     val effectiveConversations = remember(
         conversations, deletedConvIds, pinnedConvIds, archivedConvIds, muteConfigsMap, readStateVersion
     ) {
-        PlaspamChatStateStore.applyReadState(conversations)
+        messagingViewModel.applyReadState(conversations)
             .filter { it.id !in deletedConvIds }
             .map { conv ->
                 val effectiveArchived = conv.id in archivedConvIds
                 val effectivePinned = !effectiveArchived && (conv.id in pinnedConvIds)
                 val effectivePinnedAt = if (effectivePinned) {
-                    ChatDraftLocalStore.getConversationPinnedAtMs(context, conv.id)
+                    messagingViewModel.getConversationPinnedAtMs(conv.id)
                         .takeIf { it > 0L } ?: conv.pinnedAtMs
                 } else {
                     0L
                 }
                 val effectiveMuted = (muteConfigsMap[conv.id]
-                    ?: ChatDraftLocalStore.getConversationMuteConfig(context, conv.id, conv.isMuted))
+                    ?: messagingViewModel.getConversationMuteConfig(conv.id, conv.isMuted))
                     .isCurrentlyActive()
                 conv.copy(
                     isPinned = effectivePinned,
@@ -199,7 +197,7 @@ fun ConversationListView(
         if (isSelectionMode) {
             toggleConversationSelection(conv.id)
         } else {
-            PlaspamChatStateStore.markConversationRead(conv.id)
+            messagingViewModel.markConversationRead(conv.id)
             onSelectConversation(conv.id)
         }
     }
@@ -317,7 +315,16 @@ fun ConversationListView(
                 },
                 onConversationTap = handleConversationTap,
                 onConversationLongClick = toggleConversationSelection,
-                onAvatarClick = onAvatarClick
+                onAvatarClick = onAvatarClick,
+                customInfoProvider = { convId ->
+                    contactCustomInfoMap[convId] ?: messagingViewModel.getContactCustomInfo(convId)
+                },
+                draftProvider = { convId ->
+                    draftsMap[convId] ?: messagingViewModel.getDraft(convId)
+                },
+                voiceDraftProvider = { convId ->
+                    voiceDraftsMap[convId] ?: messagingViewModel.getVoiceDraft(convId)
+                }
             )
         }
 

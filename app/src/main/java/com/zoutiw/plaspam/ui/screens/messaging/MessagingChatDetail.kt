@@ -5,20 +5,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.messaging.MessagingViewModel
+import com.zoutiw.plaspam.messaging.rememberMessagingViewModel
 import com.zoutiw.plaspam.ui.components.ChatConversationQrScreen
 import com.zoutiw.plaspam.ui.components.ChatVoiceRecorderSession
 import com.zoutiw.plaspam.ui.components.extractCustomImageUriFromChatBackground
@@ -26,16 +22,6 @@ import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
 import com.zoutiw.plaspam.ui.theme.LocalAppLanguage
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.launch
-
-sealed class PendingChatLaunchAction {
-    data object Search : PendingChatLaunchAction()
-    data object Mute : PendingChatLaunchAction()
-    data object QrCode : PendingChatLaunchAction()
-    data object ChangeBackground : PendingChatLaunchAction()
-    data object ClearMessages : PendingChatLaunchAction()
-    data class JumpToMessage(val messageId: String) : PendingChatLaunchAction()
-    data class MediaViewer(val mediaUrl: String, val mediaType: String) : PendingChatLaunchAction()
-}
 
 @Composable
 fun ChatDetailView(
@@ -63,6 +49,7 @@ fun ChatDetailView(
     onSyncBlockUserToAccount: ((user: User, isNowBlocked: Boolean) -> Unit)? = null,
     pendingLaunchAction: PendingChatLaunchAction? = null,
     onConsumePendingLaunchAction: () -> Unit = {},
+    messagingViewModel: MessagingViewModel = rememberMessagingViewModel(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -72,103 +59,40 @@ fun ChatDetailView(
     val activeConvId = conversation?.id ?: "global_chat_draft"
     val isPartnerOnline = conversation?.isOnline ?: conversation?.participant?.isOnline ?: false
     val isPartnerTyping = conversation?.isTyping ?: false
-
-    var showInChatCameraOverlay by remember { mutableStateOf(false) }
-    var showMenu by remember { mutableStateOf(false) }
-    var showChangeBgSheet by remember { mutableStateOf(false) }
-    var isChatSearchActive by remember(activeConvId) { mutableStateOf(false) }
-    var chatSearchQuery by remember(activeConvId) { mutableStateOf("") }
-    var activeMatchPointer by remember(activeConvId) { mutableStateOf(0) }
-    val chatSearchFocusRequester = remember { FocusRequester() }
-    val composerFocusRequester = remember { FocusRequester() }
-    var activeChatBgSpec by remember(activeConvId) {
-        mutableStateOf(ChatDraftLocalStore.getChatBackground(context, activeConvId))
-    }
-    var chatBgDoodlesEnabled by remember(activeConvId) {
-        mutableStateOf(ChatDraftLocalStore.getChatBackgroundDoodlesEnabled(context, activeConvId))
-    }
-    var selectedMessageIds by remember(activeConvId) { mutableStateOf<List<String>>(emptyList()) }
-    var replyingToMessage by remember(activeConvId) { mutableStateOf<Message?>(null) }
-    var showForwardContactsModal by remember(activeConvId) { mutableStateOf(false) }
-    var showQrCodeScreen by remember(activeConvId) { mutableStateOf(false) }
-    var showClearAllMessagesDialog by remember(activeConvId) { mutableStateOf(false) }
-    var showMuteNotificationsModal by remember(activeConvId) { mutableStateOf(false) }
-    var showContactInfoModal by remember(activeConvId) { mutableStateOf(false) }
-    var showDeleteConversationDialog by remember(activeConvId) { mutableStateOf(false) }
-    var contactCustomInfo by remember(activeConvId) {
-        mutableStateOf(ChatDraftLocalStore.getContactCustomInfo(context, activeConvId))
-    }
-    val partnerDisplayName = contactCustomInfo.effectiveDisplayName(
+    val voiceSession = remember { ChatVoiceRecorderSession(context) }
+    val ui = rememberChatDetailUiState(
+        activeConvId = activeConvId,
+        conversation = conversation,
+        initialLabImageUri = initialLabImageUri,
+        initialPendingAttachment = initialPendingAttachment,
+        voiceSession = voiceSession,
+        messagingViewModel = messagingViewModel
+    )
+    val partnerDisplayName = ui.contactCustomInfo.effectiveDisplayName(
         conversation?.participant?.name ?: "Kontak Plaspam"
     )
-    var muteConfig by remember(activeConvId) {
-        mutableStateOf(
-            ChatDraftLocalStore.getConversationMuteConfig(
-                context = context,
-                conversationId = activeConvId,
-                defaultMuted = conversation?.isMuted == true
-            )
-        )
-    }
-    var phoneNotifSyncState by remember(activeConvId, muteConfig) {
-        mutableStateOf(
-            ChatDraftLocalStore.getPhoneNotificationSyncState(
-                context = context,
-                conversationId = activeConvId,
-                conversationTitle = partnerDisplayName,
-                defaultMuted = conversation?.isMuted == true
-            )
-        )
-    }
-    var headerNotice by remember { mutableStateOf<String?>(null) }
-    var headerNoticeRequiresSettings by remember { mutableStateOf(false) }
-    var hasPromptedAudioPerm by remember { mutableStateOf(false) }
-    var hasPromptedLocationPerm by remember { mutableStateOf(false) }
-    var favoriteMessageIds by remember(activeConvId) {
-        mutableStateOf(ChatDraftLocalStore.getFavoriteMessageIds(context, activeConvId))
-    }
-    var lockedMessageIds by remember(activeConvId) {
-        mutableStateOf(ChatDraftLocalStore.getLockedMessageIds(context, activeConvId))
-    }
-    var messageReactions by remember(activeConvId) {
-        mutableStateOf(ChatDraftLocalStore.getMessageReactions(context, activeConvId))
-    }
-    var attachmentPanelOpen by remember { mutableStateOf(false) }
-    var emojiSheetOpen by remember { mutableStateOf(false) }
-    var viewingMediaUrl by remember { mutableStateOf<String?>(null) }
-    var viewingMediaType by remember { mutableStateOf<String?>(null) }
-    var showLocationDialog by remember { mutableStateOf(false) }
-    var showContactsScreen by remember { mutableStateOf(false) }
-    var pendingLabImageUri by remember(initialLabImageUri) { mutableStateOf<Uri?>(initialLabImageUri) }
-    var pendingLabVideoUri by remember { mutableStateOf<Uri?>(null) }
-    var pendingAttachment by remember(initialPendingAttachment) {
-        mutableStateOf<PendingChatAttachment?>(initialPendingAttachment)
-    }
-    val voiceSession = remember { ChatVoiceRecorderSession(context) }
 
     val triggerCameraCapture: () -> Unit = {
         keyboardController?.hide()
-        attachmentPanelOpen = false
-        emojiSheetOpen = false
-        showInChatCameraOverlay = true
+        ui.attachmentPanelOpen = false
+        ui.emojiSheetOpen = false
+        ui.showInChatCameraOverlay = true
     }
-    val triggerContactPick: () -> Unit = { showContactsScreen = true }
+    val triggerContactPick: () -> Unit = { ui.showContactsScreen = true }
 
     ChatDetailLifecycleAndVoiceEffects(
         activeConvId = activeConvId,
         partnerDisplayName = partnerDisplayName,
         conversation = conversation,
-        headerNotice = headerNotice,
+        headerNotice = ui.headerNotice,
         voiceSession = voiceSession,
         onMarkRead = onMarkRead,
         onUpdateMuteAndPhoneState = { cfg, phone ->
-            muteConfig = cfg
-            phoneNotifSyncState = phone
+            ui.muteConfig = cfg
+            ui.phoneNotifSyncState = phone
         },
-        onClearHeaderNotice = {
-            headerNotice = null
-            headerNoticeRequiresSettings = false
-        }
+        onClearHeaderNotice = { ui.dismissHeaderNotice() },
+        messagingViewModel = messagingViewModel
     )
 
     val launchers = rememberChatDetailMediaLaunchers(
@@ -176,305 +100,293 @@ fun ChatDetailView(
         partnerDisplayName = partnerDisplayName,
         conversation = conversation,
         voiceSession = voiceSession,
-        hasPromptedAudioPerm = hasPromptedAudioPerm,
-        hasPromptedLocationPerm = hasPromptedLocationPerm,
-        onSetHasPromptedAudioPerm = { hasPromptedAudioPerm = it },
-        onSetHasPromptedLocationPerm = { hasPromptedLocationPerm = it },
+        hasPromptedAudioPerm = ui.hasPromptedAudioPerm,
+        hasPromptedLocationPerm = ui.hasPromptedLocationPerm,
+        onSetHasPromptedAudioPerm = { ui.hasPromptedAudioPerm = it },
+        onSetHasPromptedLocationPerm = { ui.hasPromptedLocationPerm = it },
         onUpdateMuteAndPhoneState = { cfg, phone ->
-            muteConfig = cfg
-            phoneNotifSyncState = phone
+            ui.muteConfig = cfg
+            ui.phoneNotifSyncState = phone
         },
         onSetHeaderNotice = { msg, reqSettings ->
-            headerNotice = msg
-            headerNoticeRequiresSettings = reqSettings
+            ui.headerNotice = msg
+            ui.headerNoticeRequiresSettings = reqSettings
         },
-        onSetPendingAttachment = { pendingAttachment = it },
-        onSetPendingLabImageUri = { pendingLabImageUri = it },
-        onSetPendingLabVideoUri = { pendingLabVideoUri = it },
-        onSetActiveChatBgSpec = { activeChatBgSpec = it },
-        onOpenLocationDialog = { showLocationDialog = true }
+        onSetPendingAttachment = { ui.pendingAttachment = it },
+        onSetPendingLabImageUri = { ui.pendingLabImageUri = it },
+        onSetPendingLabVideoUri = { ui.pendingLabVideoUri = it },
+        onSetActiveChatBgSpec = { ui.activeChatBgSpec = it },
+        onOpenLocationDialog = { ui.showLocationDialog = true },
+        messagingViewModel = messagingViewModel
     )
 
     val sendRecordedVoiceNoteNow: () -> Unit = {
         val recorded = voiceSession.finishAndBuildResult()
-        ChatDraftLocalStore.clearVoiceDraft(context, activeConvId, deleteFile = false)
+        messagingViewModel.clearVoiceDraft(activeConvId, deleteFile = false)
         val viewOnceTag = if (recorded.isViewOnce) " [1_FWA]" else ""
         val rawVoiceText = "🎤 Nòt vwa (${recorded.formattedDuration})$viewOnceTag"
         val finalVoicePayload = encodeSyncedReplyPayload(
-            replyTarget = replyingToMessage,
+            replyTarget = ui.replyingToMessage,
             partnerDisplayName = partnerDisplayName,
             rawBodyText = rawVoiceText
         )
         onSendMessage(finalVoicePayload, recorded.audioUriString, "AUDIO", true)
-        if (replyingToMessage != null) replyingToMessage = null
+        if (ui.replyingToMessage != null) ui.replyingToMessage = null
     }
 
-    val locallyDeletedMessageIds = remember(activeConvId) {
-        val persisted = ChatDraftLocalStore.getDeletedMessageIds(context, activeConvId)
-        mutableStateListOf(*persisted.toTypedArray())
-    }
-    val locallyDeletedMediaUrls = remember { mutableStateListOf<String>() }
     val visibleMessages = remember(
         messages, messages.size, messages.lastOrNull()?.id,
-        locallyDeletedMessageIds.size, locallyDeletedMediaUrls.size
+        ui.locallyDeletedMessageIds.size, ui.locallyDeletedMediaUrls.size
     ) {
         messages.filter { msg ->
-            msg.id !in locallyDeletedMessageIds &&
-                (msg.mediaUrl == null || msg.mediaUrl !in locallyDeletedMediaUrls)
+            msg.id !in ui.locallyDeletedMessageIds &&
+                (msg.mediaUrl == null || msg.mediaUrl !in ui.locallyDeletedMediaUrls)
         }
     }
     val appLanguage = LocalAppLanguage.current
     val dayChangeTick = rememberChatDayChangeTick()
     val timelineSnapshot = remember(visibleMessages, appLanguage, dayChangeTick) {
-        ChatDateTimelineFormatter.buildTimelineSnapshot(
-            messages = visibleMessages,
-            language = appLanguage
-        )
+        ChatDateTimelineFormatter.buildTimelineSnapshot(messages = visibleMessages, language = appLanguage)
     }
-    val selectedMessages = remember(visibleMessages, selectedMessageIds) {
+    val selectedMessages = remember(visibleMessages, ui.selectedMessageIds) {
         val byId = visibleMessages.associateBy { it.id }
-        selectedMessageIds.mapNotNull { byId[it] }
+        ui.selectedMessageIds.mapNotNull { byId[it] }
     }
-    val matchedMessageIndices = remember(visibleMessages, chatSearchQuery) {
-        val q = chatSearchQuery.trim()
+    val matchedMessageIndices = remember(visibleMessages, ui.chatSearchQuery) {
+        val q = ui.chatSearchQuery.trim()
         if (q.isEmpty()) emptyList()
         else visibleMessages.mapIndexedNotNull { index, msg ->
             if (extractSearchableMessageText(msg).contains(q, ignoreCase = true)) index else null
         }
     }
-    val safeMatchPointer = if (matchedMessageIndices.isEmpty()) 0 else activeMatchPointer.coerceIn(0, matchedMessageIndices.lastIndex)
+    val safeMatchPointer = if (matchedMessageIndices.isEmpty()) 0 else ui.activeMatchPointer.coerceIn(0, matchedMessageIndices.lastIndex)
     val currentMatchedVisibleIdx = matchedMessageIndices.getOrNull(safeMatchPointer)
     val currentMatchedListIndex = currentMatchedVisibleIdx
         ?.let { timelineSnapshot.listIndexForVisibleMessageIndex(it).takeIf { idx -> idx >= 0 } }
     val currentMatchedMessageId = currentMatchedVisibleIdx?.let { visibleMessages.getOrNull(it)?.id }
 
     ChatDetailBackHandlerAndScrollEffects(
-        conversation = conversation,
-        messages = messages,
-        visibleMessages = visibleMessages,
-        timelineItemCount = timelineSnapshot.items.size,
-        isPartnerTyping = isPartnerTyping,
-        listState = listState,
-        chatSearchFocusRequester = chatSearchFocusRequester,
-        isChatSearchActive = isChatSearchActive,
-        chatSearchQuery = chatSearchQuery,
-        matchedMessageCount = matchedMessageIndices.size,
-        currentMatchedListIndex = currentMatchedListIndex,
-        showQrCodeScreen = showQrCodeScreen,
-        showForwardContactsModal = showForwardContactsModal,
-        showClearAllMessagesDialog = showClearAllMessagesDialog,
-        showMuteNotificationsModal = showMuteNotificationsModal,
-        showContactInfoModal = showContactInfoModal,
-        showDeleteConversationDialog = showDeleteConversationDialog,
-        selectedMessageIds = selectedMessageIds,
-        replyingToMessage = replyingToMessage,
-        pendingLabVideoUri = pendingLabVideoUri,
-        voiceSession = voiceSession,
-        viewingMediaUrl = viewingMediaUrl,
-        showChangeBgSheet = showChangeBgSheet,
-        attachmentPanelOpen = attachmentPanelOpen,
-        emojiSheetOpen = emojiSheetOpen,
-        showMenu = showMenu,
-        showLocationDialog = showLocationDialog,
-        showContactsScreen = showContactsScreen,
-        onMarkRead = onMarkRead,
-        onUpdateActiveMatchPointer = { activeMatchPointer = it },
-        onCloseQrCode = { showQrCodeScreen = false },
-        onCloseForwardModal = { showForwardContactsModal = false },
-        onCloseClearAllDialog = { showClearAllMessagesDialog = false },
-        onCloseMuteModal = { showMuteNotificationsModal = false },
-        onCloseContactInfoModal = { showContactInfoModal = false },
-        onCloseDeleteConvDialog = { showDeleteConversationDialog = false },
-        onClearSelection = { selectedMessageIds = emptyList() },
-        onClearPendingLabVideo = { pendingLabVideoUri = null },
-        onClearViewingMedia = { viewingMediaUrl = null },
-        onCloseChangeBgSheet = { showChangeBgSheet = false },
-        onCloseMenu = { showMenu = false },
-        onCloseChatSearch = {
-            isChatSearchActive = false
-            chatSearchQuery = ""
-            activeMatchPointer = 0
-        },
-        onCloseLocationDialog = { showLocationDialog = false },
-        onCloseContactsScreen = { showContactsScreen = false },
-        onCloseAttachmentPanel = { attachmentPanelOpen = false },
-        onCloseEmojiSheet = { emojiSheetOpen = false },
-        onClearReply = { replyingToMessage = null }
+        conversation = conversation, messages = messages, visibleMessages = visibleMessages,
+        timelineItemCount = timelineSnapshot.items.size, isPartnerTyping = isPartnerTyping,
+        listState = listState, chatSearchFocusRequester = ui.chatSearchFocusRequester,
+        isChatSearchActive = ui.isChatSearchActive, chatSearchQuery = ui.chatSearchQuery,
+        matchedMessageCount = matchedMessageIndices.size, currentMatchedListIndex = currentMatchedListIndex,
+        showQrCodeScreen = ui.showQrCodeScreen, showForwardContactsModal = ui.showForwardContactsModal,
+        showClearAllMessagesDialog = ui.showClearAllMessagesDialog, showMuteNotificationsModal = ui.showMuteNotificationsModal,
+        showContactInfoModal = ui.showContactInfoModal, showDeleteConversationDialog = ui.showDeleteConversationDialog,
+        selectedMessageIds = ui.selectedMessageIds, replyingToMessage = ui.replyingToMessage,
+        pendingLabVideoUri = ui.pendingLabVideoUri, voiceSession = voiceSession,
+        viewingMediaUrl = ui.viewingMediaUrl, showChangeBgSheet = ui.showChangeBgSheet,
+        attachmentPanelOpen = ui.attachmentPanelOpen, emojiSheetOpen = ui.emojiSheetOpen,
+        showMenu = ui.showMenu, showLocationDialog = ui.showLocationDialog, showContactsScreen = ui.showContactsScreen,
+        onMarkRead = onMarkRead, onUpdateActiveMatchPointer = { ui.activeMatchPointer = it },
+        onCloseQrCode = { ui.showQrCodeScreen = false }, onCloseForwardModal = { ui.showForwardContactsModal = false },
+        onCloseClearAllDialog = { ui.showClearAllMessagesDialog = false }, onCloseMuteModal = { ui.showMuteNotificationsModal = false },
+        onCloseContactInfoModal = { ui.showContactInfoModal = false }, onCloseDeleteConvDialog = { ui.showDeleteConversationDialog = false },
+        onClearSelection = { ui.selectedMessageIds = emptyList() }, onClearPendingLabVideo = { ui.pendingLabVideoUri = null },
+        onClearViewingMedia = { ui.viewingMediaUrl = null }, onCloseChangeBgSheet = { ui.showChangeBgSheet = false },
+        onCloseMenu = { ui.showMenu = false }, onCloseChatSearch = { ui.closeChatSearch() },
+        onCloseLocationDialog = { ui.showLocationDialog = false }, onCloseContactsScreen = { ui.showContactsScreen = false },
+        onCloseAttachmentPanel = { ui.attachmentPanelOpen = false }, onCloseEmojiSheet = { ui.emojiSheetOpen = false },
+        onClearReply = { ui.replyingToMessage = null }
     )
 
     ChatDetailPendingActionEffect(
-        activeConvId = activeConvId,
-        partnerDisplayName = partnerDisplayName,
-        conversation = conversation,
-        visibleMessages = visibleMessages,
-        timelineSnapshot = timelineSnapshot,
-        listState = listState,
-        pendingLaunchAction = pendingLaunchAction,
-        onConsumePendingLaunchAction = onConsumePendingLaunchAction,
+        activeConvId = activeConvId, partnerDisplayName = partnerDisplayName,
+        conversation = conversation, visibleMessages = visibleMessages,
+        timelineSnapshot = timelineSnapshot, listState = listState,
+        pendingLaunchAction = pendingLaunchAction, onConsumePendingLaunchAction = onConsumePendingLaunchAction,
         onOpenSearch = {
-            headerNotice = null
-            attachmentPanelOpen = false
-            emojiSheetOpen = false
-            isChatSearchActive = true
+            ui.headerNotice = null
+            ui.attachmentPanelOpen = false
+            ui.emojiSheetOpen = false
+            ui.isChatSearchActive = true
         },
         onOpenMute = { cfg, phone ->
-            muteConfig = cfg
-            phoneNotifSyncState = phone
-            showMuteNotificationsModal = true
+            ui.muteConfig = cfg
+            ui.phoneNotifSyncState = phone
+            ui.showMuteNotificationsModal = true
         },
-        onOpenQrCode = { showQrCodeScreen = true },
+        onOpenQrCode = { ui.showQrCodeScreen = true },
         onOpenChangeBackground = {
-            attachmentPanelOpen = false
-            emojiSheetOpen = false
-            showChangeBgSheet = true
+            ui.attachmentPanelOpen = false
+            ui.emojiSheetOpen = false
+            ui.showChangeBgSheet = true
         },
-        onOpenClearMessages = { showClearAllMessagesDialog = true },
-        onOpenMediaViewer = { url, type ->
-            viewingMediaType = type
-            viewingMediaUrl = url
-        }
+        onOpenClearMessages = { ui.showClearAllMessagesDialog = true },
+        onOpenMediaViewer = { url, type -> ui.viewingMediaType = type; ui.viewingMediaUrl = url },
+        messagingViewModel = messagingViewModel
     )
 
     val isDarkTheme = LocalIsDarkTheme.current
-    val activeBgPreset = remember(activeChatBgSpec, isDarkTheme) {
-        resolveChatBackgroundPreset(activeChatBgSpec, isDarkTheme = isDarkTheme)
+    val activeBgPreset = remember(ui.activeChatBgSpec, isDarkTheme) {
+        resolveChatBackgroundPreset(ui.activeChatBgSpec, isDarkTheme = isDarkTheme)
     }
-    val customBgImageUri = remember(activeChatBgSpec) {
-        extractCustomImageUriFromChatBackground(activeChatBgSpec)
+    val customBgImageUri = remember(ui.activeChatBgSpec) {
+        extractCustomImageUriFromChatBackground(ui.activeChatBgSpec)
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        if (showQrCodeScreen) {
+        if (ui.showQrCodeScreen) {
             ChatConversationQrScreen(
                 conversation = conversation,
                 bgPreset = activeBgPreset,
-                onBack = { showQrCodeScreen = false },
+                onBack = { ui.showQrCodeScreen = false },
                 onShareQrDetailsToChat = { qrSummaryText -> onSendMessage(qrSummaryText, null, null, true) },
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (showContactsScreen) {
+        } else if (ui.showContactsScreen) {
             ContactsListScreen(
                 contacts = plaspamContacts,
-                onBack = { showContactsScreen = false },
+                onBack = { ui.showContactsScreen = false },
                 isShareMode = true,
                 onSelectContact = { user ->
-                    showContactsScreen = false
+                    ui.showContactsScreen = false
                     val contactPhone = Regex("\\+?[0-9][0-9\\s-]{6,}").find(user.bio)?.value?.trim().orEmpty()
-                    pendingAttachment = PendingChatAttachment.Contact(user.name, contactPhone, user.avatarUrl)
+                    ui.pendingAttachment = PendingChatAttachment.Contact(user.name, contactPhone, user.avatarUrl)
                 },
                 onSelectPhoneContact = { phoneContact ->
-                    showContactsScreen = false
-                    pendingAttachment = PendingChatAttachment.Contact(phoneContact.name, phoneContact.phoneNumber, null)
+                    ui.showContactsScreen = false
+                    ui.pendingAttachment = PendingChatAttachment.Contact(phoneContact.name, phoneContact.phoneNumber, null)
                 },
-                onOpenAddContact = {},
-                onOpenGroupSelect = {},
-                onAvatarClick = onAvatarClick,
+                onOpenAddContact = {}, onOpenGroupSelect = {}, onAvatarClick = onAvatarClick,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            val onDeleteUnlockedMessages: (List<String>) -> Unit = { idsToDelete ->
-                if (idsToDelete.isNotEmpty()) {
-                    ChatDraftLocalStore.markMessagesDeleted(context, activeConvId, idsToDelete)
-                    locallyDeletedMessageIds.addAll(idsToDelete)
-                    selectedMessageIds = emptyList()
-                }
-            }
-            val onUnblockContact: () -> Unit = {
-                ChatDraftLocalStore.setContactBlocked(context, activeConvId, false)
-                contactCustomInfo = contactCustomInfo.copy(isBlocked = false)
-            }
-            val toggleSelection: (String) -> Unit = { msgId ->
-                selectedMessageIds = if (msgId in selectedMessageIds) selectedMessageIds.filterNot { it == msgId } else selectedMessageIds + msgId
-            }
             ChatDetailConversationBody(
                 conversation = conversation, activeConvId = activeConvId, partnerDisplayName = partnerDisplayName,
                 isPartnerOnline = isPartnerOnline, isPartnerTyping = isPartnerTyping, activeBgPreset = activeBgPreset,
-                customBgImageUri = customBgImageUri, chatBgDoodlesEnabled = chatBgDoodlesEnabled, listState = listState,
-                visibleMessages = visibleMessages, timelineSnapshot = timelineSnapshot, selectedMessages = selectedMessages, selectedMessageIds = selectedMessageIds,
-                favoriteMessageIds = favoriteMessageIds, lockedMessageIds = lockedMessageIds, messageReactions = messageReactions,
-                muteConfig = muteConfig, phoneNotifSyncState = phoneNotifSyncState, contactCustomInfo = contactCustomInfo,
-                attachmentPanelOpen = attachmentPanelOpen, emojiSheetOpen = emojiSheetOpen, showMenu = showMenu,
-                showInChatCameraOverlay = showInChatCameraOverlay, isChatSearchActive = isChatSearchActive,
-                chatSearchQuery = chatSearchQuery, matchedMessageIndices = matchedMessageIndices, safeMatchPointer = safeMatchPointer,
-                currentMatchedMessageId = currentMatchedMessageId, headerNotice = headerNotice,
-                headerNoticeRequiresSettings = headerNoticeRequiresSettings, replyingToMessage = replyingToMessage,
-                pendingAttachment = pendingAttachment, voiceSession = voiceSession, currentUserAvatarUrl = currentUserAvatarUrl,
-                plaspamContacts = plaspamContacts, allConversations = allConversations, personalAutoReplyEnabled = personalAutoReplyEnabled,
-                chatSearchFocusRequester = chatSearchFocusRequester, composerFocusRequester = composerFocusRequester,
+                customBgImageUri = customBgImageUri, chatBgDoodlesEnabled = ui.chatBgDoodlesEnabled, listState = listState,
+                visibleMessages = visibleMessages, timelineSnapshot = timelineSnapshot, selectedMessages = selectedMessages,
+                selectedMessageIds = ui.selectedMessageIds, favoriteMessageIds = ui.favoriteMessageIds,
+                lockedMessageIds = ui.lockedMessageIds, messageReactions = ui.messageReactions,
+                muteConfig = ui.muteConfig, phoneNotifSyncState = ui.phoneNotifSyncState,
+                contactCustomInfo = ui.contactCustomInfo, attachmentPanelOpen = ui.attachmentPanelOpen,
+                emojiSheetOpen = ui.emojiSheetOpen, showMenu = ui.showMenu, showInChatCameraOverlay = ui.showInChatCameraOverlay,
+                isChatSearchActive = ui.isChatSearchActive, chatSearchQuery = ui.chatSearchQuery,
+                matchedMessageIndices = matchedMessageIndices, safeMatchPointer = safeMatchPointer,
+                currentMatchedMessageId = currentMatchedMessageId, headerNotice = ui.headerNotice,
+                headerNoticeRequiresSettings = ui.headerNoticeRequiresSettings, replyingToMessage = ui.replyingToMessage,
+                pendingAttachment = ui.pendingAttachment, voiceSession = voiceSession,
+                currentUserAvatarUrl = currentUserAvatarUrl, plaspamContacts = plaspamContacts,
+                allConversations = allConversations, personalAutoReplyEnabled = personalAutoReplyEnabled,
+                chatSearchFocusRequester = ui.chatSearchFocusRequester, composerFocusRequester = ui.composerFocusRequester,
                 keyboardController = keyboardController, coroutineScope = coroutineScope, launchers = launchers,
-                onBack = onBack, onHidePanels = { attachmentPanelOpen = false; emojiSheetOpen = false },
-                onSetAttachmentPanelOpen = { attachmentPanelOpen = it }, onSetEmojiSheetOpen = { emojiSheetOpen = it },
-                onClearSelection = { selectedMessageIds = emptyList() }, onToggleSelection = toggleSelection,
-                onSetReplyingToMessage = { replyingToMessage = it }, onSetPendingAttachment = { pendingAttachment = it },
-                onUpdateFavoriteIds = { favoriteMessageIds = it }, onUpdateLockedIds = { lockedMessageIds = it },
-                onUpdateMessageReactions = { messageReactions = it }, onDeleteUnlockedMessages = onDeleteUnlockedMessages,
-                onOpenForwardModal = { showForwardContactsModal = true }, onOpenQrCodeScreen = { showQrCodeScreen = true },
-                onOpenContactInfo = { updated -> contactCustomInfo = updated; showContactInfoModal = true },
-                onOpenMuteModal = { cfg, phone -> muteConfig = cfg; phoneNotifSyncState = phone; showMuteNotificationsModal = true },
-                onShowMenuChange = { showMenu = it }, onOpenChatSearch = { isChatSearchActive = true },
-                onCloseChatSearch = { isChatSearchActive = false; chatSearchQuery = ""; activeMatchPointer = 0 },
-                onChatSearchQueryChange = { chatSearchQuery = it }, onActiveMatchPointerChange = { activeMatchPointer = it },
-                onShowChangeBgSheet = { showChangeBgSheet = true }, onShowClearAllMessagesDialog = { showClearAllMessagesDialog = true },
-                onShowDeleteConversationDialog = { showDeleteConversationDialog = true }, onShowNotice = { headerNotice = it },
-                onDismissHeaderNotice = { headerNotice = null; headerNoticeRequiresSettings = false },
+                onBack = onBack, onHidePanels = { ui.attachmentPanelOpen = false; ui.emojiSheetOpen = false },
+                onSetAttachmentPanelOpen = { ui.attachmentPanelOpen = it }, onSetEmojiSheetOpen = { ui.emojiSheetOpen = it },
+                onClearSelection = { ui.selectedMessageIds = emptyList() },
+                onToggleSelection = { msgId ->
+                    ui.selectedMessageIds = if (msgId in ui.selectedMessageIds) ui.selectedMessageIds.filterNot { it == msgId } else ui.selectedMessageIds + msgId
+                },
+                onSetReplyingToMessage = { ui.replyingToMessage = it }, onSetPendingAttachment = { ui.pendingAttachment = it },
+                onToggleFavoriteSelection = { ids ->
+                    val (nowFav, updatedSet) = messagingViewModel.toggleFavoriteMessages(activeConvId, ids)
+                    ui.favoriteMessageIds = updatedSet
+                    nowFav
+                },
+                onToggleLockSelection = { ids ->
+                    val (nowLocked, updatedSet) = messagingViewModel.toggleLockMessages(activeConvId, ids)
+                    ui.lockedMessageIds = updatedSet
+                    nowLocked
+                },
+                onToggleMessageReaction = { messageId, emoji ->
+                    ui.messageReactions = messagingViewModel.toggleMessageReaction(activeConvId, messageId, emoji)
+                },
+                onApplyReactionToSelection = { ids, emoji ->
+                    ui.messageReactions = messagingViewModel.applyReactionToMessages(activeConvId, ids, emoji)
+                },
+                onDeleteUnlockedMessages = { idsToDelete ->
+                    if (idsToDelete.isNotEmpty()) {
+                        messagingViewModel.markMessagesDeleted(activeConvId, idsToDelete)
+                        ui.locallyDeletedMessageIds.addAll(idsToDelete)
+                        ui.selectedMessageIds = emptyList()
+                    }
+                },
+                onOpenForwardModal = { ui.showForwardContactsModal = true }, onOpenQrCodeScreen = { ui.showQrCodeScreen = true },
+                onRequestOpenContactInfo = {
+                    ui.contactCustomInfo = messagingViewModel.getContactCustomInfo(activeConvId)
+                    ui.showContactInfoModal = true
+                },
+                onRequestOpenMuteModal = {
+                    val (cfg, phone) = messagingViewModel.syncConversationMuteWithPhone(
+                        conversationId = activeConvId,
+                        conversationTitle = partnerDisplayName,
+                        defaultMuted = conversation?.isMuted == true
+                    )
+                    ui.muteConfig = cfg
+                    ui.phoneNotifSyncState = phone
+                    ui.showMuteNotificationsModal = true
+                },
+                onShowMenuChange = { ui.showMenu = it }, onOpenChatSearch = { ui.isChatSearchActive = true },
+                onCloseChatSearch = { ui.closeChatSearch() }, onChatSearchQueryChange = { ui.chatSearchQuery = it },
+                onActiveMatchPointerChange = { ui.activeMatchPointer = it },
+                onShowChangeBgSheet = { ui.showChangeBgSheet = true },
+                onShowClearAllMessagesDialog = { ui.showClearAllMessagesDialog = true },
+                onShowDeleteConversationDialog = { ui.showDeleteConversationDialog = true },
+                onShowNotice = { ui.headerNotice = it }, onDismissHeaderNotice = { ui.dismissHeaderNotice() },
                 onOpenPersonalAutoReply = onOpenPersonalAutoReply, onRetryMessage = onRetryMessage,
-                onOpenMedia = { url, type -> viewingMediaType = type; viewingMediaUrl = url },
+                onOpenMedia = { url, type -> ui.viewingMediaType = type; ui.viewingMediaUrl = url },
                 onOpenContactChat = onOpenContactChat, onSendRecordedVoiceNoteNow = sendRecordedVoiceNoteNow,
                 onTriggerCameraCapture = triggerCameraCapture, onTriggerContactPick = triggerContactPick,
-                onUnblockContact = onUnblockContact, onSendMessage = onSendMessage, onTypingChanged = onTypingChanged
+                onUnblockContact = { ui.contactCustomInfo = messagingViewModel.setContactBlocked(activeConvId, false) },
+                onSendMessage = onSendMessage, onTypingChanged = onTypingChanged,
+                messagingViewModel = messagingViewModel
             )
         }
 
         ChatDetailModalsHost(
             conversation = conversation, activeConvId = activeConvId, partnerDisplayName = partnerDisplayName,
-            activeBgPreset = activeBgPreset, activeChatBgSpec = activeChatBgSpec, chatBgDoodlesEnabled = chatBgDoodlesEnabled,
+            activeBgPreset = activeBgPreset, activeChatBgSpec = ui.activeChatBgSpec, chatBgDoodlesEnabled = ui.chatBgDoodlesEnabled,
             messages = messages, visibleMessages = visibleMessages, selectedMessages = selectedMessages,
-            favoriteMessageIds = favoriteMessageIds, lockedMessageIds = lockedMessageIds, muteConfig = muteConfig,
-            phoneNotifSyncState = phoneNotifSyncState, contactCustomInfo = contactCustomInfo, plaspamContacts = plaspamContacts,
-            allConversations = allConversations, showLocationDialog = showLocationDialog, viewingMediaUrl = viewingMediaUrl,
-            viewingMediaType = viewingMediaType, showInChatCameraOverlay = showInChatCameraOverlay,
-            pendingLabImageUri = pendingLabImageUri, pendingLabVideoUri = pendingLabVideoUri, showChangeBgSheet = showChangeBgSheet,
-            showForwardContactsModal = showForwardContactsModal, showClearAllMessagesDialog = showClearAllMessagesDialog,
-            showMuteNotificationsModal = showMuteNotificationsModal, showContactInfoModal = showContactInfoModal,
-            showDeleteConversationDialog = showDeleteConversationDialog, onDismissLocationDialog = { showLocationDialog = false },
-            onDismissViewingMedia = { viewingMediaUrl = null; viewingMediaType = null },
-            onDismissCameraOverlay = { showInChatCameraOverlay = false },
-            onSetPendingLabImageUri = { pendingLabImageUri = it }, onSetPendingLabVideoUri = { pendingLabVideoUri = it },
-            onSetPendingAttachment = { pendingAttachment = it }, onSetActiveChatBgSpec = { activeChatBgSpec = it },
-            onSetChatBgDoodlesEnabled = { chatBgDoodlesEnabled = it }, onDismissChangeBgSheet = { showChangeBgSheet = false },
-            onOpenChangeBgSheet = { showChangeBgSheet = true }, onDismissForwardModal = { showForwardContactsModal = false },
-            onClearSelection = { selectedMessageIds = emptyList() }, replyingToMessage = replyingToMessage,
-            onClearReply = { replyingToMessage = null }, onDismissClearAllMessagesDialog = { showClearAllMessagesDialog = false },
-            onRefreshAfterClearAll = { deleted -> locallyDeletedMessageIds.clear(); locallyDeletedMessageIds.addAll(deleted) },
-            onDismissMuteModal = { showMuteNotificationsModal = false },
-            onOpenMuteModal = { cfg, phone -> muteConfig = cfg; phoneNotifSyncState = phone; showMuteNotificationsModal = true },
-            onUpdateMuteAndPhoneState = { cfg, phone -> muteConfig = cfg; phoneNotifSyncState = phone },
-            onDismissContactInfoModal = { showContactInfoModal = false }, onUpdateContactCustomInfo = { contactCustomInfo = it },
-            onOpenSearchInChat = { showContactInfoModal = false; isChatSearchActive = true },
-            onOpenQrCodeScreen = { showContactInfoModal = false; showQrCodeScreen = true },
+            favoriteMessageIds = ui.favoriteMessageIds, lockedMessageIds = ui.lockedMessageIds,
+            muteConfig = ui.muteConfig, phoneNotifSyncState = ui.phoneNotifSyncState,
+            contactCustomInfo = ui.contactCustomInfo, plaspamContacts = plaspamContacts, allConversations = allConversations,
+            showLocationDialog = ui.showLocationDialog, viewingMediaUrl = ui.viewingMediaUrl, viewingMediaType = ui.viewingMediaType,
+            showInChatCameraOverlay = ui.showInChatCameraOverlay, pendingLabImageUri = ui.pendingLabImageUri,
+            pendingLabVideoUri = ui.pendingLabVideoUri, showChangeBgSheet = ui.showChangeBgSheet,
+            showForwardContactsModal = ui.showForwardContactsModal, showClearAllMessagesDialog = ui.showClearAllMessagesDialog,
+            showMuteNotificationsModal = ui.showMuteNotificationsModal, showContactInfoModal = ui.showContactInfoModal,
+            showDeleteConversationDialog = ui.showDeleteConversationDialog,
+            onDismissLocationDialog = { ui.showLocationDialog = false },
+            onDismissViewingMedia = { ui.viewingMediaUrl = null; ui.viewingMediaType = null },
+            onDismissCameraOverlay = { ui.showInChatCameraOverlay = false },
+            onSetPendingLabImageUri = { ui.pendingLabImageUri = it }, onSetPendingLabVideoUri = { ui.pendingLabVideoUri = it },
+            onSetPendingAttachment = { ui.pendingAttachment = it }, onSetActiveChatBgSpec = { ui.activeChatBgSpec = it },
+            onSetChatBgDoodlesEnabled = { ui.chatBgDoodlesEnabled = it }, onDismissChangeBgSheet = { ui.showChangeBgSheet = false },
+            onOpenChangeBgSheet = { ui.showChangeBgSheet = true }, onDismissForwardModal = { ui.showForwardContactsModal = false },
+            onClearSelection = { ui.selectedMessageIds = emptyList() }, replyingToMessage = ui.replyingToMessage,
+            onClearReply = { ui.replyingToMessage = null }, onDismissClearAllMessagesDialog = { ui.showClearAllMessagesDialog = false },
+            onRefreshAfterClearAll = { deleted -> ui.locallyDeletedMessageIds.clear(); ui.locallyDeletedMessageIds.addAll(deleted) },
+            onDismissMuteModal = { ui.showMuteNotificationsModal = false },
+            onOpenMuteModal = { cfg, phone -> ui.muteConfig = cfg; ui.phoneNotifSyncState = phone; ui.showMuteNotificationsModal = true },
+            onUpdateMuteAndPhoneState = { cfg, phone -> ui.muteConfig = cfg; ui.phoneNotifSyncState = phone },
+            onDismissContactInfoModal = { ui.showContactInfoModal = false }, onUpdateContactCustomInfo = { ui.contactCustomInfo = it },
+            onOpenSearchInChat = { ui.showContactInfoModal = false; ui.isChatSearchActive = true },
+            onOpenQrCodeScreen = { ui.showContactInfoModal = false; ui.showQrCodeScreen = true },
             onJumpToMessage = { targetId ->
                 val idx = timelineSnapshot.listIndexForMessageId(targetId)
                 if (idx >= 0) coroutineScope.launch { listState.animateScrollToItem(idx) }
             },
-            onOpenClearMessagesFromInfo = { showContactInfoModal = false; showClearAllMessagesDialog = true },
-            onOpenDeleteConversationFromInfo = { showContactInfoModal = false; showDeleteConversationDialog = true },
-            onDismissDeleteConversationDialog = { showDeleteConversationDialog = false },
-            onOpenMediaViewer = { url, type -> viewingMediaType = type; viewingMediaUrl = url },
+            onOpenClearMessagesFromInfo = { ui.showContactInfoModal = false; ui.showClearAllMessagesDialog = true },
+            onOpenDeleteConversationFromInfo = { ui.showContactInfoModal = false; ui.showDeleteConversationDialog = true },
+            onDismissDeleteConversationDialog = { ui.showDeleteConversationDialog = false },
+            onOpenMediaViewer = { url, type -> ui.viewingMediaType = type; ui.viewingMediaUrl = url },
             onDeleteMediaItem = { targetUrl, targetMsgId ->
                 if (targetMsgId.isNotBlank()) {
-                    ChatDraftLocalStore.markMessageDeleted(context, activeConvId, targetMsgId)
-                    locallyDeletedMessageIds.add(targetMsgId)
+                    messagingViewModel.markMessageDeleted(activeConvId, targetMsgId)
+                    ui.locallyDeletedMessageIds.add(targetMsgId)
                 }
-                if (targetUrl.isNotBlank()) locallyDeletedMediaUrls.add(targetUrl)
+                if (targetUrl.isNotBlank()) ui.locallyDeletedMediaUrls.add(targetUrl)
             },
-            onOpenCameraFromViewer = { viewingMediaUrl = null; triggerCameraCapture() },
-            onOpenContactPicker = { viewingMediaUrl = null; triggerContactPick() },
-            onShowNotice = { headerNotice = it }, onSendMessage = onSendMessage, onScheduleMediaReplyAck = {},
+            onOpenCameraFromViewer = { ui.viewingMediaUrl = null; triggerCameraCapture() },
+            onOpenContactPicker = { ui.viewingMediaUrl = null; triggerContactPick() },
+            onShowNotice = { ui.headerNotice = it }, onSendMessage = onSendMessage, onScheduleMediaReplyAck = {},
             onAvatarClick = onAvatarClick, onOpenAuthorProfile = onOpenAuthorProfile,
             onForwardMessageToUsers = onForwardMessageToUsers, onDeleteConversation = onDeleteConversation, onBack = onBack,
             bgGalleryPickerLauncher = launchers.bgGalleryPickerLauncher,
             postNotificationPermissionLauncher = launchers.postNotificationPermissionLauncher,
-            onFollowAuthor = onFollowAuthor, onSyncBlockUserToAccount = onSyncBlockUserToAccount, currentUserId = currentUserId
+            onFollowAuthor = onFollowAuthor, onSyncBlockUserToAccount = onSyncBlockUserToAccount, currentUserId = currentUserId,
+            messagingViewModel = messagingViewModel
         )
     }
 }

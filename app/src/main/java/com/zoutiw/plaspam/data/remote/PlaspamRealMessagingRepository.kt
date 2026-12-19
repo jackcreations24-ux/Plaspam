@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -44,9 +45,15 @@ class PlaspamRealMessagingRepository(
     )
 
     private val db: FirebaseFirestore
-        get() = dbOverride ?: FirebaseFirestore.getInstance()
+        get() = dbOverride ?: resolveFirestore(context.applicationContext)
 
-    private val auth get() = Firebase.auth
+    private val auth: FirebaseAuth?
+        get() = runCatching { Firebase.auth }.getOrNull()
+
+    private val profileHelper = PlaspamRealMessagingProfileHelper(
+        dbProvider = { db },
+        authenticatedUidProvider = ::authenticatedUid
+    )
 
     private val prefsAndAutoReplyHelper = PlaspamRealMessagingPrefsAndAutoReplyHelper(
         context = context.applicationContext,
@@ -56,7 +63,7 @@ class PlaspamRealMessagingRepository(
         sendRealMessageAction = ::sendRealMessage
     )
 
-    fun authenticatedUid(): String? = runCatching { auth.currentUser?.uid }.getOrNull()?.takeIf { it.isNotBlank() }
+    fun authenticatedUid(): String? = runCatching { auth?.currentUser?.uid }.getOrNull()?.takeIf { it.isNotBlank() }
 
     fun deterministicDmConversationId(uidA: String, uidB: String): String {
         val cleanA = uidA.trim().replace("--", "_")
@@ -86,110 +93,22 @@ class PlaspamRealMessagingRepository(
         isOnline: Boolean = true,
         showActivityStatus: Boolean = true,
         showLastSeen: Boolean = true
-    ): Result<Unit> = runCatching {
-        val myUid = authenticatedUid()
-            ?: throw IllegalStateException("Itilizatè a dwe konekte pou senkronize pwofil piblik li.")
-        if (user.id != myUid) return@runCatching
-        val cleanUsername = user.username.trim().removePrefix("@").ifBlank { "user_${myUid.take(6)}" }.take(50)
-        val effectiveOnline = isOnline && showActivityStatus
-        val effectiveLastActive = if (showLastSeen || effectiveOnline) System.currentTimeMillis() else 0L
-        val payload = mapOf(
-            "uid" to myUid,
-            "username" to cleanUsername,
-            "normalizedUsername" to cleanUsername.lowercase().take(50),
-            "displayName" to user.name.trim().ifBlank { cleanUsername }.take(80),
-            "avatarUrl" to com.zoutiw.plaspam.util.PlaspamImageModelResolver.sanitizeCloudImageField(user.avatarUrl),
-            "coverUrl" to com.zoutiw.plaspam.util.PlaspamImageModelResolver.sanitizeCloudImageField(user.coverUrl),
-            "bio" to user.bio.trim().take(500),
-            "isVerified" to user.isVerified,
-            "followersCount" to user.followersCount.coerceAtLeast(0).toLong(),
-            "followingCount" to user.followingCount.coerceAtLeast(0).toLong(),
-            "isOnline" to effectiveOnline,
-            "lastActiveAt" to effectiveLastActive,
-            "updatedAt" to FieldValue.serverTimestamp()
-        )
-        withTimeoutOrNull(3000L) {
-            db.collection("public_profiles").document(myUid).set(payload).await()
-        }
-    }
+    ): Result<Unit> = profileHelper.syncPublicProfile(user, isOnline, showActivityStatus, showLastSeen)
 
     suspend fun updatePresence(
         isOnline: Boolean,
         showActivityStatus: Boolean = true,
         showLastSeen: Boolean = true
-    ) {
-        val myUid = authenticatedUid() ?: return
-        val effectiveOnline = isOnline && showActivityStatus
-        val lastActiveAt = if (showLastSeen || effectiveOnline) System.currentTimeMillis() else 0L
-        val profileRef = db.collection("public_profiles").document(myUid)
-        runCatching {
-            val snap = profileRef.get().await()
-            if (snap.exists()) {
-                profileRef.update(
-                    mapOf(
-                        "isOnline" to effectiveOnline,
-                        "lastActiveAt" to lastActiveAt,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            }
-        }
-    }
+    ) = profileHelper.updatePresence(isOnline, showActivityStatus, showLastSeen)
 
-    suspend fun fetchPublicProfile(uid: String): CloudPublicProfile? {
-        val cleanUid = uid.trim()
-        if (cleanUid.isBlank() || authenticatedUid() == null) return null
-        return runCatching {
-            val snap = db.collection("public_profiles").document(cleanUid).get().await()
-            if (!snap.exists()) null else snap.toObject(CloudPublicProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-        }.getOrNull()
-    }
+    suspend fun fetchPublicProfile(uid: String): CloudPublicProfile? =
+        profileHelper.fetchPublicProfile(uid)
 
-    fun observePublicProfile(uid: String): Flow<CloudPublicProfile?> = flow {
-        val cleanUid = uid.trim()
-        if (cleanUid.isBlank() || authenticatedUid() == null) {
-            emit(null)
-            return@flow
-        }
-        val ref = db.collection("public_profiles").document(cleanUid)
-        emitAll(
-            ref.snapshots(MetadataChanges.INCLUDE).map { snap ->
-                if (!snap.exists()) null
-                else runCatching {
-                    snap.toObject(CloudPublicProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                }.getOrNull()
-            }
-        )
-    }.catch { error ->
-        if (error is CancellationException && error.cause !is FirebaseFirestoreException) throw error
-        emit(null)
-    }
+    fun observePublicProfile(uid: String): Flow<CloudPublicProfile?> =
+        profileHelper.observePublicProfile(uid)
 
-    suspend fun resolveUserByUsername(rawUsername: String): User? {
-        if (authenticatedUid() == null) return null
-        val normalized = rawUsername.trim().removePrefix("@").lowercase()
-        if (normalized.length < 2) return null
-        return runCatching {
-            val unameSnap = db.collection("usernames").document(normalized).get().await()
-            if (!unameSnap.exists()) return@runCatching null
-            val targetUid = unameSnap.getString("uid").orEmpty().trim()
-            if (targetUid.isBlank()) return@runCatching null
-            val publicProfile = fetchPublicProfile(targetUid)
-            if (publicProfile != null) {
-                publicProfile.toUser()
-            } else {
-                User(
-                    id = targetUid,
-                    username = unameSnap.getString("username").orEmpty().ifBlank { normalized },
-                    name = unameSnap.getString("displayName").orEmpty().ifBlank { normalized },
-                    avatarUrl = unameSnap.getString("profilePhoto").orEmpty(),
-                    bio = "",
-                    isVerified = unameSnap.getBoolean("isVerified") ?: false,
-                    coverUrl = ""
-                )
-            }
-        }.getOrNull()
-    }
+    suspend fun resolveUserByUsername(rawUsername: String): User? =
+        profileHelper.resolveUserByUsername(rawUsername)
 
     fun observeMyConversations(myUid: String): Flow<List<CloudConversationDoc>> =
         observeMyConversationsWithMeta(myUid).map { it.conversations }
@@ -435,6 +354,17 @@ class PlaspamRealMessagingRepository(
     companion object {
         private const val TAG = "PlaspamRealMessagingRepository"
         private val VALID_ID_REGEX = Regex("^[a-zA-Z0-9_-]{1,128}$")
+
+        private fun resolveFirestore(appContext: Context): FirebaseFirestore =
+            kotlin.runCatching {
+                val app = FirebaseApp.getApps(appContext).firstOrNull()
+                    ?: FirebaseApp.initializeApp(appContext)
+                    ?: FirebaseApp.getInstance()
+                val dbId = kotlin.runCatching {
+                    appContext.getString(R.string.firestore_database_id)
+                }.getOrDefault("(default)")
+                FirebaseFirestore.getInstance(app, dbId)
+            }.getOrElse { FirebaseFirestore.getInstance() }
 
         private fun mapMediaTypeToWire(mediaType: String?): String {
             return when (mediaType?.lowercase()) {

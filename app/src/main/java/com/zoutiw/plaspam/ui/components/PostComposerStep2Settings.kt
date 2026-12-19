@@ -391,7 +391,7 @@ internal fun PostComposerStep2Settings(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 VisibilityOptionCard(
-                    title = "Piblik",
+                    title = "Piblik (Tout Moun)",
                     description = "Tout moun sou Plaspam ka wè kontni sa a",
                     icon = Icons.Default.Public,
                     isSelected = audienceLevel == "Piblik",

@@ -15,11 +15,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
+import com.zoutiw.plaspam.messaging.MessagingViewModel
 import com.zoutiw.plaspam.ui.components.ChatVoiceRecorderSession
 import com.zoutiw.plaspam.ui.components.VoiceRecorderPhase
 import com.zoutiw.plaspam.ui.components.formatFileSize
@@ -54,15 +54,15 @@ internal fun rememberChatDetailMediaLaunchers(
     onSetPendingLabImageUri: (Uri) -> Unit,
     onSetPendingLabVideoUri: (Uri) -> Unit,
     onSetActiveChatBgSpec: (String) -> Unit,
-    onOpenLocationDialog: () -> Unit
+    onOpenLocationDialog: () -> Unit,
+    messagingViewModel: MessagingViewModel
 ): ChatDetailMediaLaunchers {
     val context = LocalContext.current
 
     val postNotificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        val (syncedCfg, syncedPhone) = ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-            context = context,
+        val (syncedCfg, syncedPhone) = messagingViewModel.syncConversationMuteWithPhone(
             conversationId = activeConvId,
             conversationTitle = partnerDisplayName,
             defaultMuted = conversation?.isMuted == true
@@ -166,8 +166,7 @@ internal fun rememberChatDetailMediaLaunchers(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             } catch (_: Exception) {}
-            val savedSpec = ChatDraftLocalStore.persistGalleryImageAsChatBackground(
-                context = context,
+            val savedSpec = messagingViewModel.persistGalleryImageAsChatBackground(
                 conversationId = activeConvId,
                 sourceUri = uri
             )
@@ -259,7 +258,8 @@ internal fun ChatDetailLifecycleAndVoiceEffects(
     voiceSession: ChatVoiceRecorderSession,
     onMarkRead: () -> Unit,
     onUpdateMuteAndPhoneState: (ConversationMuteConfig, PhoneNotificationSyncState) -> Unit,
-    onClearHeaderNotice: () -> Unit
+    onClearHeaderNotice: () -> Unit,
+    messagingViewModel: MessagingViewModel
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -268,8 +268,7 @@ internal fun ChatDetailLifecycleAndVoiceEffects(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 onMarkRead()
-                val (syncedCfg, syncedPhone) = ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-                    context = context,
+                val (syncedCfg, syncedPhone) = messagingViewModel.syncConversationMuteWithPhone(
                     conversationId = activeConvId,
                     conversationTitle = partnerDisplayName,
                     defaultMuted = conversation?.isMuted == true
@@ -295,7 +294,7 @@ internal fun ChatDetailLifecycleAndVoiceEffects(
 
     LaunchedEffect(activeConvId) {
         if (!voiceSession.isActive && voiceSession.phase == VoiceRecorderPhase.IDLE) {
-            val savedVoiceDraft = ChatDraftLocalStore.getVoiceDraft(context, activeConvId)
+            val savedVoiceDraft = messagingViewModel.getVoiceDraft(activeConvId)
             if (savedVoiceDraft != null) {
                 voiceSession.restoreFromDraft(savedVoiceDraft)
             }
@@ -306,7 +305,7 @@ internal fun ChatDetailLifecycleAndVoiceEffects(
         if (voiceSession.phase == VoiceRecorderPhase.LOCKED_PAUSED) {
             val draft = voiceSession.buildVoiceDraftData()
             if (draft != null) {
-                ChatDraftLocalStore.saveVoiceDraft(context, activeConvId, draft)
+                messagingViewModel.saveVoiceDraft(activeConvId, draft)
             }
         }
     }
@@ -316,7 +315,7 @@ internal fun ChatDetailLifecycleAndVoiceEffects(
             if (voiceSession.isActive || voiceSession.phase == VoiceRecorderPhase.LOCKED_PAUSED) {
                 val draft = voiceSession.buildVoiceDraftData()
                 if (draft != null) {
-                    ChatDraftLocalStore.saveVoiceDraft(context, activeConvId, draft)
+                    messagingViewModel.saveVoiceDraft(activeConvId, draft)
                 }
             }
             voiceSession.releaseAll()
@@ -358,9 +357,9 @@ internal fun ChatDetailPendingActionEffect(
     onOpenQrCode: () -> Unit,
     onOpenChangeBackground: () -> Unit,
     onOpenClearMessages: () -> Unit,
-    onOpenMediaViewer: (String, String) -> Unit
+    onOpenMediaViewer: (String, String) -> Unit,
+    messagingViewModel: MessagingViewModel
 ) {
-    val context = LocalContext.current
     LaunchedEffect(activeConvId, pendingLaunchAction, timelineSnapshot.items.size) {
         when (val action = pendingLaunchAction) {
             null -> Unit
@@ -369,8 +368,7 @@ internal fun ChatDetailPendingActionEffect(
                 onConsumePendingLaunchAction()
             }
             PendingChatLaunchAction.Mute -> {
-                val (syncedCfg, syncedPhone) = ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-                    context = context,
+                val (syncedCfg, syncedPhone) = messagingViewModel.syncConversationMuteWithPhone(
                     conversationId = activeConvId,
                     conversationTitle = partnerDisplayName,
                     defaultMuted = conversation?.isMuted == true

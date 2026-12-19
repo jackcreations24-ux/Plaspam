@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,11 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,9 +31,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPresets
 import com.zoutiw.plaspam.ui.components.ChatMessageReactionBadge
@@ -106,8 +99,7 @@ fun MessageBubble(
     }
     val isOut = effectiveMessage.isOutgoing
     val context = LocalContext.current
-
-    val emojiRepo = remember { EmojiRepository.getInstance(context) }
+    val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
     val (cleanText, inline3DEmojis) = remember(effectiveMessage.text) {
         parseTextAnd3DEmojis(effectiveMessage.text, emojiRepo)
     }
@@ -348,120 +340,35 @@ fun MessageBubble(
                     onLongPressMessage = onLongPressMessage
                 )
             } else {
-                Box(
-                    modifier = Modifier
-                        .wrapContentSize()
-                        .widthIn(min = 44.dp, max = 320.dp)
-                        .shadow(
-                            elevation = if (isCurrentSearchMatch) 10.dp else if (isOut) 6.dp else 5.dp,
-                            shape = bubbleShape,
-                            ambientColor = if (isCurrentSearchMatch) Color(0xFFFBBF24).copy(alpha = 0.45f) else effectiveBgPreset.accentColor.copy(alpha = 0.24f),
-                            spotColor = if (isCurrentSearchMatch) Color(0xFFFBBF24).copy(alpha = 0.52f) else effectiveBgPreset.accentColor.copy(alpha = 0.28f)
-                        )
-                        .clip(bubbleShape)
-                        .background(brush = bubbleBackgroundBrush, shape = bubbleShape)
-                        .border(width = bubbleBorderWidth, brush = bubbleBorderBrush, shape = bubbleShape)
-                        .drawWithContent {
-                            drawContent()
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = if (isOut) 0.24f else if (effectiveBgPreset.isDark) 0.14f else 0.68f),
-                                        Color.Transparent
-                                    ),
-                                    startY = 0f,
-                                    endY = size.height * 0.32f
-                                ),
-                                size = Size(size.width, size.height * 0.32f)
-                            )
-                        }
-                ) {
-                    if (!isOut) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .blur(10.dp)
-                                .background(
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            effectiveBgPreset.accentColor.copy(alpha = 0.06f),
-                                            Color.Transparent
-                                        )
-                                    )
-                                )
-                        )
-                    }
-
-                    when {
-                        isGiftMessage || effectiveMessage.mediaType == "GIFT" -> GiftMessageBubbleContent(
-                            message = effectiveMessage,
-                            isOut = isOut,
-                            formattedTime = formattedTime,
-                            timeColor = timeColor,
-                            statusIconTint = statusIconTint,
-                            onRetry = onRetry
-                        )
-                        effectiveMessage.mediaType == "DOCUMENT" -> DocumentMessageBubbleContent(
-                            message = effectiveMessage,
-                            context = context,
-                            isOut = isOut,
-                            formattedTime = formattedTime,
-                            textColor = textColor,
-                            timeColor = timeColor,
-                            statusIconTint = statusIconTint,
-                            bgPreset = bgPreset,
-                            searchQuery = searchQuery,
-                            onRetry = onRetry
-                        )
-                        effectiveMessage.mediaType == "LOCATION" -> LocationMessageBubbleContent(
-                            message = effectiveMessage,
-                            context = context,
-                            isOut = isOut,
-                            formattedTime = formattedTime,
-                            textColor = textColor,
-                            timeColor = timeColor,
-                            statusIconTint = statusIconTint,
-                            bgPreset = bgPreset,
-                            searchQuery = searchQuery,
-                            onRetry = onRetry
-                        )
-                        effectiveMessage.mediaType == "CONTACT" -> ContactMessageBubbleContent(
-                            message = effectiveMessage,
-                            context = context,
-                            knownUsers = knownUsers,
-                            isOut = isOut,
-                            isSelectionMode = isSelectionMode,
-                            formattedTime = formattedTime,
-                            textColor = textColor,
-                            timeColor = timeColor,
-                            statusIconTint = statusIconTint,
-                            bgPreset = bgPreset,
-                            searchQuery = searchQuery,
-                            onRetry = onRetry,
-                            onOpenContactChat = onOpenContactChat,
-                            onClickMessage = onClickMessage
-                        )
-                        else -> RegularTextMessageBubbleContent(
-                            message = effectiveMessage,
-                            isOut = isOut,
-                            formattedTime = formattedTime,
-                            textColor = textColor,
-                            timeColor = timeColor,
-                            statusIconTint = statusIconTint,
-                            effectiveBgPreset = effectiveBgPreset,
-                            forwardedMeta = forwardedMeta,
-                            quotedReplyMeta = quotedReplyMeta,
-                            inline3DEmojis = inline3DEmojis,
-                            searchQuery = searchQuery,
-                            isLocked = isLocked,
-                            isFavorited = isFavorited,
-                            onRetry = onRetry,
-                            onJumpToQuoted = quotedReplyMeta?.let { meta ->
-                                onJumpToMessage?.let { jump -> { jump(meta.messageId) } }
-                            }
-                        )
-                    }
-                }
+                StandardChatBubbleCard(
+                    effectiveMessage = effectiveMessage,
+                    context = context,
+                    knownUsers = knownUsers,
+                    isOut = isOut,
+                    isSelectionMode = isSelectionMode,
+                    isCurrentSearchMatch = isCurrentSearchMatch,
+                    isGiftMessage = isGiftMessage,
+                    formattedTime = formattedTime,
+                    textColor = textColor,
+                    timeColor = timeColor,
+                    statusIconTint = statusIconTint,
+                    bubbleShape = bubbleShape,
+                    bubbleBackgroundBrush = bubbleBackgroundBrush,
+                    bubbleBorderBrush = bubbleBorderBrush,
+                    bubbleBorderWidth = bubbleBorderWidth,
+                    bgPreset = bgPreset,
+                    effectiveBgPreset = effectiveBgPreset,
+                    forwardedMeta = forwardedMeta,
+                    quotedReplyMeta = quotedReplyMeta,
+                    inline3DEmojis = inline3DEmojis,
+                    searchQuery = searchQuery,
+                    isLocked = isLocked,
+                    isFavorited = isFavorited,
+                    onRetry = onRetry,
+                    onOpenContactChat = onOpenContactChat,
+                    onClickMessage = onClickMessage,
+                    onJumpToMessage = onJumpToMessage
+                )
             }
             if (!reactionEmoji.isNullOrBlank()) {
                 ChatMessageReactionBadge(

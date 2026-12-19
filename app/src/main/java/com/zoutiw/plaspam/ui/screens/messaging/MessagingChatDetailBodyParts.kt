@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
@@ -186,7 +185,6 @@ internal fun ChatDetailHeaderNoticeBanner(
 @Composable
 internal fun ChatDetailMessagesList(
     listState: LazyListState,
-    activeConvId: String,
     conversation: Conversation?,
     timelineSnapshot: ChatTimelineSnapshot,
     currentUserAvatarUrl: String,
@@ -210,7 +208,7 @@ internal fun ChatDetailMessagesList(
     onOpenContactChat: ((String, String, String?) -> Unit)?,
     onToggleMessageSelection: (String) -> Unit,
     onHideKeyboardAndSelect: (String) -> Unit,
-    onUpdateMessageReactions: (Map<String, String>) -> Unit,
+    onToggleMessageReaction: (messageId: String, emoji: String) -> Unit,
     onQuickReply: (Message) -> Unit,
     onJumpToMessage: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -299,15 +297,7 @@ internal fun ChatDetailMessagesList(
                             isLocked = msg.id in lockedMessageIds,
                             reactionEmoji = messageReactions[msg.id],
                             onToggleReaction = { chosenEmoji ->
-                                ChatDraftLocalStore.toggleMessageReaction(
-                                    context = context,
-                                    conversationId = activeConvId,
-                                    messageId = msg.id,
-                                    emoji = chosenEmoji
-                                )
-                                onUpdateMessageReactions(
-                                    ChatDraftLocalStore.getMessageReactions(context, activeConvId)
-                                )
+                                onToggleMessageReaction(msg.id, chosenEmoji)
                             },
                             onLongPressMessage = { onHideKeyboardAndSelect(msg.id) },
                             onClickMessage = {

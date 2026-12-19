@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.zoutiw.plaspam.data.local.ContactCustomInfo
+import com.zoutiw.plaspam.data.local.VoiceDraftData
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.ConversationCategory
 import com.zoutiw.plaspam.data.model.StatusItem
@@ -56,7 +58,10 @@ internal fun ConversationListLazyBody(
     onResetFilters: () -> Unit,
     onConversationTap: (Conversation) -> Unit,
     onConversationLongClick: (String) -> Unit,
-    onAvatarClick: ((User) -> Unit)?
+    onAvatarClick: ((User) -> Unit)?,
+    customInfoProvider: (String) -> ContactCustomInfo = { ContactCustomInfo() },
+    draftProvider: (String) -> String = { "" },
+    voiceDraftProvider: (String) -> VoiceDraftData? = { null }
 ) {
     LazyColumn(
         state = listState,
@@ -115,7 +120,10 @@ internal fun ConversationListLazyBody(
                         onAvatarClick = { onAvatarClick?.invoke(conv.participant) },
                         isSelected = conv.id in selectedConversationIds,
                         isSelectionMode = isSelectionMode,
-                        onLongClick = { onConversationLongClick(conv.id) }
+                        onLongClick = { onConversationLongClick(conv.id) },
+                        customContactInfo = customInfoProvider(conv.id),
+                        draftText = draftProvider(conv.id),
+                        voiceDraft = voiceDraftProvider(conv.id)
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 76.dp, end = 16.dp),
@@ -197,7 +205,10 @@ internal fun ConversationListLazyBody(
                             onAvatarClick = { onAvatarClick?.invoke(conv.participant) },
                             isSelected = conv.id in selectedConversationIds,
                             isSelectionMode = isSelectionMode,
-                            onLongClick = { onConversationLongClick(conv.id) }
+                            onLongClick = { onConversationLongClick(conv.id) },
+                            customContactInfo = customInfoProvider(conv.id),
+                            draftText = draftProvider(conv.id),
+                            voiceDraft = voiceDraftProvider(conv.id)
                         )
                         HorizontalDivider(
                             modifier = Modifier.padding(start = 76.dp, end = 16.dp),
@@ -224,7 +235,10 @@ internal fun ConversationListLazyBody(
                             onAvatarClick = { onAvatarClick?.invoke(conv.participant) },
                             isSelected = conv.id in selectedConversationIds,
                             isSelectionMode = isSelectionMode,
-                            onLongClick = { onConversationLongClick(conv.id) }
+                            onLongClick = { onConversationLongClick(conv.id) },
+                            customContactInfo = customInfoProvider(conv.id),
+                            draftText = draftProvider(conv.id),
+                            voiceDraft = voiceDraftProvider(conv.id)
                         )
                         HorizontalDivider(
                             modifier = Modifier.padding(start = 76.dp, end = 16.dp),

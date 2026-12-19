@@ -28,18 +28,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.local.ContactCustomInfo
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.messaging.MessagingViewModel
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatQuickReactionPopupBar
 import com.zoutiw.plaspam.ui.components.ChatVoiceRecorderSession
@@ -99,14 +98,15 @@ internal fun ChatDetailConversationBody(
     onToggleSelection: (String) -> Unit,
     onSetReplyingToMessage: (Message?) -> Unit,
     onSetPendingAttachment: (PendingChatAttachment?) -> Unit,
-    onUpdateFavoriteIds: (Set<String>) -> Unit,
-    onUpdateLockedIds: (Set<String>) -> Unit,
-    onUpdateMessageReactions: (Map<String, String>) -> Unit,
+    onToggleFavoriteSelection: (List<String>) -> Boolean,
+    onToggleLockSelection: (List<String>) -> Boolean,
+    onToggleMessageReaction: (messageId: String, emoji: String) -> Unit,
+    onApplyReactionToSelection: (List<String>, String) -> Unit,
     onDeleteUnlockedMessages: (List<String>) -> Unit,
     onOpenForwardModal: () -> Unit,
     onOpenQrCodeScreen: () -> Unit,
-    onOpenContactInfo: (ContactCustomInfo) -> Unit,
-    onOpenMuteModal: (ConversationMuteConfig, PhoneNotificationSyncState) -> Unit,
+    onRequestOpenContactInfo: () -> Unit,
+    onRequestOpenMuteModal: () -> Unit,
     onShowMenuChange: (Boolean) -> Unit,
     onOpenChatSearch: () -> Unit,
     onCloseChatSearch: () -> Unit,
@@ -126,9 +126,9 @@ internal fun ChatDetailConversationBody(
     onTriggerContactPick: () -> Unit,
     onUnblockContact: () -> Unit,
     onSendMessage: (String, String?, String?, Boolean) -> Unit,
-    onTypingChanged: ((Boolean) -> Unit)?
+    onTypingChanged: ((Boolean) -> Unit)?,
+    messagingViewModel: MessagingViewModel
 ) {
-    val context = LocalContext.current
     val hasCustomBgImage = customBgImageUri != null
     ChatDetailWallpaperContainer(
         activeBgPreset = activeBgPreset,
@@ -142,7 +142,6 @@ internal fun ChatDetailConversationBody(
         ) {
             ChatDetailTopHeader(
                 conversation = conversation,
-                activeConvId = activeConvId,
                 partnerDisplayName = partnerDisplayName,
                 isPartnerOnline = isPartnerOnline,
                 isPartnerTyping = isPartnerTyping,
@@ -171,13 +170,13 @@ internal fun ChatDetailConversationBody(
                         keyboardController?.show()
                     }
                 },
-                onUpdateFavoriteIds = onUpdateFavoriteIds,
-                onUpdateLockedIds = onUpdateLockedIds,
+                onToggleFavoriteSelection = onToggleFavoriteSelection,
+                onToggleLockSelection = onToggleLockSelection,
                 onDeleteUnlockedMessages = onDeleteUnlockedMessages,
                 onOpenForwardModal = onOpenForwardModal,
                 onOpenQrCodeScreen = onOpenQrCodeScreen,
-                onOpenContactInfo = onOpenContactInfo,
-                onOpenMuteModal = onOpenMuteModal,
+                onRequestOpenContactInfo = onRequestOpenContactInfo,
+                onRequestOpenMuteModal = onRequestOpenMuteModal,
                 onShowMenuChange = onShowMenuChange,
                 onOpenChatSearch = onOpenChatSearch,
                 onShowChangeBgSheet = onShowChangeBgSheet,
@@ -203,14 +202,7 @@ internal fun ChatDetailConversationBody(
                     selectedCount = selectedMessages.size,
                     bgPreset = activeBgPreset,
                     onSelectReaction = { chosenEmoji ->
-                        onUpdateMessageReactions(
-                            ChatDraftLocalStore.applyReactionToMessages(
-                                context = context,
-                                conversationId = activeConvId,
-                                messageIds = selectedMessages.map { it.id },
-                                emoji = chosenEmoji
-                            )
-                        )
+                        onApplyReactionToSelection(selectedMessages.map { it.id }, chosenEmoji)
                         onClearSelection()
                     }
                 )
@@ -283,7 +275,6 @@ internal fun ChatDetailConversationBody(
 
             ChatDetailMessagesList(
                 listState = listState,
-                activeConvId = activeConvId,
                 conversation = conversation,
                 timelineSnapshot = timelineSnapshot,
                 currentUserAvatarUrl = currentUserAvatarUrl,
@@ -310,7 +301,7 @@ internal fun ChatDetailConversationBody(
                     keyboardController?.hide()
                     onToggleSelection(msgId)
                 },
-                onUpdateMessageReactions = onUpdateMessageReactions,
+                onToggleMessageReaction = onToggleMessageReaction,
                 onQuickReply = { msg ->
                     onHidePanels()
                     onClearSelection()
@@ -359,7 +350,8 @@ internal fun ChatDetailConversationBody(
                 audioPickerLauncher = launchers.audioPickerLauncher,
                 videoPickerLauncher = launchers.videoPickerLauncher,
                 composerFocusRequester = composerFocusRequester,
-                onTypingChanged = onTypingChanged
+                onTypingChanged = onTypingChanged,
+                messagingViewModel = messagingViewModel
             )
         }
     }

@@ -1,9 +1,7 @@
 package com.zoutiw.plaspam.ui.screens
 
-import android.content.Context
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
@@ -40,10 +38,10 @@ internal val MessagingSubScreenSaver: Saver<MessagingSubScreen, String> = Saver(
 )
 
 internal fun openOrCreateChatForUserHelper(
-    context: Context,
     user: User,
     allUnfilteredConversations: List<Conversation>,
     createdConversations: SnapshotStateList<Conversation>,
+    onRestoreDeletedConversation: (String) -> Unit,
     onEnsureConversation: ((User) -> Conversation)?,
     onSelectConversation: (String) -> Unit
 ) {
@@ -55,7 +53,7 @@ internal fun openOrCreateChatForUserHelper(
             )
     }
     if (matching != null) {
-        ChatDraftLocalStore.restoreDeletedConversation(context = context, conversationId = matching.id)
+        onRestoreDeletedConversation(matching.id)
         onEnsureConversation?.invoke(matching.participant)
         onSelectConversation(matching.id)
     } else {
@@ -69,7 +67,7 @@ internal fun openOrCreateChatForUserHelper(
             isVerified = user.isVerified,
             formattedTime = "kounye a"
         )
-        ChatDraftLocalStore.restoreDeletedConversation(context = context, conversationId = ensuredConv.id)
+        onRestoreDeletedConversation(ensuredConv.id)
         if (createdConversations.none { it.id == ensuredConv.id }) {
             createdConversations.add(0, ensuredConv)
         }
@@ -78,7 +76,6 @@ internal fun openOrCreateChatForUserHelper(
 }
 
 internal fun forwardMessageToUsersHelper(
-    context: Context,
     currentUser: User,
     activeConversationId: String?,
     allUnfilteredConversations: List<Conversation>,
@@ -87,6 +84,7 @@ internal fun forwardMessageToUsersHelper(
     sourceMsg: Message,
     sourceBgSpec: String,
     openSingleTarget: Boolean,
+    onRestoreDeletedConversation: (String) -> Unit,
     onSendMessage: (conversationId: String, text: String, mediaUrl: String?, mediaType: String?, isOutgoing: Boolean) -> Unit,
     onSelectConversation: (String) -> Unit
 ) {
@@ -130,7 +128,7 @@ internal fun forwardMessageToUsersHelper(
             createdConversations.add(0, newConv)
             newConvId
         }
-        ChatDraftLocalStore.restoreDeletedConversation(context = context, conversationId = targetConvId)
+        onRestoreDeletedConversation(targetConvId)
         lastTargetConvId = targetConvId
         onSendMessage(targetConvId, forwardedPayloadText, sourceMsg.mediaUrl, sourceMsg.mediaType, true)
     }

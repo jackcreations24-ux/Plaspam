@@ -3,7 +3,6 @@ package com.zoutiw.plaspam.ui.components
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -35,9 +34,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import kotlinx.coroutines.Dispatchers
@@ -103,7 +102,8 @@ fun CreatePostBottomSheet(
     var isTextCustomizationOpen by remember { mutableStateOf(false) }
     var isComposerEmojiPickerOpen by remember { mutableStateOf(false) }
     var isTitleEmojiPickerOpen by remember { mutableStateOf(false) }
-    val emojiRepository = remember { EmojiRepository.getInstance(context) }
+    val catalogViewModel = rememberAssetCatalogViewModel()
+    val emojiRepository = catalogViewModel.emojiRepository
 
     BackHandler {
         when {
@@ -127,73 +127,33 @@ fun CreatePostBottomSheet(
     var notifyFollowers by remember { mutableStateOf(true) }
     var postToStatus by remember { mutableStateOf(false) }
 
-    val galleryPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
+    val pickers = rememberPostComposerPickers(
+        context = context,
+        coroutineScope = coroutineScope,
+        getAttachedMediaType = { attachedMediaType },
+        onMediaPicked = { localUriStr, isVid, detectedPortrait ->
             isLiveModeActive = false
             currentBgIndex = 0
-            val mime = context.contentResolver.getType(uri) ?: ""
-            val isVid = mime.startsWith("video") || uri.toString().contains("video", ignoreCase = true)
             attachedMediaType = if (isVid) "VIDEO" else "IMAGE"
             customVideoThumbnailUrl = ""
-            coroutineScope.launch {
-                val localUriStr = withContext(Dispatchers.IO) {
-                    copyPickerUriToInternalStorage(context, uri, isVid)
-                }
-                val detectedPortrait = if (isVid) {
-                    withContext(Dispatchers.IO) { detectVideoOrientation(context, localUriStr) }
-                } else false
-                isPortraitVideo = detectedPortrait
-                if (detectedPortrait) postToStatus = true
-                attachedMediaUrl = localUriStr
-                val toastMsg = if (detectedPortrait) {
-                    "📱 Videyo pòtrè detekte: L ap pibliye sou Estati w otomatikman!"
-                } else {
-                    "Medya chwazi avèk siksè nan galeri a!"
-                }
-                Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    val customThumbnailPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            coroutineScope.launch {
-                val localThumbUri = withContext(Dispatchers.IO) {
-                    copyPickerUriToInternalStorage(context, uri, false)
-                }
-                customVideoThumbnailUrl = localThumbUri
-                val msg = if (attachedMediaType == "AUDIO") {
-                    "Kouvèti banyè odyo a enpòte avèk siksè!"
-                } else {
-                    "Minyati pèsonalize enpòte avèk siksè!"
-                }
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    val audioFilePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null) {
+            isPortraitVideo = detectedPortrait
+            if (detectedPortrait) postToStatus = true
+            attachedMediaUrl = localUriStr
+        },
+        onThumbnailPicked = { localThumbUri ->
+            customVideoThumbnailUrl = localThumbUri
+        },
+        onAudioPicked = { localAudioUri, label ->
             isLiveModeActive = false
             currentBgIndex = 0
             attachedMediaType = "AUDIO"
-            coroutineScope.launch {
-                val localAudioUri = withContext(Dispatchers.IO) {
-                    copyAudioUriToInternalStorage(context, uri)
-                }
-                attachedMediaUrl = localAudioUri
-                val seg = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "Fichye Odyo"
-                attachedAudioLabel = seg.ifBlank { "Fichye Odyo Enpòte" }
-                Toast.makeText(context, "Fichye odyo enpòte avèk siksè!", Toast.LENGTH_SHORT).show()
-            }
+            attachedMediaUrl = localAudioUri
+            attachedAudioLabel = label
         }
-    }
+    )
+    val galleryPickerLauncher = pickers.galleryPickerLauncher
+    val customThumbnailPickerLauncher = pickers.customThumbnailPickerLauncher
+    val audioFilePickerLauncher = pickers.audioFilePickerLauncher
 
     LaunchedEffect(attachedMediaUrl, attachedMediaType) {
         if (attachedMediaType == "VIDEO" && attachedMediaUrl.isNotBlank()) {
@@ -245,6 +205,7 @@ fun CreatePostBottomSheet(
             postToStatus = postToStatus,
             onPublishPost = onPublishPost,
             onStartLiveBroadcast = onStartLiveBroadcast,
+            publishUsefulIdeaStatus = catalogViewModel::publishUsefulIdeaStatus,
             onDismiss = onDismiss
         )
     }

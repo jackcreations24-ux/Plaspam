@@ -25,7 +25,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class PlaspamApplication : Application(), ImageLoaderFactory {
 
-    private val appInitScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val initErrorHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        Log.w("PlaspamApplication", "Uncaught background init error", throwable)
+    }
+    private val appInitScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + initErrorHandler)
     private val firebaseInitialized = AtomicBoolean(false)
 
     override fun onCreate() {
@@ -90,7 +93,7 @@ class PlaspamApplication : Application(), ImageLoaderFactory {
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(cacheDir.resolve("plaspam_image_cache"))
+                    .directory(cacheDir.resolve("plaspam_coil_v4_cache"))
                     .maxSizeBytes(50L * 1024L * 1024L)
                     .build()
             }

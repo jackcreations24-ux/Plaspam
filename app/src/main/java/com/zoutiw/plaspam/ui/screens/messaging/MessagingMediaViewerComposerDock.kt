@@ -1,6 +1,5 @@
 package com.zoutiw.plaspam.ui.screens
 
-import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -26,12 +25,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.EmojiEmotions
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -44,28 +41,18 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.components.ChatVoiceRecorderSession
 import com.zoutiw.plaspam.ui.components.HoldVoiceRecordingInlineBar
 import com.zoutiw.plaspam.ui.components.Inline3DEmojiInputField
 import com.zoutiw.plaspam.ui.components.LockedVoiceRecorderStudioDock
-import com.zoutiw.plaspam.ui.components.Plaspam3DEmojiPicker
 import com.zoutiw.plaspam.ui.components.VoiceRecorderPhase
 import com.zoutiw.plaspam.ui.components.VoiceSwipeUpLockPill
-import com.zoutiw.plaspam.ui.components.WhatsAppAttachmentPanel
-import com.zoutiw.plaspam.ui.components.deleteLastGraphemeOr3DEmoji
-import com.zoutiw.plaspam.ui.components.insertInline3DEmojiInText
-import com.zoutiw.plaspam.ui.components.normalizeInline3DEmojisForStorage
-import com.zoutiw.plaspam.ui.components.parseTextAnd3DEmojis
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
 
 @Composable
 internal fun MessagingMediaViewerComposerDock(
-    context: Context,
-    activeConvId: String,
     inputText: String,
     onInputTextChange: (String) -> Unit,
     pendingAttachment: PendingChatAttachment?,
@@ -76,6 +63,7 @@ internal fun MessagingMediaViewerComposerDock(
     onSetEmojiSheetOpen: (Boolean) -> Unit,
     voiceSession: ChatVoiceRecorderSession,
     keyboardController: SoftwareKeyboardController?,
+    onClearVoiceDraft: () -> Unit,
     onStartVoiceCapture: (Boolean) -> Unit,
     onSendRecordedVoiceNote: () -> Unit,
     onDispatchReply: (rawMessageText: String, attachmentUrl: String?, attachmentType: String?) -> Unit,
@@ -181,7 +169,7 @@ internal fun MessagingMediaViewerComposerDock(
                     session = voiceSession,
                     onCancel = {
                         voiceSession.cancelRecording()
-                        ChatDraftLocalStore.clearVoiceDraft(context, activeConvId, deleteFile = true)
+                        onClearVoiceDraft()
                     },
                     onSend = onSendRecordedVoiceNote
                 )
@@ -199,7 +187,7 @@ internal fun MessagingMediaViewerComposerDock(
                             dragOffsetX = voiceSession.dragOffsetX,
                             onCancelClick = {
                                 voiceSession.cancelRecording()
-                                ChatDraftLocalStore.clearVoiceDraft(context, activeConvId, deleteFile = true)
+                                onClearVoiceDraft()
                             },
                             onPauseClick = { voiceSession.pauseRecording() },
                             modifier = Modifier.weight(1f)
@@ -346,7 +334,6 @@ internal fun MessagingMediaViewerComposerDock(
 
                     Spacer(modifier = Modifier.width(6.dp))
 
-                    val emojiRepo = remember { EmojiRepository.getInstance(context) }
                     val hasText = inputText.isNotBlank()
                     val canSend = hasText || pendingAttachment != null
 

@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -35,9 +34,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.PostType
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamCyanAccent
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
@@ -115,8 +114,7 @@ fun PostContent(
 
         // 2. Post Caption / Body (For colored-background text posts, the body is rendered inside the PostMedia slot)
         if (!isColoredBgTextPost && post.content.isNotBlank() && (showDescription || post.type == PostType.TEXT)) {
-            val context = LocalContext.current
-            val emojiRepo = remember { EmojiRepository.getInstance(context) }
+            val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
             val (cleanCaption, inline3DEmojis) = remember(post.content) {
                 parseTextAnd3DEmojis(post.content, emojiRepo)
             }

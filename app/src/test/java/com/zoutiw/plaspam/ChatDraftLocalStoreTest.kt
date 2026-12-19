@@ -1,8 +1,10 @@
 package com.zoutiw.plaspam
 
 import android.content.Context
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,6 +26,11 @@ class ChatDraftLocalStoreTest {
         // Clean any residual test state
         ChatDraftLocalStore.clearDraft(context, "conv_1")
         ChatDraftLocalStore.clearDraft(context, "conv_2")
+    }
+
+    @After
+    fun tearDown() {
+        Snapshot.sendApplyNotifications()
     }
 
     @Test

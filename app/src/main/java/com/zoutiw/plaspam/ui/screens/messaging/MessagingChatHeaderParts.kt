@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -35,8 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
-import com.zoutiw.plaspam.data.local.ContactCustomInfo
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
 import com.zoutiw.plaspam.data.model.Conversation
@@ -51,7 +48,6 @@ import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 internal fun ChatDetailContextualHeaderHost(
     selectedMessages: List<Message>,
     primarySelectedMessage: Message,
-    activeConvId: String,
     activeBgPreset: ChatBackgroundPreset,
     favoriteMessageIds: Set<String>,
     lockedMessageIds: Set<String>,
@@ -59,14 +55,13 @@ internal fun ChatDetailContextualHeaderHost(
     onClearSelection: () -> Unit,
     onHidePanels: () -> Unit,
     onReplyToSelected: (Message) -> Unit,
-    onUpdateFavoriteIds: (Set<String>) -> Unit,
-    onUpdateLockedIds: (Set<String>) -> Unit,
+    onToggleFavoriteSelection: (List<String>) -> Boolean,
+    onToggleLockSelection: (List<String>) -> Boolean,
     onDeleteUnlockedMessages: (List<String>) -> Unit,
     onOpenForwardModal: () -> Unit,
     onOpenQrCodeScreen: () -> Unit,
     onShowNotice: (String) -> Unit
 ) {
-    val context = LocalContext.current
     val selectedIdsList = selectedMessages.map { it.id }
     val allFav = selectedIdsList.all { it in favoriteMessageIds }
     val allLocked = selectedIdsList.all { it in lockedMessageIds }
@@ -82,17 +77,7 @@ internal fun ChatDetailContextualHeaderHost(
             onClearSelection()
         },
         onToggleFavoriteClick = {
-            val nowFav = ChatDraftLocalStore.toggleFavoriteMessages(
-                context = context,
-                conversationId = activeConvId,
-                messageIds = selectedIdsList
-            )
-            onUpdateFavoriteIds(
-                ChatDraftLocalStore.getFavoriteMessageIds(
-                    context = context,
-                    conversationId = activeConvId
-                )
-            )
+            val nowFav = onToggleFavoriteSelection(selectedIdsList)
             onShowNotice(
                 if (selectedIdsList.size > 1) {
                     if (nowFav) "${selectedIdsList.size} mesaj ajoute nan favori ⭐" else "${selectedIdsList.size} mesaj retire nan favori"
@@ -116,11 +101,6 @@ internal fun ChatDetailContextualHeaderHost(
                 onClearSelection()
             } else {
                 onDeleteUnlockedMessages(unlockedIds)
-                ChatDraftLocalStore.markMessagesDeleted(
-                    context = context,
-                    conversationId = activeConvId,
-                    messageIds = unlockedIds
-                )
                 onShowNotice(
                     when {
                         lockedCount > 0 -> "${unlockedIds.size} mesaj efase ($lockedCount mesaj kadnase konsève 🔒)"
@@ -137,17 +117,7 @@ internal fun ChatDetailContextualHeaderHost(
             onOpenForwardModal()
         },
         onToggleLockClick = {
-            val nowLocked = ChatDraftLocalStore.toggleLockMessages(
-                context = context,
-                conversationId = activeConvId,
-                messageIds = selectedIdsList
-            )
-            onUpdateLockedIds(
-                ChatDraftLocalStore.getLockedMessageIds(
-                    context = context,
-                    conversationId = activeConvId
-                )
-            )
+            val nowLocked = onToggleLockSelection(selectedIdsList)
             onShowNotice(
                 if (selectedIdsList.size > 1) {
                     if (nowLocked) "${selectedIdsList.size} mesaj kadnase 🔒 (pwoteje kont efasman)"
@@ -170,7 +140,6 @@ internal fun ChatDetailContextualHeaderHost(
 @Composable
 internal fun RowScope.ChatDetailPartnerHeaderInfo(
     conversation: Conversation,
-    activeConvId: String,
     partnerDisplayName: String,
     isPartnerOnline: Boolean,
     isPartnerTyping: Boolean,
@@ -180,11 +149,9 @@ internal fun RowScope.ChatDetailPartnerHeaderInfo(
     phoneNotifSyncState: PhoneNotificationSyncState,
     keyboardController: SoftwareKeyboardController?,
     onHidePanels: () -> Unit,
-    onOpenContactInfo: (ContactCustomInfo) -> Unit,
-    onOpenMuteModal: (ConversationMuteConfig, PhoneNotificationSyncState) -> Unit
+    onRequestOpenContactInfo: () -> Unit,
+    onRequestOpenMuteModal: () -> Unit
 ) {
-    val context = LocalContext.current
-
     Box(
         modifier = Modifier
             .size(42.dp)
@@ -198,7 +165,7 @@ internal fun RowScope.ChatDetailPartnerHeaderInfo(
             .clickable {
                 keyboardController?.hide()
                 onHidePanels()
-                onOpenContactInfo(ChatDraftLocalStore.getContactCustomInfo(context, activeConvId))
+                onRequestOpenContactInfo()
             }
             .testTag("chat_header_avatar"),
         contentAlignment = Alignment.Center
@@ -247,7 +214,7 @@ internal fun RowScope.ChatDetailPartnerHeaderInfo(
             .clickable {
                 keyboardController?.hide()
                 onHidePanels()
-                onOpenContactInfo(ChatDraftLocalStore.getContactCustomInfo(context, activeConvId))
+                onRequestOpenContactInfo()
             }
             .padding(vertical = 2.dp)
             .testTag("chat_header_contact_info_trigger")
@@ -277,15 +244,7 @@ internal fun RowScope.ChatDetailPartnerHeaderInfo(
                         .clip(CircleShape)
                         .background(if (harmony.isDarkChrome) Color(0xFF3A2506) else Color(0xFFFEF3C7))
                         .border(0.8.dp, Color(0xFFF59E0B).copy(alpha = 0.6f), CircleShape)
-                        .clickable {
-                            val (syncedCfg, syncedPhone) = ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-                                context = context,
-                                conversationId = activeConvId,
-                                conversationTitle = partnerDisplayName,
-                                defaultMuted = conversation.isMuted
-                            )
-                            onOpenMuteModal(syncedCfg, syncedPhone)
-                        }
+                        .clickable { onRequestOpenMuteModal() }
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                         .testTag("chat_header_muted_badge"),
                     contentAlignment = Alignment.Center

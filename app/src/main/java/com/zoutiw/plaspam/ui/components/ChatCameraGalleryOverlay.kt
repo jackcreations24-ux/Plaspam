@@ -2,35 +2,22 @@ package com.zoutiw.plaspam.ui.components
 
 import android.Manifest
 import android.content.Intent
-import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
-import android.provider.MediaStore
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
-import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.Recorder
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoCapture
 import androidx.camera.view.PreviewView
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -45,12 +32,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zoutiw.plaspam.util.RuntimePermissionUtils
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -102,7 +86,6 @@ fun ChatCameraGalleryOverlay(
     }
     var hasPromptedCamera by remember { mutableStateOf(false) }
     var hasPromptedAudio by remember { mutableStateOf(false) }
-    var hasMediaReadPermission by remember { mutableStateOf(hasDeviceMediaPermission(context)) }
 
     var lensFacing by remember { mutableIntStateOf(CameraSelector.LENS_FACING_BACK) }
     var flashMode by remember { mutableIntStateOf(ImageCapture.FLASH_MODE_AUTO) }
@@ -194,7 +177,6 @@ fun ChatCameraGalleryOverlay(
         if (micGranted && isRecordingVideo) {
             companionVoiceSession.startHardwareMicCaptureIfPermitted()
         }
-        hasMediaReadPermission = hasDeviceMediaPermission(context)
         refreshDeviceGallery()
     }
 
@@ -224,114 +206,45 @@ fun ChatCameraGalleryOverlay(
         }
     }
 
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                val camNow = RuntimePermissionUtils.hasPermission(context, Manifest.permission.CAMERA)
-                val audioNow = RuntimePermissionUtils.hasPermission(context, Manifest.permission.RECORD_AUDIO)
-                val gainedCamera = !hasCameraPermission && camNow
-                hasCameraPermission = camNow
-                hasAudioPermission = audioNow
-                if (gainedCamera) {
-                    cameraFallbackMode = false
-                    cameraNoticeMessage = null
-                } else if (camNow && audioNow) {
-                    cameraNoticeMessage = null
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(Unit) { refreshDeviceGallery() }
-    LaunchedEffect(hasCameraPermission) { if (hasCameraPermission) refreshDeviceGallery() }
-
-    DisposableEffect(context) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) { refreshDeviceGallery() }
-        }
-        try {
-            context.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
-            context.contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer)
-        } catch (_: Exception) {}
-        onDispose {
-            try { context.contentResolver.unregisterContentObserver(observer) } catch (_: Exception) {}
-        }
-    }
-
-    LaunchedEffect(isRecordingVideo) {
-        if (isRecordingVideo) {
-            var lastTickRealtime = SystemClock.elapsedRealtime()
-            while (isRecordingVideo) {
-                delay(100L)
-                if (isRecordingVideo) {
-                    val now = SystemClock.elapsedRealtime()
-                    recordingElapsedMs += (now - lastTickRealtime).coerceIn(50L, 500L)
-                    lastTickRealtime = now
-                    recordingSeconds = recordingElapsedMs / 1000L
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(isRecordingVideo) {
-        var tick = 0
-        while (isRecordingVideo) {
-            delay(75L)
-            companionVoiceSession.tickRecordingStep(75L, ++tick)
-        }
-    }
-
-    LaunchedEffect(isRecordingVideo) {
-        if (isRecordingVideo) {
-            while (isRecordingVideo) {
-                delay(240L)
-                if (isRecordingVideo) {
-                    try {
-                        captureRealViewfinderBitmapOrNull(previewView)?.let { frame ->
-                            if (recordedVideoFrames.size >= 48) {
-                                val downsampled = recordedVideoFrames.filterIndexed { index, _ -> index % 2 == 0 }
-                                recordedVideoFrames.clear()
-                                recordedVideoFrames.addAll(downsampled)
-                            }
-                            recordedVideoFrames.add(frame)
-                        }
-                    } catch (_: Exception) {}
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(hasCameraPermission, lensFacing) {
-        if (!hasCameraPermission) return@LaunchedEffect
-        bindChatCameraUseCases(
-            context = context,
-            lifecycleOwner = lifecycleOwner,
-            previewView = previewView,
-            lensFacing = lensFacing,
-            flashMode = flashMode,
-            activeVideoCodec = activeVideoCodec,
-            onBound = { capture, videoCapture ->
-                imageCaptureRef.value = capture
-                videoCaptureRef.value = videoCapture
-                cameraReady = true
+    ChatCameraLifecycleAndRecordingEffects(
+        context = context,
+        lifecycleOwner = lifecycleOwner,
+        previewView = previewView,
+        hasCameraPermission = hasCameraPermission,
+        hasAudioPermission = hasAudioPermission,
+        lensFacing = lensFacing,
+        flashMode = flashMode,
+        activeVideoCodec = activeVideoCodec,
+        isRecordingVideo = isRecordingVideo,
+        recordedVideoFrames = recordedVideoFrames,
+        companionVoiceSession = companionVoiceSession,
+        imageCaptureRef = imageCaptureRef,
+        videoCaptureRef = videoCaptureRef,
+        activeRecordingRef = activeRecordingRef,
+        refreshDeviceGallery = refreshDeviceGallery,
+        onPermissionResumeUpdate = { camNow, audioNow, gainedCamera ->
+            hasCameraPermission = camNow
+            hasAudioPermission = audioNow
+            if (gainedCamera) {
                 cameraFallbackMode = false
-            },
-            onFallback = {
-                cameraFallbackMode = true
-                cameraReady = false
+                cameraNoticeMessage = null
+            } else if (camNow && audioNow) {
+                cameraNoticeMessage = null
             }
-        )
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            try { activeRecordingRef.value?.stop(); activeRecordingRef.value = null } catch (_: Exception) {}
-            try { companionVoiceSession.cancelRecording() } catch (_: Exception) {}
-            try { ProcessCameraProvider.getInstance(context).get().unbindAll() } catch (_: Exception) {}
+        },
+        onCameraBound = {
+            cameraReady = true
+            cameraFallbackMode = false
+        },
+        onCameraFallback = {
+            cameraFallbackMode = true
+            cameraReady = false
+        },
+        onRecordingTick = { deltaMs ->
+            recordingElapsedMs += deltaMs
+            recordingSeconds = recordingElapsedMs / 1000L
         }
-    }
+    )
 
     val startVideoRecording: () -> Unit = {
         executeStartChatVideoRecording(

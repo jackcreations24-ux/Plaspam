@@ -197,7 +197,7 @@ internal fun CreateStatusSheetBodyContent(
             onToggleRecord = onToggleRecord,
             onTogglePlayback = onTogglePlayback,
             onOpenAudioLibrary = {
-                onSelectAttachmentTab(1)
+                onSelectAttachmentTab(0)
                 onSetShowAttachmentPanel(true)
             },
             onLaunchSafAudioPicker = onLaunchSafAudioPicker,
@@ -206,7 +206,7 @@ internal fun CreateStatusSheetBodyContent(
             onToggleOrOpenAudio = {
                 if (!selectedAudioTrackUri.isNullOrBlank()) onToggleAudioPreview(selectedAudioTrackUri)
                 else {
-                    onSelectAttachmentTab(1)
+                    onSelectAttachmentTab(0)
                     onSetShowAttachmentPanel(true)
                 }
             },

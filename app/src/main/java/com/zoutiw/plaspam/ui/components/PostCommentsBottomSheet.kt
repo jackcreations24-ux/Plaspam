@@ -44,16 +44,15 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 
@@ -271,8 +270,7 @@ fun PostCommentsBottomSheet(
             )
 
             if (showEmojiInSheet) {
-                val context = LocalContext.current
-                val emojiRepo = remember { EmojiRepository.getInstance(context) }
+                val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
                 Plaspam3DEmojiPicker(
                     onEmojiSelected = { emojiItem ->
                         commentTextFieldValue = insertInline3DEmojiInTextFieldValue(commentTextFieldValue, emojiItem, emojiRepo)

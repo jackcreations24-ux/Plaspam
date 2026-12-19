@@ -3,6 +3,8 @@ package com.zoutiw.plaspam
 import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.User
+import androidx.compose.runtime.snapshots.Snapshot
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -13,6 +15,12 @@ class ChatListScreenTest {
     @Before
     fun setUp() {
         PlaspamChatStateStore.clearReadConversationsForTesting()
+    }
+
+    @After
+    fun tearDown() {
+        PlaspamChatStateStore.clearReadConversationsForTesting()
+        Snapshot.sendApplyNotifications()
     }
 
     @Test

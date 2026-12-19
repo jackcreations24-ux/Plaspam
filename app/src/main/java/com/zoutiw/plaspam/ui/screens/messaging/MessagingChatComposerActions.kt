@@ -42,9 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.Message
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatVoiceRecorderSession
 import com.zoutiw.plaspam.ui.components.ChatWallpaperHarmonyPalette
@@ -98,10 +97,10 @@ internal fun ChatComposerBlockedBanner(
 
 @Composable
 internal fun ChatComposerSendOrMicButton(
-    activeConvId: String,
     partnerDisplayName: String,
     inputText: String,
     onClearInputText: () -> Unit,
+    onClearDraft: () -> Unit,
     isBlocked: Boolean,
     replyingToMessage: Message?,
     onClearReply: () -> Unit,
@@ -119,7 +118,7 @@ internal fun ChatComposerSendOrMicButton(
     onTypingChanged: ((Boolean) -> Unit)?
 ) {
     val context = LocalContext.current
-    val emojiRepo = remember { EmojiRepository.getInstance(context) }
+    val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
     val hasText = inputText.isNotBlank()
     val hasPendingAttachment = pendingAttachment != null
     val canSend = hasText || hasPendingAttachment
@@ -225,7 +224,7 @@ internal fun ChatComposerSendOrMicButton(
                             }
                             onClearReply()
                             onClearInputText()
-                            ChatDraftLocalStore.clearDraft(context, activeConvId)
+                            onClearDraft()
                         }
 
                         onTypingChanged?.invoke(false)
@@ -315,13 +314,13 @@ internal fun ChatComposerAttachmentAndEmojiSheets(
     videoPickerLauncher: ManagedActivityResultLauncher<PickVisualMediaRequest, android.net.Uri?>
 ) {
     val context = LocalContext.current
+    val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
 
     AnimatedVisibility(
         visible = emojiSheetOpen,
         enter = fadeIn(),
         exit = fadeOut()
     ) {
-        val emojiRepo = remember { EmojiRepository.getInstance(context) }
         Plaspam3DEmojiPicker(
             onEmojiSelected = { emojiItem ->
                 onInputTextChanged(insertInline3DEmojiInText(inputText, emojiItem, emojiRepo))

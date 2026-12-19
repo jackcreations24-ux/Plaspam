@@ -8,13 +8,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.local.ContactCustomInfo
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.messaging.MessagingViewModel
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPickerModal
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatCameraGalleryOverlay
@@ -99,7 +99,8 @@ internal fun ChatDetailModalsHost(
     postNotificationPermissionLauncher: ManagedActivityResultLauncher<String, Boolean>,
     onFollowAuthor: ((authorId: String, currentFollowing: Boolean) -> Unit)? = null,
     onSyncBlockUserToAccount: ((user: User, isNowBlocked: Boolean) -> Unit)? = null,
-    currentUserId: String = ""
+    currentUserId: String = "",
+    messagingViewModel: MessagingViewModel
 ) {
     val context = LocalContext.current
     val primarySelectedMessage = selectedMessages.lastOrNull()
@@ -171,6 +172,9 @@ internal fun ChatDetailModalsHost(
             onOpenContactPicker = {
                 onDismissViewingMedia()
                 onOpenContactPicker()
+            },
+            onClearVoiceDraft = {
+                messagingViewModel.clearVoiceDraft(activeConvId, deleteFile = true)
             }
         )
     }
@@ -235,7 +239,7 @@ internal fun ChatDetailModalsHost(
             onSelectPreset = { preset ->
                 val newSpec = "preset:${preset.id}"
                 onSetActiveChatBgSpec(newSpec)
-                ChatDraftLocalStore.saveChatBackground(context, activeConvId, newSpec)
+                messagingViewModel.saveChatBackground(activeConvId, newSpec)
             },
             onPickFromGallery = {
                 onDismissChangeBgSheet()
@@ -250,16 +254,16 @@ internal fun ChatDetailModalsHost(
             onResetDefault = {
                 onSetActiveChatBgSpec("preset:default")
                 onSetChatBgDoodlesEnabled(true)
-                ChatDraftLocalStore.resetChatBackground(context, activeConvId)
-                ChatDraftLocalStore.setChatBackgroundDoodlesEnabled(context, activeConvId, true)
+                messagingViewModel.resetChatBackground(activeConvId)
+                messagingViewModel.setChatBackgroundDoodlesEnabled(activeConvId, true)
                 onShowNotice("Background chat la reyinisyalize nan modèl klasik la")
             },
             onToggleDoodles = { enabled ->
                 onSetChatBgDoodlesEnabled(enabled)
-                ChatDraftLocalStore.setChatBackgroundDoodlesEnabled(context, activeConvId, enabled)
+                messagingViewModel.setChatBackgroundDoodlesEnabled(activeConvId, enabled)
             },
             onApplyToAllChats = {
-                ChatDraftLocalStore.saveChatBackground(context, activeConvId, activeChatBgSpec, applyToAllChats = true)
+                messagingViewModel.saveChatBackground(activeConvId, activeChatBgSpec, applyToAll = true)
                 onDismissChangeBgSheet()
                 onShowNotice("Background sa a aplike pou tout konvèsasyon prive ou yo!")
             },
@@ -362,6 +366,7 @@ internal fun ChatDetailModalsHost(
         postNotificationPermissionLauncher = postNotificationPermissionLauncher,
         onFollowAuthor = onFollowAuthor,
         onSyncBlockUserToAccount = onSyncBlockUserToAccount,
-        currentUserId = currentUserId
+        currentUserId = currentUserId,
+        messagingViewModel = messagingViewModel
     )
 }

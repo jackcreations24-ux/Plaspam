@@ -9,7 +9,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.zoutiw.plaspam.data.model.Post
-import com.zoutiw.plaspam.ui.components.LocalWavAudioPlayer
 import com.zoutiw.plaspam.ui.components.RecordedVideoBundleHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,22 +27,22 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     val exoPlayer: ExoPlayer?
         get() = _exoPlayer
 
-    var hasRenderedHardwareFrame: Boolean = false
-        private set
+    private val companionVoiceController = PlaybackCompanionVoiceController(application)
+
+    val hasRenderedHardwareFrame: Boolean
+        get() = companionVoiceController.hasRenderedHardwareFrame
 
     private val _uiState = MutableStateFlow(PlaybackUiState())
     val uiState: StateFlow<PlaybackUiState> = _uiState.asStateFlow()
 
     private var activePlayerView: PlayerView? = null
     private var rememberedMuteState: Boolean = true
-    private var activeCompanionVoicePlayer: LocalWavAudioPlayer? = null
-    private var isActivePostRecordedBundle: Boolean = false
 
     private val playerListener = PlaybackMediaHelpers.createPlayerListener(
         playerProvider = { _exoPlayer },
-        isRecordedBundle = { isActivePostRecordedBundle },
-        hasRenderedFrame = { hasRenderedHardwareFrame },
-        onFirstFrameRendered = { hasRenderedHardwareFrame = true },
+        isRecordedBundle = { companionVoiceController.isActivePostRecordedBundle },
+        hasRenderedFrame = { companionVoiceController.hasRenderedHardwareFrame },
+        onFirstFrameRendered = { companionVoiceController.hasRenderedHardwareFrame = true },
         currentState = { _uiState.value },
         onUpdateState = { _uiState.value = it }
     )
@@ -65,21 +64,16 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                                     currentPositionMs = pos,
                                     durationMs = if (dur > 0L) dur else _uiState.value.durationMs
                                 )
-                            } else if (isActivePostRecordedBundle && _uiState.value.isPlaying) {
+                            } else if (companionVoiceController.isActivePostRecordedBundle && _uiState.value.isPlaying) {
                                 val dur = _uiState.value.durationMs.coerceAtLeast(1000L)
                                 val nextPos = _uiState.value.currentPositionMs + 200L
                                 if (nextPos >= dur) {
                                     if (_uiState.value.isInlineFeedPlayback) {
                                         _uiState.value = _uiState.value.copy(currentPositionMs = 0L)
-                                        if (!_uiState.value.isMuted) {
-                                            runCatching {
-                                                activeCompanionVoicePlayer?.seekTo(0)
-                                                activeCompanionVoicePlayer?.start()
-                                            }
-                                        }
+                                        companionVoiceController.restartIfUnmuted(_uiState.value.isMuted)
                                     } else {
                                         _uiState.value = _uiState.value.copy(isPlaying = false, currentPositionMs = dur)
-                                        runCatching { activeCompanionVoicePlayer?.pause() }
+                                        companionVoiceController.pause()
                                     }
                                 } else {
                                     _uiState.value = _uiState.value.copy(currentPositionMs = nextPos)
@@ -106,27 +100,6 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         } catch (t: Throwable) {
             Log.e("PlaybackViewModel", "Failed to initialize ExoPlayer", t)
             null
-        }
-    }
-
-    private fun prepareCompanionVoiceForPost(post: Post) {
-        runCatching { activeCompanionVoicePlayer?.release() }
-        activeCompanionVoicePlayer = null
-        hasRenderedHardwareFrame = false
-        val app = getApplication<Application>()
-        isActivePostRecordedBundle = runCatching {
-            RecordedVideoBundleHelper.isRecordedCameraVideoUri(app, post.mediaUrl)
-        }.getOrDefault(false)
-        if (isActivePostRecordedBundle) {
-            activeCompanionVoicePlayer = runCatching {
-                RecordedVideoBundleHelper.loadRecordedVoicePlayer(app, post.mediaUrl)
-            }.getOrNull()
-            if (!rememberedMuteState) {
-                runCatching {
-                    activeCompanionVoicePlayer?.seekTo(0)
-                    activeCompanionVoicePlayer?.start()
-                }
-            }
         }
     }
 
@@ -166,7 +139,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onAppBackgrounded() {
-        runCatching { activeCompanionVoicePlayer?.pause() }
+        companionVoiceController.pause()
         runCatching {
             _exoPlayer?.playWhenReady = false
             _exoPlayer?.pause()
@@ -218,7 +191,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        prepareCompanionVoiceForPost(post)
+        companionVoiceController.prepareForPost(post, rememberedMuteState)
         val resolvedDur = PlaybackMediaHelpers.resolvePostDurationMs(getApplication(), post)
         _uiState.value = _uiState.value.copy(
             activePost = post,
@@ -244,7 +217,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun stopFeedInlinePlayback() {
         if (_uiState.value.isInlineFeedPlayback && !_uiState.value.isInWatchMode && !_uiState.value.isMiniPlayerActive) {
-            runCatching { activeCompanionVoicePlayer?.pause() }
+            companionVoiceController.pause()
             runCatching {
                 _exoPlayer?.playWhenReady = false
                 _exoPlayer?.pause()
@@ -276,9 +249,11 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
             }
-            runCatching {
-                activeCompanionVoicePlayer?.seekTo(_uiState.value.currentPositionMs.toInt())
-                if (!effectiveMute) activeCompanionVoicePlayer?.start() else activeCompanionVoicePlayer?.pause()
+            if (!effectiveMute) {
+                companionVoiceController.startFrom(_uiState.value.currentPositionMs)
+            } else {
+                companionVoiceController.seekTo(_uiState.value.currentPositionMs)
+                companionVoiceController.pause()
             }
             _uiState.value = _uiState.value.copy(
                 activePost = post,
@@ -291,7 +266,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             return
         }
 
-        prepareCompanionVoiceForPost(post)
+        companionVoiceController.prepareForPost(post, effectiveMute)
         val resolvedDur = PlaybackMediaHelpers.resolvePostDurationMs(getApplication(), post)
         _uiState.value = _uiState.value.copy(
             activePost = post,
@@ -312,16 +287,14 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 p.playWhenReady = true
                 p.play()
             }
-            if (!effectiveMute) {
-                activeCompanionVoicePlayer?.start()
-            }
+            if (!effectiveMute) companionVoiceController.startFrom()
         }
     }
 
     fun togglePlayPause() {
         runCatching {
             val player = _exoPlayer
-            val isCurrentlyPlaying = if (isActivePostRecordedBundle || player == null) {
+            val isCurrentlyPlaying = if (companionVoiceController.isActivePostRecordedBundle || player == null) {
                 _uiState.value.isPlaying
             } else {
                 player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
@@ -329,7 +302,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             if (isCurrentlyPlaying) {
                 player?.playWhenReady = false
                 player?.pause()
-                runCatching { activeCompanionVoicePlayer?.pause() }
+                companionVoiceController.pause()
                 _uiState.value = _uiState.value.copy(isPlaying = false, isBuffering = false)
             } else {
                 val p = ensurePlayer()
@@ -339,7 +312,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         (dur > 0L && _uiState.value.currentPositionMs >= dur - 150L)
                     if (isAtEnd) {
                         p.seekTo(0L)
-                        runCatching { activeCompanionVoicePlayer?.seekTo(0) }
+                        companionVoiceController.seekTo(0L)
                         _uiState.value = _uiState.value.copy(currentPositionMs = 0L)
                     } else if (p.playbackState == Player.STATE_IDLE) {
                         p.prepare()
@@ -347,9 +320,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     p.playWhenReady = true
                     p.play()
                 }
-                if (!_uiState.value.isMuted) {
-                    runCatching { activeCompanionVoicePlayer?.start() }
-                }
+                if (!_uiState.value.isMuted) companionVoiceController.startFrom()
                 _uiState.value = _uiState.value.copy(isPlaying = true)
             }
         }
@@ -358,7 +329,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     fun seekTo(positionMs: Long) {
         runCatching {
             _exoPlayer?.seekTo(positionMs)
-            activeCompanionVoicePlayer?.seekTo(positionMs.toInt())
+            companionVoiceController.seekTo(positionMs)
             _uiState.value = _uiState.value.copy(currentPositionMs = positionMs)
         }
     }
@@ -366,15 +337,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     fun toggleMute() {
         val newMuted = !_uiState.value.isMuted
         rememberedMuteState = newMuted
-        runCatching {
-            _exoPlayer?.volume = if (newMuted) 0f else 1f
-            if (newMuted) {
-                activeCompanionVoicePlayer?.pause()
-            } else if (_uiState.value.isPlaying) {
-                activeCompanionVoicePlayer?.seekTo(_uiState.value.currentPositionMs.toInt())
-                activeCompanionVoicePlayer?.start()
-            }
-        }
+        runCatching { _exoPlayer?.volume = if (newMuted) 0f else 1f }
+        companionVoiceController.syncMute(newMuted, _uiState.value.isPlaying, _uiState.value.currentPositionMs)
         _uiState.value = _uiState.value.copy(isMuted = newMuted)
     }
 
@@ -392,11 +356,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         if (inWatchMode && newMuted) {
             newMuted = false
             rememberedMuteState = false
-            runCatching {
-                player?.volume = 1f
-                activeCompanionVoicePlayer?.seekTo(_uiState.value.currentPositionMs.toInt())
-                activeCompanionVoicePlayer?.start()
-            }
+            runCatching { player?.volume = 1f }
+            companionVoiceController.startFrom(_uiState.value.currentPositionMs)
         }
         _uiState.value = _uiState.value.copy(
             isInWatchMode = inWatchMode,
@@ -411,7 +372,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     player.playWhenReady = true
                     player.play()
                 }
-                if (!newMuted) activeCompanionVoicePlayer?.start()
+                if (!newMuted) companionVoiceController.startFrom()
             }
         }
     }
@@ -447,8 +408,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun closeMiniPlayer() {
-        runCatching { activeCompanionVoicePlayer?.release() }
-        activeCompanionVoicePlayer = null
+        companionVoiceController.release()
         runCatching {
             _exoPlayer?.playWhenReady = false
             _exoPlayer?.pause()
@@ -469,8 +429,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         super.onCleared()
-        runCatching { activeCompanionVoicePlayer?.release() }
-        activeCompanionVoicePlayer = null
+        companionVoiceController.release()
         activePlayerView?.player = null
         activePlayerView = null
         runCatching {

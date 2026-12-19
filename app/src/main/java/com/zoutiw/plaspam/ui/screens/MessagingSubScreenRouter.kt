@@ -2,22 +2,23 @@ package com.zoutiw.plaspam.ui.screens
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.remote.PlaspamContactsAndRecoveryRepository
 import com.zoutiw.plaspam.data.remote.SavedContactsSnapshotState
+import com.zoutiw.plaspam.messaging.MessagingViewModel
 import com.zoutiw.plaspam.util.DetectedDeviceContact
 import com.zoutiw.plaspam.util.NativeAndroidContactsHelper
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun MessagingContactsAndGroupsRouter(
     currentSub: MessagingSubScreen,
+    messagingViewModel: MessagingViewModel,
     mergedPlaspamContacts: List<User>,
     plaspamContacts: SnapshotStateList<User>,
     createdConversations: SnapshotStateList<Conversation>,
@@ -30,22 +31,19 @@ internal fun MessagingContactsAndGroupsRouter(
     onShareContact: (User) -> Unit,
     blockedUsersCount: Int,
     onOpenBlockedUsers: () -> Unit,
-    contactsRepository: PlaspamContactsAndRecoveryRepository?,
     savedContactsState: SavedContactsSnapshotState,
     isRefreshingContacts: Boolean,
-    onSetRefreshingContacts: (Boolean) -> Unit,
     pendingSyncContactIds: Set<String>,
     cloudSyncedContactIds: Set<String>,
     contactPhoneById: Map<String, String>,
     contactDocIdByUserId: Map<String, String>,
     onDeleteLocalContactId: (String) -> Unit,
     detectedDeviceContacts: List<DetectedDeviceContact>,
-    onUpdateDetectedDeviceContacts: (List<DetectedDeviceContact>) -> Unit,
     detectedPhoneContacts: List<PlaspamChatStateStore.PhoneContact>,
-    coroutineScope: CoroutineScope,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     when (currentSub) {
         MessagingSubScreen.Contacts -> {
             ContactsListScreen(
@@ -61,22 +59,17 @@ internal fun MessagingContactsAndGroupsRouter(
                 blockedUsersCount = blockedUsersCount,
                 onOpenBlockedUsers = onOpenBlockedUsers,
                 onRefreshContacts = {
-                    if (!isRefreshingContacts) {
-                        onSetRefreshingContacts(true)
-                        coroutineScope.launch {
-                            val res = contactsRepository?.refreshSavedContactsFromCloud()
-                            onSetRefreshingContacts(false)
-                            val msg = when {
-                                res == null -> "Lis kontak lokal la ajou."
-                                res.isSuccess && res.getOrNull()?.fromCache == true ->
-                                    "Rezo a fèb oswa oflayn — kontak sou kach kont ou yo pare epi y ap senkronize otomatikman."
-                                res.isSuccess ->
-                                    "Lis kontak sou kont Plaspam ou a rafrechi (${res.getOrNull()?.contacts?.size ?: mergedPlaspamContacts.size})!"
-                                else ->
-                                    "Lis kontak lokal la aktif — senkronizasyon an ap reprann otomatikman."
-                            }
-                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    messagingViewModel.refreshSavedContactsFromCloud { result ->
+                        val msg = when {
+                            result == null -> "Lis kontak lokal la ajou."
+                            result.isSuccess && result.getOrNull()?.fromCache == true ->
+                                "Rezo a fèb oswa oflayn — kontak sou kach kont ou yo pare epi y ap senkronize otomatikman."
+                            result.isSuccess ->
+                                "Lis kontak sou kont Plaspam ou a rafrechi (${result.getOrNull()?.contacts?.size ?: mergedPlaspamContacts.size})!"
+                            else ->
+                                "Lis kontak lokal la aktif — senkronizasyon an ap reprann otomatikman."
                         }
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
                 },
                 isRefreshingContacts = isRefreshingContacts,
@@ -99,22 +92,14 @@ internal fun MessagingContactsAndGroupsRouter(
                             Toast.LENGTH_SHORT
                         ).show()
                     }
-                    coroutineScope.launch {
-                        contactsRepository?.markContactSyncedToDevice(user.id)
-                    }
+                    messagingViewModel.markContactSyncedToDevice(user.id)
                 },
                 onShareContact = onShareContact,
                 onDeleteContact = { user ->
                     onDeleteLocalContactId(user.id)
                     plaspamContacts.removeAll { it.id == user.id }
                     val docId = contactDocIdByUserId[user.id] ?: user.id
-                    coroutineScope.launch {
-                        val result = contactsRepository?.deleteSavedContact(docId)
-                        val msg = if (result == null || result.isSuccess) {
-                            "Kontak ${user.name} siprime definitifman."
-                        } else {
-                            "Kontak la retire lokalman; senkronizasyon ap fini ak kont ou."
-                        }
+                    messagingViewModel.deleteSavedContact(docId) { msg ->
                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     }
                 },
@@ -133,18 +118,17 @@ internal fun MessagingContactsAndGroupsRouter(
                 onSaveCloudContact = { payload, done ->
                     coroutineScope.launch {
                         val dialCode = Regex("^\\+\\d{1,4}").find(payload.phoneNumber)?.value.orEmpty()
-                        val repo = contactsRepository
-                        if (repo != null) {
-                            val result = repo.saveContactOfflineFirst(
-                                firstName = payload.firstName,
-                                lastName = payload.lastName,
-                                phoneNumber = payload.phoneNumber,
-                                countryDialCode = dialCode,
-                                username = payload.username,
-                                bio = payload.bio,
-                                avatarUrl = payload.avatarUrl,
-                                syncedToDevice = payload.saveToNativeAndroidContacts
-                            )
+                        val result = messagingViewModel.saveContactOfflineFirst(
+                            firstName = payload.firstName,
+                            lastName = payload.lastName,
+                            phoneNumber = payload.phoneNumber,
+                            countryDialCode = dialCode,
+                            username = payload.username,
+                            bio = payload.bio,
+                            avatarUrl = payload.avatarUrl,
+                            syncedToDevice = payload.saveToNativeAndroidContacts
+                        )
+                        if (result != null) {
                             result.fold(
                                 onSuccess = { outcome ->
                                     val savedUser = User(
@@ -194,9 +178,7 @@ internal fun MessagingContactsAndGroupsRouter(
                     }
                 },
                 onMatchDeviceContacts = { scanned ->
-                    val enriched = contactsRepository?.matchDeviceContactsWithPlaspam(scanned) ?: scanned
-                    onUpdateDetectedDeviceContacts(enriched)
-                    enriched
+                    messagingViewModel.matchDeviceContactsWithPlaspam(scanned)
                 },
                 initialDetectedContacts = detectedDeviceContacts,
                 modifier = modifier

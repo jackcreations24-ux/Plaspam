@@ -46,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
+import com.zoutiw.plaspam.data.local.ContactCustomInfo
+import com.zoutiw.plaspam.data.local.VoiceDraftData
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.MessagePreviewType
 import com.zoutiw.plaspam.data.model.MessageStatus
@@ -73,7 +73,10 @@ internal fun ConversationRowItem(
     onAvatarClick: (() -> Unit)? = null,
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    customContactInfo: ContactCustomInfo = ContactCustomInfo(),
+    draftText: String = "",
+    voiceDraft: VoiceDraftData? = null
 ) {
     val haptics = LocalHapticFeedback.current
     val rowBackgroundColor = animateColorAsState(
@@ -176,8 +179,6 @@ internal fun ConversationRowItem(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                val rowContext = LocalContext.current
-                val customContactInfo = ChatDraftLocalStore.getContactCustomInfo(rowContext, conversation.id)
                 val rowDisplayName = customContactInfo.effectiveDisplayName(conversation.participant.name)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -271,8 +272,8 @@ internal fun ConversationRowItem(
                         )
                     }
 
-                    val rowDraft = remember(conversation.id) { ChatDraftLocalStore.getDraft(rowContext, conversation.id) }
-                    val rowVoiceDraft = remember(conversation.id) { ChatDraftLocalStore.getVoiceDraft(rowContext, conversation.id) }
+                    val rowDraft = draftText
+                    val rowVoiceDraft = voiceDraft
                     if (conversation.isTyping) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                             Text(

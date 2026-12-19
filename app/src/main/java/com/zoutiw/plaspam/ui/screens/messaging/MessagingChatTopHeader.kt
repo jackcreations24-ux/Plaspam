@@ -32,7 +32,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.zoutiw.plaspam.data.local.ContactCustomInfo
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
 import com.zoutiw.plaspam.data.model.Conversation
@@ -44,7 +43,6 @@ import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 @Composable
 internal fun ChatDetailTopHeader(
     conversation: Conversation?,
-    activeConvId: String,
     partnerDisplayName: String,
     isPartnerOnline: Boolean,
     isPartnerTyping: Boolean,
@@ -64,13 +62,13 @@ internal fun ChatDetailTopHeader(
     onHidePanels: () -> Unit,
     onClearSelection: () -> Unit,
     onReplyToSelected: (Message) -> Unit,
-    onUpdateFavoriteIds: (Set<String>) -> Unit,
-    onUpdateLockedIds: (Set<String>) -> Unit,
+    onToggleFavoriteSelection: (List<String>) -> Boolean,
+    onToggleLockSelection: (List<String>) -> Boolean,
     onDeleteUnlockedMessages: (List<String>) -> Unit,
     onOpenForwardModal: () -> Unit,
     onOpenQrCodeScreen: () -> Unit,
-    onOpenContactInfo: (ContactCustomInfo) -> Unit,
-    onOpenMuteModal: (ConversationMuteConfig, PhoneNotificationSyncState) -> Unit,
+    onRequestOpenContactInfo: () -> Unit,
+    onRequestOpenMuteModal: () -> Unit,
     onShowMenuChange: (Boolean) -> Unit,
     onOpenChatSearch: () -> Unit,
     onShowChangeBgSheet: () -> Unit,
@@ -120,7 +118,6 @@ internal fun ChatDetailTopHeader(
             ChatDetailContextualHeaderHost(
                 selectedMessages = selectedMessages,
                 primarySelectedMessage = primarySelectedMessage,
-                activeConvId = activeConvId,
                 activeBgPreset = activeBgPreset,
                 favoriteMessageIds = favoriteMessageIds,
                 lockedMessageIds = lockedMessageIds,
@@ -128,8 +125,8 @@ internal fun ChatDetailTopHeader(
                 onClearSelection = onClearSelection,
                 onHidePanels = onHidePanels,
                 onReplyToSelected = onReplyToSelected,
-                onUpdateFavoriteIds = onUpdateFavoriteIds,
-                onUpdateLockedIds = onUpdateLockedIds,
+                onToggleFavoriteSelection = onToggleFavoriteSelection,
+                onToggleLockSelection = onToggleLockSelection,
                 onDeleteUnlockedMessages = onDeleteUnlockedMessages,
                 onOpenForwardModal = onOpenForwardModal,
                 onOpenQrCodeScreen = onOpenQrCodeScreen,
@@ -165,7 +162,6 @@ internal fun ChatDetailTopHeader(
                 if (conversation != null) {
                     ChatDetailPartnerHeaderInfo(
                         conversation = conversation,
-                        activeConvId = activeConvId,
                         partnerDisplayName = partnerDisplayName,
                         isPartnerOnline = isPartnerOnline,
                         isPartnerTyping = isPartnerTyping,
@@ -175,8 +171,8 @@ internal fun ChatDetailTopHeader(
                         phoneNotifSyncState = phoneNotifSyncState,
                         keyboardController = keyboardController,
                         onHidePanels = onHidePanels,
-                        onOpenContactInfo = onOpenContactInfo,
-                        onOpenMuteModal = onOpenMuteModal
+                        onRequestOpenContactInfo = onRequestOpenContactInfo,
+                        onRequestOpenMuteModal = onRequestOpenMuteModal
                     )
 
                     IconButton(
@@ -218,19 +214,16 @@ internal fun ChatDetailTopHeader(
                     Spacer(modifier = Modifier.width(8.dp))
 
                     ChatDetailOverflowMenu(
-                        conversation = conversation,
-                        activeConvId = activeConvId,
-                        partnerDisplayName = partnerDisplayName,
                         showMenu = showMenu,
                         onShowMenuChange = onShowMenuChange,
                         isChatSearchActive = isChatSearchActive,
                         onOpenChatSearch = onOpenChatSearch,
                         muteConfig = muteConfig,
                         phoneNotifSyncState = phoneNotifSyncState,
-                        onOpenMuteModal = onOpenMuteModal,
+                        onRequestOpenMuteModal = onRequestOpenMuteModal,
                         visibleMessages = visibleMessages,
                         onShowChangeBgSheet = onShowChangeBgSheet,
-                        onOpenContactInfo = onOpenContactInfo,
+                        onRequestOpenContactInfo = onRequestOpenContactInfo,
                         onShowClearAllMessagesDialog = onShowClearAllMessagesDialog,
                         onShowDeleteConversationDialog = onShowDeleteConversationDialog,
                         onHideAttachmentAndEmoji = onHidePanels,

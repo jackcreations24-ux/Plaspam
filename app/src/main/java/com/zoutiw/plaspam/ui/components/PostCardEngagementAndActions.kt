@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -49,8 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.Post
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
 import com.zoutiw.plaspam.ui.theme.PlaspamRose
 import kotlinx.coroutines.launch
@@ -173,7 +172,7 @@ fun PostActions(
     reactionSpringTrigger: Int = 0,
     onTriggerReactionSpring: () -> Unit = {}
 ) {
-    val context = LocalContext.current
+    val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
     var showReactionPicker by remember(post.id) { mutableStateOf(false) }
     var wasLiked by remember(post.id) { mutableStateOf(post.isLiked) }
 
@@ -265,7 +264,6 @@ fun PostActions(
                     selectedReaction = selectedReaction,
                     onSelectReaction = { option ->
                         onTriggerReactionSpring()
-                        val emojiRepo = EmojiRepository.getInstance(context)
                         emojiRepo.recordRecentEmoji(option.id)
 
                         if (selectedReaction?.id == option.id && isReacted) {

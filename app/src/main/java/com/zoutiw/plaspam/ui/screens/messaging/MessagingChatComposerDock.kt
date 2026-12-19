@@ -10,14 +10,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,11 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.EmojiEmotions
-import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,24 +37,17 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.model.Message
-import com.zoutiw.plaspam.data.model.VirtualGiftSurface
+import com.zoutiw.plaspam.messaging.MessagingViewModel
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatReplyComposerBanner
 import com.zoutiw.plaspam.ui.components.ChatVoiceRecorderSession
 import com.zoutiw.plaspam.ui.components.HoldVoiceRecordingInlineBar
-import com.zoutiw.plaspam.ui.components.Inline3DEmojiInputField
 import com.zoutiw.plaspam.ui.components.LockedVoiceRecorderStudioDock
-import com.zoutiw.plaspam.ui.components.PlaspamVirtualGiftBottomSheet
 import com.zoutiw.plaspam.ui.components.VoiceRecorderPhase
 import com.zoutiw.plaspam.ui.components.VoiceSwipeUpLockPill
 import com.zoutiw.plaspam.ui.components.toHarmonyPalette
@@ -105,17 +91,17 @@ internal fun ChatComposerDockSection(
     videoPickerLauncher: ManagedActivityResultLauncher<PickVisualMediaRequest, android.net.Uri?>,
     composerFocusRequester: FocusRequester = remember { FocusRequester() },
     onTypingChanged: ((Boolean) -> Unit)? = null,
+    messagingViewModel: MessagingViewModel,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     var inputText by remember(activeConvId) {
-        mutableStateOf(ChatDraftLocalStore.getDraft(context, activeConvId))
+        mutableStateOf(messagingViewModel.getDraft(activeConvId))
     }
 
     LaunchedEffect(inputText, activeConvId) {
-        ChatDraftLocalStore.saveDraft(context, activeConvId, inputText)
+        messagingViewModel.saveDraft(activeConvId, inputText)
         if (inputText.isNotBlank()) {
             onTypingChanged?.invoke(true)
             kotlinx.coroutines.delay(3000L)
@@ -127,7 +113,7 @@ internal fun ChatComposerDockSection(
 
     DisposableEffect(activeConvId) {
         onDispose {
-            ChatDraftLocalStore.saveDraft(context, activeConvId, inputText)
+            messagingViewModel.saveDraft(activeConvId, inputText)
             onTypingChanged?.invoke(false)
         }
     }
@@ -238,7 +224,7 @@ internal fun ChatComposerDockSection(
                     session = voiceSession,
                     onCancel = {
                         voiceSession.cancelRecording()
-                        ChatDraftLocalStore.clearVoiceDraft(context, activeConvId, deleteFile = true)
+                        messagingViewModel.clearVoiceDraft(activeConvId, deleteFile = true)
                     },
                     onSend = onSendRecordedVoiceNoteNow
                 )
@@ -256,7 +242,7 @@ internal fun ChatComposerDockSection(
                             dragOffsetX = voiceSession.dragOffsetX,
                             onCancelClick = {
                                 voiceSession.cancelRecording()
-                                ChatDraftLocalStore.clearVoiceDraft(context, activeConvId, deleteFile = true)
+                                messagingViewModel.clearVoiceDraft(activeConvId, deleteFile = true)
                             },
                             onPauseClick = { voiceSession.pauseRecording() },
                             modifier = Modifier.weight(1f)
@@ -293,168 +279,31 @@ internal fun ChatComposerDockSection(
 
                         Spacer(modifier = Modifier.width(6.dp))
 
-                        val inputCapsuleShape = RoundedCornerShape(20.dp)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 36.dp, max = 120.dp)
-                                .clip(inputCapsuleShape)
-                                .background(brush = Brush.verticalGradient(colors = harmony.composerInputBgColors), shape = inputCapsuleShape)
-                                .border(
-                                    width = 1.dp,
-                                    brush = Brush.verticalGradient(colors = harmony.composerInputBorderColors),
-                                    shape = inputCapsuleShape
-                                )
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .pointerInput(attachmentPanelOpen, emojiSheetOpen) {
-                                            if (attachmentPanelOpen || emojiSheetOpen) {
-                                                awaitEachGesture {
-                                                    awaitFirstDown(requireUnconsumed = false)
-                                                    onSetAttachmentPanelOpen(false)
-                                                    onSetEmojiSheetOpen(false)
-                                                }
-                                            }
-                                        }
-                                        .padding(vertical = 4.dp),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    Inline3DEmojiInputField(
-                                        value = inputText,
-                                        onValueChange = {
-                                            inputText = it
-                                            if (it.isNotBlank()) onSetAttachmentPanelOpen(false)
-                                        },
-                                        placeholderText = "Tape yon mesaj...",
-                                        placeholderColor = harmony.composerPlaceholderColor,
-                                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                            fontSize = 15.sp,
-                                            color = harmony.composerTextColor
-                                        ),
-                                        cursorColor = harmony.composerCursorColor,
-                                        maxLines = 6,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .focusRequester(composerFocusRequester)
-                                            .testTag("chat_text_input")
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(4.dp))
-
-                                var showChatVirtualGiftSheet by remember { mutableStateOf(false) }
-
-                                Box(
-                                    modifier = Modifier
-                                        .padding(bottom = 1.dp)
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(brush = Brush.verticalGradient(harmony.composerOrbFillColors), shape = CircleShape)
-                                        .border(
-                                            width = if (showChatVirtualGiftSheet) 1.4.dp else 1.dp,
-                                            brush = Brush.verticalGradient(
-                                                if (showChatVirtualGiftSheet) listOf(harmony.composerGiftIconTint, harmony.accentColor)
-                                                else harmony.composerOrbBorderColors
-                                            ),
-                                            shape = CircleShape
-                                        )
-                                        .clickable {
-                                            keyboardController?.hide()
-                                            onSetAttachmentPanelOpen(false)
-                                            onSetEmojiSheetOpen(false)
-                                            showChatVirtualGiftSheet = true
-                                        }
-                                        .testTag("chat_virtual_gift_button"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.CardGiftcard,
-                                        contentDescription = "Voye Kado 3D",
-                                        tint = harmony.composerGiftIconTint,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-
-                                if (showChatVirtualGiftSheet) {
-                                    PlaspamVirtualGiftBottomSheet(
-                                        surface = VirtualGiftSurface.PRIVATE_CHAT,
-                                        recipientName = partnerDisplayName,
-                                        onDismiss = { showChatVirtualGiftSheet = false },
-                                        onGiftSent = { gift, qty ->
-                                            showChatVirtualGiftSheet = false
-                                            val label = if (qty > 1) "${gift.name} x$qty" else gift.name
-                                            onSendMessage(label, gift.filePath, "EMOJI_3D", true)
-                                            onSchedulePartnerAutoReply()
-                                        }
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(4.dp))
-
-                                Box(
-                                    modifier = Modifier
-                                        .padding(bottom = 1.dp)
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            keyboardController?.hide()
-                                            onSetAttachmentPanelOpen(false)
-                                            onSetEmojiSheetOpen(!emojiSheetOpen)
-                                        }
-                                        .testTag("chat_emoji_button"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.EmojiEmotions,
-                                        contentDescription = "Emoji 3D",
-                                        tint = if (emojiSheetOpen) harmony.accentColor else harmony.composerSecondaryIconTint,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-
-                                if (inputText.isBlank() && pendingAttachment == null) {
-                                    Spacer(modifier = Modifier.width(2.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(bottom = 1.dp)
-                                            .size(28.dp)
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                keyboardController?.hide()
-                                                onSetAttachmentPanelOpen(false)
-                                                onSetEmojiSheetOpen(false)
-                                                onTriggerCameraCapture()
-                                            }
-                                            .testTag("chat_camera_button"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.PhotoCamera,
-                                            contentDescription = "Kamera",
-                                            tint = harmony.composerSecondaryIconTint,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        ChatComposerInputCapsule(
+                            inputText = inputText,
+                            onInputTextChanged = { inputText = it },
+                            partnerDisplayName = partnerDisplayName,
+                            pendingAttachment = pendingAttachment,
+                            attachmentPanelOpen = attachmentPanelOpen,
+                            emojiSheetOpen = emojiSheetOpen,
+                            harmony = harmony,
+                            composerFocusRequester = composerFocusRequester,
+                            keyboardController = keyboardController,
+                            onSetAttachmentPanelOpen = onSetAttachmentPanelOpen,
+                            onSetEmojiSheetOpen = onSetEmojiSheetOpen,
+                            onTriggerCameraCapture = onTriggerCameraCapture,
+                            onSendMessage = onSendMessage,
+                            onSchedulePartnerAutoReply = onSchedulePartnerAutoReply
+                        )
                     }
 
                     Spacer(modifier = Modifier.width(6.dp))
 
                     ChatComposerSendOrMicButton(
-                        activeConvId = activeConvId,
                         partnerDisplayName = partnerDisplayName,
                         inputText = inputText,
                         onClearInputText = { inputText = "" },
+                        onClearDraft = { messagingViewModel.clearDraft(activeConvId) },
                         isBlocked = isBlocked,
                         replyingToMessage = replyingToMessage,
                         onClearReply = onClearReply,

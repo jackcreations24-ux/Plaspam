@@ -5,6 +5,7 @@ import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -47,15 +48,15 @@ class PlaspamContactsAndRecoveryRepository(private val db: FirebaseFirestore) {
         }
     )
 
-    private val auth get() = Firebase.auth
+    private val auth: FirebaseAuth? get() = runCatching { Firebase.auth }.getOrNull()
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid
+        return auth?.currentUser?.uid
             ?: throw IllegalStateException("Itilizatè a dwe konekte anvan li senkronize done kont li.")
     }
 
-    fun observeSavedContacts(userId: String? = auth.currentUser?.uid): Flow<SavedContactsSnapshotState> = flow {
-        val targetUid = userId ?: auth.currentUser?.uid
+    fun observeSavedContacts(userId: String? = auth?.currentUser?.uid): Flow<SavedContactsSnapshotState> = flow {
+        val targetUid = userId ?: auth?.currentUser?.uid
         if (targetUid.isNullOrBlank()) {
             emit(SavedContactsSnapshotState())
             return@flow
@@ -356,7 +357,7 @@ class PlaspamContactsAndRecoveryRepository(private val db: FirebaseFirestore) {
     suspend fun matchDeviceContactsWithPlaspam(
         contacts: List<DetectedDeviceContact>
     ): List<DetectedDeviceContact> {
-        val currentUid = auth.currentUser?.uid.orEmpty()
+        val currentUid = auth?.currentUser?.uid.orEmpty()
         if (currentUid.isBlank() || contacts.isEmpty()) return contacts
 
         val hashByContactId = contacts.mapNotNull { c ->

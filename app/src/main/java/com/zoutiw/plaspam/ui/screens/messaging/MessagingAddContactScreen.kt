@@ -9,11 +9,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -22,18 +20,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ContactPhone
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -232,76 +223,34 @@ fun AddContactScreen(
             .navigationBarsPadding()
             .imePadding()
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.testTag("add_contact_back_btn")
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Retounen",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Text(
-                    text = "Anrejistre Nouvo Kontak",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+        AddContactTopHeader(
+            isSaving = isSaving,
+            canSubmit = canSubmit,
+            onBack = onBack,
+            onSaveClick = {
+                if (!canSubmit) return@AddContactTopHeader
+                isSaving = true
+                errorMessage = null
+                val payload = NewContactSavePayload(
+                    firstName = firstName.trim(),
+                    lastName = lastName.trim(),
+                    username = normalizedUsername,
+                    phoneNumber = selectedPhone.trim(),
+                    bio = "Kontak Plaspam",
+                    avatarUrl = selectedAvatarUrl,
+                    saveToNativeAndroidContacts = false
                 )
-                Button(
-                    onClick = {
-                        if (!canSubmit) return@Button
-                        isSaving = true
-                        errorMessage = null
-                        val payload = NewContactSavePayload(
-                            firstName = firstName.trim(),
-                            lastName = lastName.trim(),
-                            username = normalizedUsername,
-                            phoneNumber = selectedPhone.trim(),
-                            bio = "Kontak Plaspam",
-                            avatarUrl = selectedAvatarUrl,
-                            saveToNativeAndroidContacts = false
-                        )
-                        onSaveCloudContact(payload) { ok, feedback ->
-                            isSaving = false
-                            if (ok) {
-                                Toast.makeText(context, feedback, Toast.LENGTH_SHORT).show()
-                                onBack()
-                            } else {
-                                errorMessage = feedback
-                            }
-                        }
-                    },
-                    enabled = canSubmit,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier
-                        .height(40.dp)
-                        .testTag("add_contact_save_btn")
-                ) {
-                    if (isSaving) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
+                onSaveCloudContact(payload) { ok, feedback ->
+                    isSaving = false
+                    if (ok) {
+                        Toast.makeText(context, feedback, Toast.LENGTH_SHORT).show()
+                        onBack()
                     } else {
-                        Text("Anrejistre", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        errorMessage = feedback
                     }
                 }
             }
-        }
+        )
 
         Column(
             modifier = Modifier
@@ -425,7 +374,8 @@ fun AddContactScreen(
 
             if (isDeniedState && visibleDetectedContacts.isEmpty()) {
                 val isPermanent = permissionVerification.status == ContactsPermissionStatus.DENIED_PERMANENTLY
-                Surface(
+                AddContactPermissionRetryChip(
+                    isPermanent = isPermanent,
                     onClick = {
                         if (isPermanent) {
                             RuntimePermissionUtils.openAppPermissionSettings(context)
@@ -435,36 +385,8 @@ fun AddContactScreen(
                                 readContactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
                             }
                         }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("add_contact_retry_permission_chip")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ContactPhone,
-                            contentDescription = "Pèmisyon kontak",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = if (isPermanent) {
-                                "Aksè kontak refize • Peze pou otorize nan Paramèt"
-                            } else {
-                                "Aksè kontak refize • Peze pou re-eseye"
-                            },
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
                     }
-                }
+                )
             }
         }
     }

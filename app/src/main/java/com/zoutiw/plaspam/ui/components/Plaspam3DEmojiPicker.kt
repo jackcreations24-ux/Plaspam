@@ -48,18 +48,16 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.EmojiCategory
 import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.model.VirtualGiftCategory
-import com.zoutiw.plaspam.data.repository.EmojiRepository
-import com.zoutiw.plaspam.data.repository.VirtualGiftRepository
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
@@ -90,9 +88,9 @@ fun Plaspam3DEmojiPicker(
         bgPreset?.toHarmonyPalette(isDarkTheme = isDark, hasCustomBgImage = hasCustomBgImage)
     }
     val useDarkChrome = harmony?.isDarkChrome ?: isDark
-    val context = LocalContext.current
-    val repository = remember { EmojiRepository.getInstance(context) }
-    val virtualGiftRepository = remember { VirtualGiftRepository.getInstance(context) }
+    val catalogViewModel = rememberAssetCatalogViewModel()
+    val repository = catalogViewModel.emojiRepository
+    val virtualGiftRepository = catalogViewModel.virtualGiftRepository
     val allEmojis by repository.emojis.collectAsState()
     val virtualGifts by virtualGiftRepository.gifts.collectAsState()
     val recentIds by repository.recentEmojiIds.collectAsState()

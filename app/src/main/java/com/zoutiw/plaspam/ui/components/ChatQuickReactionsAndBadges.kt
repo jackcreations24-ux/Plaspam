@@ -26,11 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.repository.EmojiRepository
 
@@ -69,8 +69,7 @@ fun ChatQuickReactionPopupBar(
     onSelectReaction: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val emojiRepo = remember { EmojiRepository.getInstance(context) }
+    val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
 
     val primaryReactionItems = remember(emojiRepo) {
         listOf(
@@ -236,8 +235,7 @@ fun ChatMessageReactionBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val emojiRepo = remember { EmojiRepository.getInstance(context) }
+    val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
     val item = remember(reactionEmoji, emojiRepo) {
         resolve3DReactionEmojiItem(reactionEmoji, emojiRepo)
     }

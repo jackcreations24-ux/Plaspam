@@ -1,7 +1,5 @@
 package com.zoutiw.plaspam.ui.components
 
-import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,20 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -37,11 +26,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.zoutiw.plaspam.data.repository.EmojiRepository
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
+
 @Composable
 fun ChatImageLaboratory(
     imageUri: Uri,
@@ -51,231 +38,31 @@ fun ChatImageLaboratory(
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val emojiRepository = remember {
-        EmojiRepository.getInstance(context).apply { attachContextIfNeeded(context) }
-    }
+    val emojiRepository = rememberAssetCatalogViewModel().emojiRepository
     val availableStickers = remember(emojiRepository) {
         emojiRepository.getUniqueEmojis().take(48)
     }
-
-    val initialDecodedBmp = remember(imageUri) {
-        decodeUriPreservingOrientation(context, imageUri)
-    }
-    var workingBitmap by remember(imageUri) {
-        mutableStateOf<Bitmap?>(initialDecodedBmp)
-    }
-
-    val imageQueue = remember(imageUri) {
-        mutableStateListOf(LabQueuedImageEntry(uri = imageUri, bitmap = initialDecodedBmp))
-    }
-    var activeQueueIndex by remember(imageUri) { mutableIntStateOf(0) }
-
-    var activeTool by remember { mutableStateOf(ImageLabToolMode.NONE) }
-    var selectedColor by remember { mutableStateOf(LAB_COLOR_PALETTE[0]) }
-    var selectedFontStyle by remember { mutableStateOf(LabTextFontStyle.MODERN) }
-    var captionText by remember { mutableStateOf("") }
-    var labEmojiSheetOpen by remember { mutableStateOf(false) }
-    var isExporting by remember { mutableStateOf(false) }
-
-    var cropRect by remember { mutableStateOf(CropRectNormalized()) }
-    val brushStrokes = remember { mutableStateListOf<LabBrushStroke>() }
-    val activeStrokePoints = remember { mutableStateListOf<Offset>() }
-    val overlayItems = remember { mutableStateListOf<LabOverlayItem>() }
-    var nextOverlayId by remember { mutableIntStateOf(1) }
-    var selectedOverlayId by remember { mutableStateOf<Long?>(null) }
-    var pendingOverlayText by remember { mutableStateOf("") }
-    var editingOverlayId by remember { mutableStateOf<Long?>(null) }
-    var draggingOverlayId by remember { mutableStateOf<Long?>(null) }
-    var isHoveringTrashZone by remember { mutableStateOf(false) }
-    val undoStack = remember { mutableStateListOf<LabHistorySnapshot>() }
-    val redoStack = remember { mutableStateListOf<LabHistorySnapshot>() }
-
-    val syncCurrentToQueue: () -> Unit = {
-        if (activeQueueIndex in imageQueue.indices) {
-            val currentEntry = imageQueue[activeQueueIndex]
-            imageQueue[activeQueueIndex] = currentEntry.copy(
-                bitmap = workingBitmap,
-                cropRect = cropRect,
-                brushStrokes = brushStrokes.toList(),
-                overlayItems = overlayItems.toList()
-            )
-        }
-    }
-
-    val switchActiveQueueImage: (Int) -> Unit = { targetIndex ->
-        if (targetIndex in imageQueue.indices && targetIndex != activeQueueIndex) {
-            syncCurrentToQueue()
-            activeQueueIndex = targetIndex
-            val nextEntry = imageQueue[targetIndex]
-            workingBitmap = nextEntry.bitmap ?: decodeUriPreservingOrientation(context, nextEntry.uri)
-            cropRect = nextEntry.cropRect
-            brushStrokes.clear()
-            brushStrokes.addAll(nextEntry.brushStrokes)
-            overlayItems.clear()
-            overlayItems.addAll(nextEntry.overlayItems)
-            selectedOverlayId = null
-            editingOverlayId = null
-            pendingOverlayText = ""
-            undoStack.clear()
-            redoStack.clear()
-        }
-    }
+    val state = rememberChatImageLabState(context = context, imageUri = imageUri)
 
     val addMoreImagesLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10)
     ) { uris: List<Uri> ->
-        if (uris.isNotEmpty()) {
-            syncCurrentToQueue()
-            uris.forEach { pickedUri ->
-                try {
-                    context.contentResolver.takePersistableUriPermission(
-                        pickedUri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                } catch (_: Exception) {}
-                val decoded = decodeUriPreservingOrientation(context, pickedUri)
-                imageQueue.add(LabQueuedImageEntry(uri = pickedUri, bitmap = decoded))
-            }
-            switchActiveQueueImage(imageQueue.lastIndex)
-        }
-    }
-
-    val captureSnapshot: () -> LabHistorySnapshot = {
-        LabHistorySnapshot(
-            bitmap = workingBitmap,
-            cropRect = cropRect,
-            brushStrokes = brushStrokes.toList(),
-            overlayItems = overlayItems.toList()
-        )
-    }
-
-    val recordUndoState: () -> Unit = {
-        undoStack.add(captureSnapshot())
-        if (undoStack.size > 30) undoStack.removeAt(0)
-        redoStack.clear()
-    }
-
-    val restoreSnapshot: (LabHistorySnapshot) -> Unit = { snap ->
-        workingBitmap = snap.bitmap
-        cropRect = snap.cropRect
-        brushStrokes.clear()
-        brushStrokes.addAll(snap.brushStrokes)
-        overlayItems.clear()
-        overlayItems.addAll(snap.overlayItems)
-        if (selectedOverlayId != null && overlayItems.none { it.id == selectedOverlayId }) {
-            selectedOverlayId = null
-        }
-    }
-
-    val performUndo: () -> Unit = {
-        if (undoStack.isNotEmpty()) {
-            val previous = undoStack.removeAt(undoStack.lastIndex)
-            redoStack.add(captureSnapshot())
-            restoreSnapshot(previous)
-        }
-    }
-
-    val performRedo: () -> Unit = {
-        if (redoStack.isNotEmpty()) {
-            val next = redoStack.removeAt(redoStack.lastIndex)
-            undoStack.add(captureSnapshot())
-            restoreSnapshot(next)
-        }
-    }
-
-    val removeSpecificOverlayById: (Long) -> Unit = { targetId ->
-        val idx = overlayItems.indexOfFirst { it.id == targetId }
-        if (idx >= 0) {
-            recordUndoState()
-            overlayItems.removeAt(idx)
-            if (selectedOverlayId == targetId) selectedOverlayId = null
-            if (editingOverlayId == targetId) {
-                editingOverlayId = null
-                pendingOverlayText = ""
-                if (activeTool == ImageLabToolMode.TEXT) activeTool = ImageLabToolMode.NONE
-            }
-        }
-    }
-
-    LaunchedEffect(imageUri) {
-        if (workingBitmap == null) {
-            workingBitmap = withContext(Dispatchers.IO) {
-                decodeUriPreservingOrientation(context, imageUri)
-            }
-        }
-    }
-
-    val applyCurrentFreeCrop: () -> Unit = {
-        val currentBmp = workingBitmap
-        if (currentBmp != null && !cropRect.isFullImage) {
-            val w = currentBmp.width
-            val h = currentBmp.height
-            val x = (cropRect.left * w).roundToInt().coerceIn(0, (w - 1).coerceAtLeast(0))
-            val y = (cropRect.top * h).roundToInt().coerceIn(0, (h - 1).coerceAtLeast(0))
-            val cropW = ((cropRect.right - cropRect.left) * w).roundToInt().coerceIn(1, (w - x).coerceAtLeast(1))
-            val cropH = ((cropRect.bottom - cropRect.top) * h).roundToInt().coerceIn(1, (h - y).coerceAtLeast(1))
-            try {
-                recordUndoState()
-                workingBitmap = Bitmap.createBitmap(currentBmp, x, y, cropW, cropH)
-                cropRect = CropRectNormalized()
-            } catch (_: Exception) {
-                cropRect = CropRectNormalized()
-            }
-        }
-    }
-
-    val commitPendingTextOverlay: () -> Unit = {
-        val trimmed = pendingOverlayText.trim()
-        val targetEditId = editingOverlayId
-        if (targetEditId != null) {
-            val existingIdx = overlayItems.indexOfFirst { it.id == targetEditId }
-            if (existingIdx >= 0) {
-                recordUndoState()
-                if (trimmed.isNotEmpty()) {
-                    overlayItems[existingIdx] = overlayItems[existingIdx].copy(
-                        text = trimmed,
-                        textColor = selectedColor,
-                        fontStyle = selectedFontStyle
-                    )
-                    selectedOverlayId = targetEditId
-                } else {
-                    overlayItems.removeAt(existingIdx)
-                    if (selectedOverlayId == targetEditId) selectedOverlayId = null
-                }
-            }
-        } else if (trimmed.isNotEmpty()) {
-            recordUndoState()
-            val newId = (nextOverlayId++).toLong()
-            overlayItems.add(
-                LabOverlayItem(
-                    id = newId,
-                    isSticker = false,
-                    text = trimmed,
-                    textColor = selectedColor,
-                    fontStyle = selectedFontStyle,
-                    centerXNormalized = 0.5f,
-                    centerYNormalized = (0.38f + (overlayItems.size % 4) * 0.12f).coerceIn(0.20f, 0.78f)
-                )
-            )
-            selectedOverlayId = newId
-        }
-        pendingOverlayText = ""
-        editingOverlayId = null
+        state.appendPickedUris(uris)
     }
 
     BackHandler {
         when {
-            labEmojiSheetOpen -> labEmojiSheetOpen = false
-            activeTool != ImageLabToolMode.NONE -> {
-                if (activeTool == ImageLabToolMode.CROP_FREE) {
-                    cropRect = CropRectNormalized()
-                } else if (activeTool == ImageLabToolMode.TEXT) {
-                    pendingOverlayText = ""
-                    editingOverlayId = null
+            state.labEmojiSheetOpen -> state.labEmojiSheetOpen = false
+            state.activeTool != ImageLabToolMode.NONE -> {
+                if (state.activeTool == ImageLabToolMode.CROP_FREE) {
+                    state.cropRect = CropRectNormalized()
+                } else if (state.activeTool == ImageLabToolMode.TEXT) {
+                    state.pendingOverlayText = ""
+                    state.editingOverlayId = null
                 }
-                activeTool = ImageLabToolMode.NONE
+                state.activeTool = ImageLabToolMode.NONE
             }
-            selectedOverlayId != null -> selectedOverlayId = null
+            state.selectedOverlayId != null -> state.selectedOverlayId = null
             else -> onDismiss()
         }
     }
@@ -286,9 +73,9 @@ fun ChatImageLaboratory(
             .background(Color.White.copy(alpha = 0.82f))
             .pointerInput(Unit) {
                 detectTapGestures {
-                    selectedOverlayId = null
-                    labEmojiSheetOpen = false
-                    if (activeTool == ImageLabToolMode.STICKER) activeTool = ImageLabToolMode.NONE
+                    state.selectedOverlayId = null
+                    state.labEmojiSheetOpen = false
+                    if (state.activeTool == ImageLabToolMode.STICKER) state.activeTool = ImageLabToolMode.NONE
                 }
             }
             .testTag("chat_image_laboratory_root")
@@ -317,170 +104,128 @@ fun ChatImageLaboratory(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             ChatImageLabTopHeader(
-                activeTool = activeTool,
-                activeTargetId = editingOverlayId ?: selectedOverlayId,
-                canUndo = undoStack.isNotEmpty(),
-                canRedo = redoStack.isNotEmpty(),
-                selectedColor = selectedColor,
-                selectedFontStyle = selectedFontStyle,
-                selectedTextOverlay = overlayItems.firstOrNull { it.id == selectedOverlayId && !it.isSticker },
+                activeTool = state.activeTool,
+                activeTargetId = state.editingOverlayId ?: state.selectedOverlayId,
+                canUndo = state.undoStack.isNotEmpty(),
+                canRedo = state.redoStack.isNotEmpty(),
+                selectedColor = state.selectedColor,
+                selectedFontStyle = state.selectedFontStyle,
+                selectedTextOverlay = state.overlayItems.firstOrNull { it.id == state.selectedOverlayId && !it.isSticker },
                 onDismiss = onDismiss,
-                onDeleteTarget = removeSpecificOverlayById,
-                onUndo = performUndo,
-                onRedo = performRedo,
+                onDeleteTarget = state::removeSpecificOverlayById,
+                onUndo = state::performUndo,
+                onRedo = state::performRedo,
                 onToggleCrop = {
-                    labEmojiSheetOpen = false
-                    if (activeTool == ImageLabToolMode.CROP_FREE) {
-                        applyCurrentFreeCrop()
-                        activeTool = ImageLabToolMode.NONE
+                    state.labEmojiSheetOpen = false
+                    if (state.activeTool == ImageLabToolMode.CROP_FREE) {
+                        state.applyCurrentFreeCrop()
+                        state.activeTool = ImageLabToolMode.NONE
                     } else {
-                        if (cropRect.isFullImage) {
-                            cropRect = CropRectNormalized(0.06f, 0.06f, 0.94f, 0.94f)
+                        if (state.cropRect.isFullImage) {
+                            state.cropRect = CropRectNormalized(0.06f, 0.06f, 0.94f, 0.94f)
                         }
-                        activeTool = ImageLabToolMode.CROP_FREE
+                        state.activeTool = ImageLabToolMode.CROP_FREE
                     }
                 },
                 onToggleSticker = {
-                    labEmojiSheetOpen = false
-                    if (activeTool == ImageLabToolMode.CROP_FREE) applyCurrentFreeCrop()
-                    activeTool = if (activeTool == ImageLabToolMode.STICKER) ImageLabToolMode.NONE else ImageLabToolMode.STICKER
+                    state.labEmojiSheetOpen = false
+                    if (state.activeTool == ImageLabToolMode.CROP_FREE) state.applyCurrentFreeCrop()
+                    state.activeTool = if (state.activeTool == ImageLabToolMode.STICKER) ImageLabToolMode.NONE else ImageLabToolMode.STICKER
                 },
                 onToggleText = {
-                    labEmojiSheetOpen = false
-                    if (activeTool == ImageLabToolMode.CROP_FREE) applyCurrentFreeCrop()
-                    if (activeTool == ImageLabToolMode.TEXT) {
-                        commitPendingTextOverlay()
-                        activeTool = ImageLabToolMode.NONE
+                    state.labEmojiSheetOpen = false
+                    if (state.activeTool == ImageLabToolMode.CROP_FREE) state.applyCurrentFreeCrop()
+                    if (state.activeTool == ImageLabToolMode.TEXT) {
+                        state.commitPendingTextOverlay()
+                        state.activeTool = ImageLabToolMode.NONE
                     } else {
-                        editingOverlayId = null
-                        pendingOverlayText = ""
-                        activeTool = ImageLabToolMode.TEXT
+                        state.editingOverlayId = null
+                        state.pendingOverlayText = ""
+                        state.activeTool = ImageLabToolMode.TEXT
                     }
                 },
                 onToggleBrush = {
-                    labEmojiSheetOpen = false
-                    if (activeTool == ImageLabToolMode.CROP_FREE) applyCurrentFreeCrop()
-                    activeTool = if (activeTool == ImageLabToolMode.BRUSH) ImageLabToolMode.NONE else ImageLabToolMode.BRUSH
+                    state.labEmojiSheetOpen = false
+                    if (state.activeTool == ImageLabToolMode.CROP_FREE) state.applyCurrentFreeCrop()
+                    state.activeTool = if (state.activeTool == ImageLabToolMode.BRUSH) ImageLabToolMode.NONE else ImageLabToolMode.BRUSH
                 },
-                onSelectColor = { newColor ->
-                    selectedColor = newColor
-                    val targetId = editingOverlayId ?: selectedOverlayId
-                    if (targetId != null) {
-                        val idx = overlayItems.indexOfFirst { it.id == targetId && !it.isSticker }
-                        if (idx >= 0 && overlayItems[idx].textColor != newColor) {
-                            recordUndoState()
-                            overlayItems[idx] = overlayItems[idx].copy(textColor = newColor)
-                        }
-                    }
-                },
-                onSelectFont = { styleOption ->
-                    selectedFontStyle = styleOption
-                    val targetId = editingOverlayId ?: selectedOverlayId
-                    if (targetId != null) {
-                        val idx = overlayItems.indexOfFirst { it.id == targetId && !it.isSticker }
-                        if (idx >= 0 && overlayItems[idx].fontStyle != styleOption) {
-                            recordUndoState()
-                            overlayItems[idx] = overlayItems[idx].copy(fontStyle = styleOption)
-                        }
-                    }
-                }
+                onSelectColor = state::updateActiveTextColor,
+                onSelectFont = state::updateActiveTextFont
             )
 
             ChatImageLabWorkspaceStage(
-                workingBitmap = workingBitmap,
-                activeTool = activeTool,
-                selectedColor = selectedColor,
-                cropRect = cropRect,
-                onCropRectChange = { cropRect = it },
-                brushStrokes = brushStrokes,
-                activeStrokePoints = activeStrokePoints,
-                overlayItems = overlayItems,
-                selectedOverlayId = selectedOverlayId,
-                onSelectOverlayId = { selectedOverlayId = it },
-                draggingOverlayId = draggingOverlayId,
-                onDraggingOverlayIdChange = { draggingOverlayId = it },
-                isHoveringTrashZone = isHoveringTrashZone,
-                onHoveringTrashZoneChange = { isHoveringTrashZone = it },
-                pendingOverlayText = pendingOverlayText,
-                editingOverlayId = editingOverlayId,
-                selectedFontStyle = selectedFontStyle,
+                workingBitmap = state.workingBitmap,
+                activeTool = state.activeTool,
+                selectedColor = state.selectedColor,
+                cropRect = state.cropRect,
+                onCropRectChange = { state.cropRect = it },
+                brushStrokes = state.brushStrokes,
+                activeStrokePoints = state.activeStrokePoints,
+                overlayItems = state.overlayItems,
+                selectedOverlayId = state.selectedOverlayId,
+                onSelectOverlayId = { state.selectedOverlayId = it },
+                draggingOverlayId = state.draggingOverlayId,
+                onDraggingOverlayIdChange = { state.draggingOverlayId = it },
+                isHoveringTrashZone = state.isHoveringTrashZone,
+                onHoveringTrashZoneChange = { state.isHoveringTrashZone = it },
+                pendingOverlayText = state.pendingOverlayText,
+                editingOverlayId = state.editingOverlayId,
+                selectedFontStyle = state.selectedFontStyle,
                 availableStickers = availableStickers,
-                onRecordUndo = recordUndoState,
+                onRecordUndo = state::recordUndoState,
                 onOpenEditOverlay = { item ->
-                    editingOverlayId = item.id
-                    pendingOverlayText = item.text
-                    selectedColor = item.textColor
-                    selectedFontStyle = item.fontStyle
-                    activeTool = ImageLabToolMode.TEXT
+                    state.editingOverlayId = item.id
+                    state.pendingOverlayText = item.text
+                    state.selectedColor = item.textColor
+                    state.selectedFontStyle = item.fontStyle
+                    state.activeTool = ImageLabToolMode.TEXT
                 },
-                onRemoveOverlayById = removeSpecificOverlayById,
-                onPendingOverlayTextChange = { pendingOverlayText = it },
+                onRemoveOverlayById = state::removeSpecificOverlayById,
+                onPendingOverlayTextChange = { state.pendingOverlayText = it },
                 onConfirmText = {
-                    commitPendingTextOverlay()
-                    activeTool = ImageLabToolMode.NONE
+                    state.commitPendingTextOverlay()
+                    state.activeTool = ImageLabToolMode.NONE
                     keyboardController?.hide()
                 },
-                onStickerPicked = { emojiItem ->
-                    recordUndoState()
-                    val newId = (nextOverlayId++).toLong()
-                    overlayItems.add(
-                        LabOverlayItem(
-                            id = newId,
-                            isSticker = true,
-                            stickerAssetPath = emojiItem.filePath,
-                            stickerName = emojiItem.name,
-                            centerXNormalized = 0.5f,
-                            centerYNormalized = 0.5f
-                        )
-                    )
-                    selectedOverlayId = newId
-                    activeTool = ImageLabToolMode.NONE
-                },
+                onStickerPicked = state::addStickerOverlay,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
             )
 
             ChatImageLabBottomDock(
-                imageQueue = imageQueue,
-                activeQueueIndex = activeQueueIndex,
-                captionText = captionText,
-                onCaptionChange = { captionText = it },
-                labEmojiSheetOpen = labEmojiSheetOpen,
+                imageQueue = state.imageQueue,
+                activeQueueIndex = state.activeQueueIndex,
+                captionText = state.captionText,
+                onCaptionChange = { state.captionText = it },
+                labEmojiSheetOpen = state.labEmojiSheetOpen,
                 onToggleEmojiSheet = {
-                    if (!labEmojiSheetOpen) keyboardController?.hide()
-                    labEmojiSheetOpen = !labEmojiSheetOpen
+                    if (!state.labEmojiSheetOpen) keyboardController?.hide()
+                    state.labEmojiSheetOpen = !state.labEmojiSheetOpen
                 },
-                onCloseEmojiSheet = { labEmojiSheetOpen = false },
-                isExporting = isExporting,
-                onSwitchQueueImage = switchActiveQueueImage,
-                onRemoveQueueImage = { idx ->
-                    if (imageQueue.size > 1 && idx in imageQueue.indices) {
-                        imageQueue.removeAt(idx)
-                        val nextIdx = activeQueueIndex.coerceIn(0, imageQueue.lastIndex)
-                        activeQueueIndex = -1
-                        switchActiveQueueImage(nextIdx)
-                    }
-                },
+                onCloseEmojiSheet = { state.labEmojiSheetOpen = false },
+                isExporting = state.isExporting,
+                onSwitchQueueImage = state::switchActiveQueueImage,
+                onRemoveQueueImage = state::removeQueueImage,
                 onAddMoreImages = {
                     addMoreImagesLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 onSendClick = {
-                    if (!isExporting) {
-                        isExporting = true
-                        if (activeTool == ImageLabToolMode.CROP_FREE) applyCurrentFreeCrop()
-                        if (activeTool == ImageLabToolMode.TEXT && pendingOverlayText.isNotBlank()) commitPendingTextOverlay()
-                        syncCurrentToQueue()
-                        val trimmedCaption = captionText.trim()
-                        imageQueue.forEachIndexed { idx, entry ->
+                    if (!state.isExporting) {
+                        state.isExporting = true
+                        if (state.activeTool == ImageLabToolMode.CROP_FREE) state.applyCurrentFreeCrop()
+                        if (state.activeTool == ImageLabToolMode.TEXT && state.pendingOverlayText.isNotBlank()) state.commitPendingTextOverlay()
+                        state.syncCurrentToQueue()
+                        val trimmedCaption = state.captionText.trim()
+                        state.imageQueue.forEachIndexed { idx, entry ->
                             val exportedUri = exportEditedLabBitmap(context, entry.uri, entry.bitmap, entry.brushStrokes, entry.overlayItems)
                             onSendEditedImage(exportedUri, if (idx == 0) trimmedCaption else "")
                         }
-                        isExporting = false
+                        state.isExporting = false
                     }
                 },
-                onInsertEmoji = { emoji -> captionText += "[3d:${emoji.id}]" },
-                onEmojiBackspace = { if (captionText.isNotEmpty()) captionText = captionText.dropLast(1) }
+                onInsertEmoji = { emoji -> state.captionText += "[3d:${emoji.id}]" },
+                onEmojiBackspace = { if (state.captionText.isNotEmpty()) state.captionText = state.captionText.dropLast(1) }
             )
         }
     }

@@ -113,7 +113,9 @@ class PlatformStabilityTest {
             repeat(6) { idx ->
                 repo.addComment(postIds.first(), "Rapid comment #$idx")
             }
-            val comments = repo.commentsFlow.value[postIds.first()].orEmpty()
+            val comments = repo.commentsFlow
+                .first { (it[postIds.first()]?.size ?: 0) == 6 }[postIds.first()]
+                .orEmpty()
             assertEquals(6, comments.size)
             assertEquals(6, comments.map { it.id }.distinct().size)
         } finally {

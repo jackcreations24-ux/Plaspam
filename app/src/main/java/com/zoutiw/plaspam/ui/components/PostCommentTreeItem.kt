@@ -49,14 +49,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.Comment
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DGlossyPill
@@ -250,8 +249,7 @@ fun CommentTreeItem(
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        val context = LocalContext.current
-                        val emojiRepo = remember { EmojiRepository.getInstance(context) }
+                        val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
                         val allEmojisState by emojiRepo.emojis.collectAsState()
                         val (cleanCommentText, inline3DEmojis) = remember(comment.text, allEmojisState) {
                             parseTextAnd3DEmojis(comment.text, emojiRepo)

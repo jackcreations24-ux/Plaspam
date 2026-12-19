@@ -32,8 +32,19 @@ internal object SessionCryptoHelper {
     @Volatile
     private var jvmFallbackKey: SecretKey? = null
 
+    @Volatile
+    private var cachedKeyStoreKey: SecretKey? = null
+
     private fun isRobolectricEnvironment(): Boolean =
         Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+
+    private fun isPermanentKeyError(error: Throwable?): Boolean {
+        if (error == null) return false
+        return (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            error is android.security.keystore.KeyPermanentlyInvalidatedException) ||
+            error is java.security.UnrecoverableKeyException ||
+            error is java.security.InvalidKeyException
+    }
 
     private fun getOrCreateSecretKey(forceRegenerate: Boolean = false): SecretKey? {
         if (isRobolectricEnvironment()) {
@@ -43,38 +54,50 @@ internal object SessionCryptoHelper {
                     .also { jvmFallbackKey = it }
             }
         }
-        return runCatching {
-            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-            if (forceRegenerate && keyStore.containsAlias(KEY_ALIAS)) {
-                keyStore.deleteEntry(KEY_ALIAS)
+        if (!forceRegenerate) {
+            cachedKeyStoreKey?.let { return it }
+        }
+        return synchronized(this) {
+            if (!forceRegenerate) {
+                cachedKeyStoreKey?.let { return@synchronized it }
             }
-            if (!forceRegenerate && keyStore.containsAlias(KEY_ALIAS)) {
-                (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
-            } else {
-                val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-                keyGenerator.init(
-                    KeyGenParameterSpec.Builder(
-                        KEY_ALIAS,
-                        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            runCatching {
+                val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                if (forceRegenerate && keyStore.containsAlias(KEY_ALIAS)) {
+                    keyStore.deleteEntry(KEY_ALIAS)
+                    cachedKeyStoreKey = null
+                }
+                val resolved = if (!forceRegenerate && keyStore.containsAlias(KEY_ALIAS)) {
+                    (keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
+                } else {
+                    val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+                    keyGenerator.init(
+                        KeyGenParameterSpec.Builder(
+                            KEY_ALIAS,
+                            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                        )
+                            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                            .setKeySize(256)
+                            .build()
                     )
-                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                        .setKeySize(256)
-                        .build()
-                )
-                keyGenerator.generateKey()
-            }
-        }.getOrNull()
+                    keyGenerator.generateKey()
+                }
+                cachedKeyStoreKey = resolved
+                resolved
+            }.getOrNull()
+        }
     }
 
     /**
      * Encrypts [plainText] using AES-256-GCM.
      * Fails closed (returns null) if encryption cannot be guaranteed rather than writing plaintext.
+     * Never deletes an existing Keystore key unless permanently invalidated.
      */
     fun encryptStrict(plainText: String): String? {
         repeat(2) { attempt ->
             val key = getOrCreateSecretKey(forceRegenerate = attempt > 0) ?: return null
-            val encoded = runCatching {
+            val result = runCatching {
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.ENCRYPT_MODE, key)
                 val iv = cipher.iv
@@ -83,8 +106,12 @@ internal object SessionCryptoHelper {
                 System.arraycopy(iv, 0, combined, 0, iv.size)
                 System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
                 PREFIX_ENC_V2 + Base64.encodeToString(combined, Base64.NO_WRAP)
-            }.getOrNull()
-            if (encoded != null) return encoded
+            }
+            result.getOrNull()?.let { return it }
+            if (!isPermanentKeyError(result.exceptionOrNull())) {
+                return null
+            }
+            cachedKeyStoreKey = null
         }
         return null
     }

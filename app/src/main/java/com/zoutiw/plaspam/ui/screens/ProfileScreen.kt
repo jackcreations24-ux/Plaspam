@@ -1,8 +1,6 @@
 package com.zoutiw.plaspam.ui.screens
 
-import android.content.Context
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -18,7 +16,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,20 +32,11 @@ import com.zoutiw.plaspam.data.model.PostType
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.model.UserPrivacySettings
 import com.zoutiw.plaspam.data.model.UserRole
-import com.zoutiw.plaspam.data.model.UsernameValidationResult
-import com.zoutiw.plaspam.data.model.UsernameValidator
-import com.zoutiw.plaspam.data.remote.CloudUserProfile
 import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
 import com.zoutiw.plaspam.data.settings.SettingsManager
-import com.zoutiw.plaspam.domain.usecase.CheckUsernameAvailabilityUseCase
-import com.zoutiw.plaspam.domain.usecase.UpdateUserProfileUseCase
-import com.zoutiw.plaspam.domain.usecase.UsernameAvailabilityStatus
+import com.zoutiw.plaspam.profile.ProfileViewModel
+import com.zoutiw.plaspam.profile.rememberProfileViewModel
 import com.zoutiw.plaspam.util.PlaspamFormattingUtils
-import com.zoutiw.plaspam.util.ProfilePhotoManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,6 +80,7 @@ fun ProfileScreen(
     firestoreRepository: PlaspamFirestoreRepository? = null,
     userRole: UserRole = UserRole.USER,
     liveSessions: List<LiveRoomSession> = emptyList(),
+    profileViewModel: ProfileViewModel = rememberProfileViewModel(settingsManager, firestoreRepository),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -113,11 +102,8 @@ fun ProfileScreen(
     var activeLabImageUri by remember { mutableStateOf<Uri?>(null) }
     var isEditingCoverInLab by remember { mutableStateOf(false) }
 
-    val effectiveSettingsManager = remember(settingsManager, context) {
-        settingsManager ?: SettingsManager(context.applicationContext)
-    }
-    val blockedUsersList by effectiveSettingsManager.blockedUsers.collectAsState()
-    val submittedReportsList by effectiveSettingsManager.submittedReports.collectAsState()
+    val blockedUsersList by profileViewModel.blockedUsers.collectAsState()
+    val submittedReportsList by profileViewModel.submittedReports.collectAsState()
     val communityCandidates = remember(allPosts, currentUser.id, user.id) {
         allPosts.map { it.author }.filter { it.id != currentUser.id }.distinctBy { it.id }
     }
@@ -130,22 +116,17 @@ fun ProfileScreen(
 
     val moderationController = rememberProfileModerationController(
         context = context,
-        coroutineScope = coroutineScope,
         user = user,
         currentUser = currentUser,
-        blockedUsersList = blockedUsersList,
-        effectiveSettingsManager = effectiveSettingsManager,
-        firestoreRepository = firestoreRepository,
+        profileViewModel = profileViewModel,
         onFollowAuthor = onFollowAuthor,
         onCloseBlockSheet = { showBlockUserSheet = false }
     )
 
     val resolvedMedia = rememberResolvedProfileMediaState(
-        context = context,
         user = user,
         isOwnProfile = isOwnProfile,
-        effectiveSettingsManager = effectiveSettingsManager,
-        firestoreRepository = firestoreRepository,
+        profileViewModel = profileViewModel,
         onUpdateAvatar = onUpdateAvatar,
         onUpdateCover = onUpdateCover
     )
@@ -206,13 +187,8 @@ fun ProfileScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            val persisted = ProfilePhotoManager.persistPickedUriToInternalStorage(
-                context = context,
-                sourceUri = uri,
-                uid = "${user.id}_cover"
-            )
             isEditingCoverInLab = true
-            activeLabImageUri = Uri.parse(persisted)
+            activeLabImageUri = profileViewModel.persistPickedCoverUri(user.id, uri)
         }
     }
 
@@ -225,8 +201,7 @@ fun ProfileScreen(
         showEditProfileSheet = showEditProfileSheet,
         onCloseEditProfileSheet = { showEditProfileSheet = false },
         resolvedMedia = resolvedMedia,
-        effectiveSettingsManager = effectiveSettingsManager,
-        firestoreRepository = firestoreRepository,
+        profileViewModel = profileViewModel,
         onUpdateAvatar = onUpdateAvatar,
         onUpdateCover = onUpdateCover,
         onUpdateProfile = onUpdateProfile
@@ -453,8 +428,7 @@ fun ProfileScreen(
                 isEditingCoverInLab = false
             },
             onUpdateCustomCoverUri = resolvedMedia.onUpdateCustomCoverUri,
-            effectiveSettingsManager = effectiveSettingsManager,
-            firestoreRepository = firestoreRepository,
+            profileViewModel = profileViewModel,
             coroutineScope = coroutineScope
         )
     }

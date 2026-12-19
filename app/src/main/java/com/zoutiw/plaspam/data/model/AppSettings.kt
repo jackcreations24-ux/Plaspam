@@ -1,5 +1,7 @@
 package com.zoutiw.plaspam.data.model
 
+import com.zoutiw.plaspam.BuildConfig
+
 /**
  * Modèl pou tout paramèt ak preferans aplikasyon Plaspam la.
  */
@@ -43,5 +45,5 @@ data class AppSettings(
     val soundEffectsEnabled: Boolean = true,
     val audioNormalization: Boolean = true,
     val isBiometricEnabled: Boolean = false,
-    val appVersion: String = "v1.2.4 (Build 148)"
+    val appVersion: String = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})"
 )

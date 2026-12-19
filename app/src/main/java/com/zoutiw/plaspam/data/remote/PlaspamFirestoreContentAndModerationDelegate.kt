@@ -1,6 +1,7 @@
 package com.zoutiw.plaspam.data.remote
 
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -21,7 +22,7 @@ internal class PlaspamFirestoreContentAndModerationDelegate(
     private val db: FirebaseFirestore,
     private val requireUserId: () -> String
 ) {
-    private val auth get() = Firebase.auth
+    private val auth: FirebaseAuth? get() = runCatching { Firebase.auth }.getOrNull()
 
     suspend fun createCloudPost(
         title: String,
@@ -83,7 +84,7 @@ internal class PlaspamFirestoreContentAndModerationDelegate(
         }
     }
 
-    fun observeUserPosts(userId: String? = auth.currentUser?.uid): Flow<List<CloudPostItem>> = flow {
+    fun observeUserPosts(userId: String? = auth?.currentUser?.uid): Flow<List<CloudPostItem>> = flow {
         val targetUid = userId ?: "unauthenticated_user"
         val colRef = db.collection("users").document(targetUid).collection("posts")
         emitAll(
@@ -137,7 +138,7 @@ internal class PlaspamFirestoreContentAndModerationDelegate(
         }
     }
 
-    fun observeUserStatuses(userId: String? = auth.currentUser?.uid): Flow<List<CloudStatusItem>> = flow {
+    fun observeUserStatuses(userId: String? = auth?.currentUser?.uid): Flow<List<CloudStatusItem>> = flow {
         val targetUid = userId ?: "unauthenticated_user"
         val colRef = db.collection("users").document(targetUid).collection("statuses")
         emitAll(
@@ -253,8 +254,8 @@ internal class PlaspamFirestoreContentAndModerationDelegate(
         }
     }
 
-    fun observeBlockedUsers(userId: String? = auth.currentUser?.uid): Flow<List<CloudBlockedUser>> = flow {
-        val targetUid = userId ?: auth.currentUser?.uid
+    fun observeBlockedUsers(userId: String? = auth?.currentUser?.uid): Flow<List<CloudBlockedUser>> = flow {
+        val targetUid = userId ?: auth?.currentUser?.uid
         if (targetUid.isNullOrBlank()) {
             emit(emptyList())
             return@flow

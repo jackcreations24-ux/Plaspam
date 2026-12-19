@@ -40,10 +40,9 @@ import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.remote.CloudPublicProfile
-import com.zoutiw.plaspam.data.remote.PlaspamRealMessagingRepository
-import com.zoutiw.plaspam.data.settings.SettingsManager
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
+import kotlinx.coroutines.flow.Flow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,41 +74,26 @@ fun ChatContactInfoModalSheet(
     onRequestDeleteConversation: () -> Unit,
     coverUrlOverride: String? = null,
     onFollowToggle: ((User, Boolean) -> Unit)? = null,
-    currentUserId: String = ""
+    currentUserId: String = "",
+    resolveLocalSavedCover: ((String) -> String)? = null,
+    observePublicProfile: ((User?) -> Flow<CloudPublicProfile?>)? = null
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val participant = conversation?.participant
-    val localSavedCover = remember(participant?.id) {
+    val localSavedCover = remember(participant?.id, resolveLocalSavedCover) {
         val pid = participant?.id.orEmpty()
-        if (pid.isNotBlank()) {
-            SettingsManager(context.applicationContext).getCustomCoverUrl(pid).orEmpty()
-        } else {
-            ""
-        }
+        if (pid.isNotBlank()) resolveLocalSavedCover?.invoke(pid).orEmpty() else ""
     }
     var syncedPublicProfile by remember(participant?.id, participant?.username) {
         mutableStateOf<CloudPublicProfile?>(null)
     }
-    LaunchedEffect(participant?.id, participant?.username) {
-        val repo = runCatching {
-            PlaspamRealMessagingRepository(context.applicationContext)
-        }.getOrNull() ?: return@LaunchedEffect
-        val pid = participant?.id.orEmpty()
-        val safeUsername = participant?.username?.takeIf { it.isNotBlank() }
-        val resolvedUid = if (pid.isNotBlank() && !pid.startsWith("contact_") && !pid.startsWith("local_") && !pid.startsWith("saved_")) {
-            pid
-        } else if (safeUsername != null) {
-            runCatching { repo.resolveUserByUsername(safeUsername)?.id }.getOrNull().orEmpty()
-        } else {
-            ""
-        }
-        if (resolvedUid.isNotBlank()) {
-            repo.observePublicProfile(resolvedUid).collect { fetched ->
-                if (fetched != null) {
-                    syncedPublicProfile = fetched
-                }
+    LaunchedEffect(participant?.id, participant?.username, observePublicProfile) {
+        val profileFlow = observePublicProfile?.invoke(participant) ?: return@LaunchedEffect
+        profileFlow.collect { fetched ->
+            if (fetched != null) {
+                syncedPublicProfile = fetched
             }
         }
     }

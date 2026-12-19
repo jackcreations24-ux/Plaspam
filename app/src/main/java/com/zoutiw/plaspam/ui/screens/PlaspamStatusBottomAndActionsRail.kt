@@ -1,9 +1,6 @@
 package com.zoutiw.plaspam.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -11,7 +8,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,18 +37,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -61,15 +52,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.rememberLottieComposition
 import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.model.StatusItem
 import com.zoutiw.plaspam.ui.components.InlineRich3DEmojiText
-import com.zoutiw.plaspam.ui.components.Plaspam3DEmojiImage
 import com.zoutiw.plaspam.ui.components.PostReactionOption
 import com.zoutiw.plaspam.ui.components.PostReactionPickerOverlay
 import com.zoutiw.plaspam.ui.components.PostReactionStore
@@ -301,31 +286,6 @@ internal fun BoxScope.PlaspamStatusBottomAndActions(
         val currentReactorAvatar = latestReactorAvatarOverride ?: stat.latestReactorAvatarUrl.orEmpty()
         val currentReactorName = latestReactorNameOverride ?: stat.latestReactorName.orEmpty()
 
-        val reactionEmojiPopScale = remember(stat.id) { Animatable(1f) }
-        LaunchedEffect(reactionLottieTrigger) {
-            if (reactionLottieTrigger > 0) {
-                reactionEmojiPopScale.snapTo(0.45f)
-                reactionEmojiPopScale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                )
-            }
-        }
-
-        val reactionLottieComposition by rememberLottieComposition(
-            LottieCompositionSpec.JsonString(STATUS_REACTION_LOTTIE_JSON)
-        )
-        val reactionLottieProgress by animateLottieCompositionAsState(
-            composition = reactionLottieComposition,
-            iterations = 1,
-            speed = 1.25f,
-            isPlaying = reactionLottieTrigger > 0,
-            restartOnPlay = true
-        )
-
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -334,64 +294,101 @@ internal fun BoxScope.PlaspamStatusBottomAndActions(
                 .padding(bottom = 4.dp)
         ) {
             if (currentReactorOption != null) {
+                PlaspamStatusReactorBadge(
+                    statusId = stat.id,
+                    currentReactorOption = currentReactorOption,
+                    currentReactorAvatar = currentReactorAvatar,
+                    currentReactorName = currentReactorName,
+                    reactionLottieTrigger = reactionLottieTrigger
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(50.dp)
-                        .testTag("status_last_reactor_box"),
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .combinedClickable(
+                            onClick = onLikeClick,
+                            onLongClick = onToggleReactionPicker
+                        )
+                        .testTag("status_like_btn"),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (currentReactorAvatar.isNotBlank()) {
-                        AsyncImage(
-                            model = currentReactorAvatar,
-                            contentDescription = if (currentReactorName.isNotBlank()) "Dènye reyaksyon pa $currentReactorName" else "Dènye reyaksyon",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
-                                .testTag("status_last_reactor_avatar")
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(listOf(PlaspamIndigoPrimary, PlaspamCyanAccent)),
-                                    CircleShape
-                                )
-                                .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
-                                .testTag("status_last_reactor_avatar"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = currentReactorName.trim().take(1).uppercase().ifBlank { "★" },
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
-                                )
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF25D366), CircleShape)
-                            .border(1.5.dp, Color.White, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Plaspam3DEmojiImage(
-                            filePath = currentReactorOption.filePath,
-                            contentDescription = currentReactorOption.label,
-                            size = 18.dp,
-                            eagerInlineLoad = true
-                        )
-                    }
+                    Icon(
+                        imageVector = if (isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = "Renmen estati a",
+                        tint = if (isLiked) PlaspamRose else Color.White,
+                        modifier = Modifier.size(30.dp)
+                    )
                 }
+                Text(
+                    text = likesCount.toString(),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier.testTag("status_likes_count")
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                IconButton(
+                    onClick = onOpenComments,
+                    modifier = Modifier.testTag("status_comment_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ModeComment,
+                        contentDescription = "Kòmantè yo",
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Text(
+                    text = resolvedCommentsCount.toString(),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = Modifier.testTag("status_comments_count")
+                )
+            }
+
+            IconButton(
+                onClick = onShareClick,
+                modifier = Modifier.testTag("status_share_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = "Pataje estati a",
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp)
+                )
             }
         }
+    }
+
+    AnimatedVisibility(
+        visible = isReactionPickerVisible,
+        enter = fadeIn() + slideInVertically { it / 3 },
+        exit = fadeOut() + slideOutVertically { it / 3 },
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .navigationBarsPadding()
+            .padding(end = 16.dp, bottom = 180.dp)
+            .testTag("status_reaction_picker")
+    ) {
+        PostReactionPickerOverlay(
+            postId = stat.id,
+            selectedReaction = selectedReactionOverride,
+            onSelectReaction = onSelectReaction,
+            onDismiss = onDismissReactionPicker
+        )
     }
 }

@@ -185,7 +185,7 @@ internal class PlaspamMessagingDelegate(
                         ChatDraftLocalStore.setConversationArchived(context, convId, pref.archived, pref.archivedAtMs)
                         if (pref.clearedBeforeMs > ChatDraftLocalStore.getClearedBeforeMs(context, convId)) {
                             ChatDraftLocalStore.setClearedBeforeMs(context, convId, pref.clearedBeforeMs)
-                            dao.deleteMessagesBefore(convId, pref.clearedBeforeMs)
+                            runCatching { dao.deleteMessagesBefore(convId, pref.clearedBeforeMs) }
                         }
                         val localMuted = ChatDraftLocalStore.getConversationMuteConfig(context, convId).isCurrentlyActive()
                         if (localMuted != pref.muted) {
@@ -304,8 +304,12 @@ internal class PlaspamMessagingDelegate(
         val myUid = realMessagingRepo.authenticatedUid()
         val effectiveUserId = myUid ?: currentUser.value.id
         if (effectiveUserId.isNotBlank()) {
-            val relatedNotifs = dao.getUnreadNotificationsForTarget(effectiveUserId, NotificationType.MESSAGE.name, conversationId)
-            dao.markNotificationsReadForTarget(effectiveUserId, NotificationType.MESSAGE.name, conversationId)
+            val relatedNotifs = runCatching {
+                dao.getUnreadNotificationsForTarget(effectiveUserId, NotificationType.MESSAGE.name, conversationId)
+            }.getOrDefault(emptyList())
+            runCatching {
+                dao.markNotificationsReadForTarget(effectiveUserId, NotificationType.MESSAGE.name, conversationId)
+            }
             if (relatedNotifs.isNotEmpty()) {
                 coroutineScope.launch {
                     socialRepo.markAllNotificationsRead(effectiveUserId, relatedNotifs.map { it.id })

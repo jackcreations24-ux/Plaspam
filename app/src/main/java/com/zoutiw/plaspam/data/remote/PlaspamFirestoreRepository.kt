@@ -3,6 +3,7 @@ package com.zoutiw.plaspam.data.remote
 import android.content.Context
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -40,11 +41,11 @@ class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
         }
     )
 
-    private val auth get() = Firebase.auth
+    private val auth: FirebaseAuth? get() = runCatching { Firebase.auth }.getOrNull()
     private val contentDelegate = PlaspamFirestoreContentAndModerationDelegate(db, ::requireUserId)
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid
+        return auth?.currentUser?.uid
             ?: throw IllegalStateException("User must be authenticated before accessing Firestore.")
     }
 
@@ -63,7 +64,7 @@ class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun getUserIdentity(userId: String? = auth.currentUser?.uid): Result<CloudUserProfile?> = runCatching {
+    suspend fun getUserIdentity(userId: String? = auth?.currentUser?.uid): Result<CloudUserProfile?> = runCatching {
         val targetUid = userId ?: requireUserId()
         val docRef = db.collection("users").document(targetUid)
         try {
@@ -77,8 +78,8 @@ class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    fun observeUserIdentity(userId: String? = auth.currentUser?.uid): Flow<CloudUserProfile?> = flow {
-        val targetUid = userId ?: auth.currentUser?.uid
+    fun observeUserIdentity(userId: String? = auth?.currentUser?.uid): Flow<CloudUserProfile?> = flow {
+        val targetUid = userId ?: auth?.currentUser?.uid
         if (targetUid.isNullOrBlank()) {
             emit(null)
             return@flow
@@ -96,7 +97,7 @@ class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
 
     suspend fun checkUsernameAvailability(
         rawUsername: String,
-        currentUid: String? = auth.currentUser?.uid,
+        currentUid: String? = auth?.currentUser?.uid,
         userRole: UserRole = UserRole.USER
     ): Result<Boolean> = runCatching {
         val validation = UsernameValidator.validate(rawUsername, userRole)
@@ -152,8 +153,8 @@ class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
     }
 
     suspend fun syncPublicProfileProjection(profile: CloudUserProfile) {
-        val uid = profile.uid.ifBlank { profile.id }.ifBlank { auth.currentUser?.uid.orEmpty() }
-        if (uid.isBlank() || uid != auth.currentUser?.uid) return
+        val uid = profile.uid.ifBlank { profile.id }.ifBlank { auth?.currentUser?.uid.orEmpty() }
+        if (uid.isBlank() || uid != auth?.currentUser?.uid) return
         val uname = profile.username.trim().removePrefix("@").ifBlank { "user_${uid.take(6)}" }.take(50)
         val publicRef = db.collection("public_profiles").document(uid)
         val existingPublic = runCatching { publicRef.get().await() }.getOrNull()
@@ -371,7 +372,7 @@ class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
     suspend fun getPostById(ownerUserId: String, postId: String): Result<CloudPostItem?> =
         contentDelegate.getPostById(ownerUserId, postId)
 
-    fun observeUserPosts(userId: String? = auth.currentUser?.uid): Flow<List<CloudPostItem>> =
+    fun observeUserPosts(userId: String? = auth?.currentUser?.uid): Flow<List<CloudPostItem>> =
         contentDelegate.observeUserPosts(userId)
 
     suspend fun createCloudStatus(
@@ -381,7 +382,7 @@ class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
         categoryBadge: String = "Ide Itil"
     ): Result<String> = contentDelegate.createCloudStatus(title, content, mediaType, categoryBadge)
 
-    fun observeUserStatuses(userId: String? = auth.currentUser?.uid): Flow<List<CloudStatusItem>> =
+    fun observeUserStatuses(userId: String? = auth?.currentUser?.uid): Flow<List<CloudStatusItem>> =
         contentDelegate.observeUserStatuses(userId)
 
     suspend fun blockUser(
@@ -399,7 +400,7 @@ class PlaspamFirestoreRepository(private val db: FirebaseFirestore) {
 
     suspend fun getBlockedUsers(): Result<List<CloudBlockedUser>> = contentDelegate.getBlockedUsers()
 
-    fun observeBlockedUsers(userId: String? = auth.currentUser?.uid): Flow<List<CloudBlockedUser>> =
+    fun observeBlockedUsers(userId: String? = auth?.currentUser?.uid): Flow<List<CloudBlockedUser>> =
         contentDelegate.observeBlockedUsers(userId)
 
     suspend fun reportUser(

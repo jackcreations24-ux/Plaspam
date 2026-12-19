@@ -58,7 +58,8 @@ fun FullScreenMediaDialog(
     onEditMedia: (url: String, type: String) -> Unit = { _, _ -> },
     onDeleteMedia: (url: String, messageId: String) -> Unit = { _, _ -> },
     onOpenCameraFromViewer: () -> Unit = {},
-    onOpenContactPicker: (() -> Unit)? = null
+    onOpenContactPicker: (() -> Unit)? = null,
+    onClearVoiceDraft: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -357,8 +358,6 @@ fun FullScreenMediaDialog(
         )
 
         MessagingMediaViewerComposerDock(
-            context = context,
-            activeConvId = activeConvId,
             inputText = inputText,
             onInputTextChange = { inputText = it },
             pendingAttachment = pendingAttachment,
@@ -369,6 +368,7 @@ fun FullScreenMediaDialog(
             onSetEmojiSheetOpen = { emojiSheetOpen = it },
             voiceSession = voiceSession,
             keyboardController = keyboardController,
+            onClearVoiceDraft = onClearVoiceDraft,
             onStartVoiceCapture = { initialLocked ->
                 attachmentPanelOpen = false
                 emojiSheetOpen = false

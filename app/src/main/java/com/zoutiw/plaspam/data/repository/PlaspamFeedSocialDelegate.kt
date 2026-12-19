@@ -89,21 +89,25 @@ internal class PlaspamFeedSocialDelegate(
                         syncedFollowUid = authUid
                         followSyncJob?.cancel()
                         followSyncJob = coroutineScope.launch {
-                            socialRepo.observeMyFollowingEdges(authUid).collectLatest { cloudEdges ->
-                                val cloudTargetIds = cloudEdges.map { it.targetUid }.toSet()
-                                val existingTargetIds = dao.getFollowingTargetIdsOnce(authUid).toSet()
-                                cloudEdges.forEach { edge ->
-                                    dao.insertFollowEdge(edge)
-                                    dao.updateAuthorFollowing(edge.targetUid, true)
-                                    onHostFollowingUpdated(edge.targetUid, true)
+                            socialRepo.observeMyFollowingEdges(authUid)
+                                .catch { emit(emptyList()) }
+                                .collectLatest { cloudEdges ->
+                                    runCatching {
+                                        val cloudTargetIds = cloudEdges.map { it.targetUid }.toSet()
+                                        val existingTargetIds = dao.getFollowingTargetIdsOnce(authUid).toSet()
+                                        cloudEdges.forEach { edge ->
+                                            dao.insertFollowEdge(edge)
+                                            dao.updateAuthorFollowing(edge.targetUid, true)
+                                            onHostFollowingUpdated(edge.targetUid, true)
+                                        }
+                                        (existingTargetIds - cloudTargetIds).forEach { removedTargetId ->
+                                            dao.deleteFollowEdge(authUid, removedTargetId)
+                                            dao.updateAuthorFollowing(removedTargetId, false)
+                                            onHostFollowingUpdated(removedTargetId, false)
+                                        }
+                                        onFollowingCountUpdated(cloudTargetIds.size)
+                                    }
                                 }
-                                (existingTargetIds - cloudTargetIds).forEach { removedTargetId ->
-                                    dao.deleteFollowEdge(authUid, removedTargetId)
-                                    dao.updateAuthorFollowing(removedTargetId, false)
-                                    onHostFollowingUpdated(removedTargetId, false)
-                                }
-                                onFollowingCountUpdated(cloudTargetIds.size)
-                            }
                         }
                     }
                 } else if (user.id == "usr_guest") {

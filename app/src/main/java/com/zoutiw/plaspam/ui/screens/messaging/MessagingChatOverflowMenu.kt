@@ -32,18 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
-import com.zoutiw.plaspam.data.local.ContactCustomInfo
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
-import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
@@ -51,19 +47,16 @@ import com.zoutiw.plaspam.ui.theme.plaspam3DGlassOrb
 
 @Composable
 internal fun ChatDetailOverflowMenu(
-    conversation: Conversation,
-    activeConvId: String,
-    partnerDisplayName: String,
     showMenu: Boolean,
     onShowMenuChange: (Boolean) -> Unit,
     isChatSearchActive: Boolean,
     onOpenChatSearch: () -> Unit,
     muteConfig: ConversationMuteConfig,
     phoneNotifSyncState: PhoneNotificationSyncState,
-    onOpenMuteModal: (ConversationMuteConfig, PhoneNotificationSyncState) -> Unit,
+    onRequestOpenMuteModal: () -> Unit,
     visibleMessages: List<Message>,
     onShowChangeBgSheet: () -> Unit,
-    onOpenContactInfo: (ContactCustomInfo) -> Unit,
+    onRequestOpenContactInfo: () -> Unit,
     onShowClearAllMessagesDialog: () -> Unit,
     onShowDeleteConversationDialog: () -> Unit,
     onHideAttachmentAndEmoji: () -> Unit,
@@ -71,7 +64,6 @@ internal fun ChatDetailOverflowMenu(
     personalAutoReplyEnabled: Boolean = false,
     onOpenPersonalAutoReply: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     Box {
@@ -169,11 +161,7 @@ internal fun ChatDetailOverflowMenu(
                     onShowMenuChange(false)
                     keyboardController?.hide()
                     onHideAttachmentAndEmoji()
-                    val customInfo = ChatDraftLocalStore.getContactCustomInfo(
-                        context = context,
-                        conversationId = activeConvId
-                    )
-                    onOpenContactInfo(customInfo)
+                    onRequestOpenContactInfo()
                 }
             )
 
@@ -234,13 +222,7 @@ internal fun ChatDetailOverflowMenu(
                 },
                 onClick = {
                     onShowMenuChange(false)
-                    val (syncedCfg, syncedPhone) = ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-                        context = context,
-                        conversationId = activeConvId,
-                        conversationTitle = partnerDisplayName,
-                        defaultMuted = conversation.isMuted
-                    )
-                    onOpenMuteModal(syncedCfg, syncedPhone)
+                    onRequestOpenMuteModal()
                 },
                 colors = MenuDefaults.itemColors(textColor = PlaspamGlassTokens.TextPrimary),
                 modifier = Modifier

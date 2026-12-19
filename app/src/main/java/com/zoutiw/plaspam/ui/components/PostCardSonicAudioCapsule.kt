@@ -4,11 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,13 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,14 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -313,133 +304,20 @@ fun PlaspamSonicAudioCapsule(
             Spacer(modifier = Modifier.height(12.dp))
 
             // 2. Center Play/Pause 3D Neon Orb + Interactive 28-Bar Spectrum Waveform
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .shadow(8.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                colors = if (isPlaying) {
-                                    listOf(Color(0xFF06B6D4), Color(0xFF6366F1))
-                                } else {
-                                    listOf(Color(0xFF6366F1), Color(0xFFEC4899))
-                                }
-                            )
-                        )
-                        .border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape)
-                        .clickable { isLocalPlaying = !isLocalPlaying }
-                        .testTag("audio_capsule_play_btn_${post.id}"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Poz Odyo" else "Jwe Odyo",
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp)
-                    )
+            SonicAudioWaveformScrubberRow(
+                postId = post.id,
+                isPlaying = isPlaying,
+                localPositionMs = localPositionMs,
+                totalDurationMs = totalDurationMs,
+                progressFraction = progressFraction,
+                spectrumPhase = spectrumPhase,
+                baseWaveformHeights = baseWaveformHeights,
+                onTogglePlay = { isLocalPlaying = !isLocalPlaying },
+                onSeekPosition = { targetMs ->
+                    localPositionMs = targetMs
+                    onSeekTo(targetMs)
                 }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Kapsil Odyo Masterclass",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 12.5.sp
-                            ),
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        Text(
-                            text = "${formatDuration(localPositionMs)} / ${formatDuration(totalDurationMs)}",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp
-                            ),
-                            color = Color(0xFF38BDF8),
-                            modifier = Modifier.testTag("audio_capsule_time_${post.id}")
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(34.dp)
-                            .pointerInput(post.id, totalDurationMs) {
-                                detectTapGestures { offset ->
-                                    val fraction = (offset.x / this.size.width).coerceIn(0f, 1f)
-                                    val targetMs = (fraction * totalDurationMs).toLong()
-                                    localPositionMs = targetMs
-                                    onSeekTo(targetMs)
-                                }
-                            }
-                            .pointerInput(post.id, totalDurationMs) {
-                                detectHorizontalDragGestures { change, _ ->
-                                    change.consume()
-                                    val fraction = (change.position.x / this.size.width).coerceIn(0f, 1f)
-                                    val targetMs = (fraction * totalDurationMs).toLong()
-                                    localPositionMs = targetMs
-                                    onSeekTo(targetMs)
-                                }
-                            }
-                            .testTag("audio_waveform_scrubber_${post.id}"),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            baseWaveformHeights.forEachIndexed { idx, baseHeight ->
-                                val barFraction = idx.toFloat() / baseWaveformHeights.size.toFloat()
-                                val isBarPlayed = barFraction <= progressFraction
-                                val dynamicBoost = if (isPlaying) {
-                                    (sin(spectrumPhase + idx * 0.7f) * 0.22f)
-                                } else {
-                                    0f
-                                }
-                                val heightFraction = (baseHeight + dynamicBoost).coerceIn(0.20f, 1.0f)
-
-                                Box(
-                                    modifier = Modifier
-                                        .width(4.dp)
-                                        .height((32.dp * heightFraction).coerceAtLeast(6.dp))
-                                        .clip(RoundedCornerShape(50))
-                                        .background(
-                                            if (isBarPlayed) {
-                                                Brush.verticalGradient(
-                                                    colors = listOf(Color(0xFF22D3EE), Color(0xFFA855F7))
-                                                )
-                                            } else {
-                                                Brush.verticalGradient(
-                                                    colors = listOf(
-                                                        Color.White.copy(alpha = 0.30f),
-                                                        Color.White.copy(alpha = 0.16f)
-                                                    )
-                                                )
-                                            }
-                                        )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 

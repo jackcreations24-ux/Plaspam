@@ -61,16 +61,6 @@ internal fun extractVideoDurationSeconds(context: Context, uri: Uri): Long {
     return ((durMs + 450L) / 1000L).coerceAtLeast(1L)
 }
 
-internal fun hasDeviceMediaPermission(@Suppress("UNUSED_PARAMETER") context: Context): Boolean {
-    // Uses zero-permission Android Photo Picker (ActivityResultContracts.PickVisualMedia) and app-scoped media
-    return true
-}
-
-internal fun buildMediaReadPermissions(): List<String> {
-    // Broad storage permissions (READ_MEDIA_IMAGES/VIDEO, READ_EXTERNAL_STORAGE) are omitted for Google Play compliance
-    return emptyList()
-}
-
 internal fun cleanupLegacyTestCameraFiles(context: Context) {
     try {
         context.cacheDir.listFiles { file ->

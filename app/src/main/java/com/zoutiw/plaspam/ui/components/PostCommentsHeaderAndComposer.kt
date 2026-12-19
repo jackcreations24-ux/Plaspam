@@ -3,27 +3,21 @@ package com.zoutiw.plaspam.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,29 +27,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zoutiw.plaspam.data.model.Comment
-import com.zoutiw.plaspam.data.model.Post
-import com.zoutiw.plaspam.data.model.VirtualGiftSurface
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
@@ -327,66 +308,6 @@ internal fun PostCommentsReplyingBanner(
                 tint = PlaspamGlassTokens.PrimaryIndigo,
                 modifier = Modifier.size(13.dp)
             )
-        }
-    }
-}
-
-@Composable
-internal fun PostCommentsInputComposer(
-    post: Post?,
-    postId: String,
-    commentTextFieldValue: TextFieldValue,
-    replyingTo: Comment?,
-    showEmojiInSheet: Boolean,
-    onCommentValueChange: (TextFieldValue) -> Unit,
-    onSetShowEmojiInSheet: (Boolean) -> Unit,
-    onClearReplyingTo: () -> Unit,
-    onAddComment: (String, String, String?) -> Unit
-) {
-    val isDark = LocalIsDarkTheme.current
-    val context = LocalContext.current
-    val emojiRepo = remember { EmojiRepository.getInstance(context) }
-    var showVirtualGiftSheet by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.Bottom
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 38.dp, max = 110.dp)
-                .shadow(
-                    elevation = 2.dp,
-                    shape = RoundedCornerShape(20.dp),
-                    ambientColor = Color(0x140F172A),
-                    spotColor = Color(0x185145E5)
-                )
-                .clip(RoundedCornerShape(20.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = if (isDark) {
-                            listOf(Color(0xFF0F172A), Color(0xFF0B1120))
-                        } else {
-                            listOf(Color(0xFFFFFFFF), Color(0xFFF8FAFC))
-                        }
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        colors = if (isDark) {
-                            listOf(Color(0xFF334155), Color(0xFF1E293B))
-                        } else {
-                            listOf(Color(0xFFE2E8F0), Color(0xFFCBD5E1))
-                        }
-                    ),
-                    shape = RoundedCornerShape(20.dp)
-                )
-        ) {
-            // composer content placeholder
         }
     }
 }

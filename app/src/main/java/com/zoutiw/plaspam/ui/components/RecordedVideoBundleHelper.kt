@@ -193,24 +193,32 @@ object RecordedVideoBundleHelper {
             null
         }
 
+        val fallbackDuration = when {
+            encodedDurMs != null && encodedDurMs > 0L -> encodedDurMs
+            metaDurMs != null && metaDurMs > 0L -> metaDurMs
+            else -> 15_000L
+        }
+        val cleanRaw = cleanUriPath(rawUriStr)
+        val cleanResolved = cleanUriPath(resolvedUriStr)
+        if (encodedDurMs != null && encodedDurMs > 0L) return encodedDurMs
+        if (metaDurMs != null && metaDurMs > 0L) return metaDurMs
+        // Avoid blocking network calls via MediaMetadataRetriever on HTTP(S) URLs
+        val isMainThread = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+        if (isMainThread && (cleanRaw.startsWith("http://") || cleanRaw.startsWith("https://") ||
+                cleanResolved.startsWith("http://") || cleanResolved.startsWith("https://"))
+        ) {
+            return fallbackDuration
+        }
+
         val retriever = MediaMetadataRetriever()
         return try {
-            val configured = configureRetrieverForVideoUri(context, retriever, cleanUriPath(rawUriStr), cleanUriPath(resolvedUriStr))
+            val configured = configureRetrieverForVideoUri(context, retriever, cleanRaw, cleanResolved)
             val dur = if (configured) {
                 retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
             } else 0L
-            when {
-                encodedDurMs != null && encodedDurMs > 0L -> encodedDurMs
-                metaDurMs != null && metaDurMs > 0L -> metaDurMs
-                dur > 0L -> dur
-                else -> 15_000L
-            }
+            if (dur > 0L) dur else fallbackDuration
         } catch (_: Exception) {
-            when {
-                encodedDurMs != null && encodedDurMs > 0L -> encodedDurMs
-                metaDurMs != null && metaDurMs > 0L -> metaDurMs
-                else -> 15_000L
-            }
+            fallbackDuration
         } finally {
             try {
                 retriever.release()

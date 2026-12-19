@@ -61,8 +61,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.Post
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.theme.PlaspamIndigoPrimary
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -291,8 +291,7 @@ internal fun PostColoredTextMedia(post: Post) {
     val studioStyle = remember(post.mediaUrl) { parseStudioTextPostStyle(post.mediaUrl) }
     if (studioStyle != null && studioStyle.hasColoredBg) {
         var isCardTextExpanded by remember(post.id) { mutableStateOf(false) }
-        val context = LocalContext.current
-        val emojiRepo = remember { EmojiRepository.getInstance(context) }
+        val emojiRepo = rememberAssetCatalogViewModel().emojiRepository
         val (cleanCaption, inline3DEmojis) = remember(post.content) {
             parseTextAnd3DEmojis(post.content, emojiRepo)
         }

@@ -10,9 +10,8 @@ import com.zoutiw.plaspam.data.model.Post
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.model.UserModerationReport
 import com.zoutiw.plaspam.data.model.UserRole
-import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
-import com.zoutiw.plaspam.data.settings.SettingsManager
 import com.zoutiw.plaspam.domain.usecase.UsernameAvailabilityStatus
+import com.zoutiw.plaspam.profile.ProfileViewModel
 import com.zoutiw.plaspam.ui.components.BlockUserConfirmationSheet
 import com.zoutiw.plaspam.ui.components.BlockedUsersManagementSheet
 import com.zoutiw.plaspam.ui.components.ChatImageLaboratory
@@ -21,9 +20,7 @@ import com.zoutiw.plaspam.ui.components.ReportUserModerationSheet
 import com.zoutiw.plaspam.util.ProfilePhotoManager
 import com.zoutiw.plaspam.util.ProfilePhotoSetupSheet
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 internal fun ProfileOverlaysHost(
@@ -109,8 +106,7 @@ internal fun ProfileOverlaysHost(
     isEditingCoverInLab: Boolean,
     onCloseImageLaboratory: () -> Unit,
     onUpdateCustomCoverUri: (String?) -> Unit,
-    effectiveSettingsManager: SettingsManager,
-    firestoreRepository: PlaspamFirestoreRepository?,
+    profileViewModel: ProfileViewModel,
     coroutineScope: CoroutineScope
 ) {
     val context = LocalContext.current
@@ -301,20 +297,16 @@ internal fun ProfileOverlaysHost(
                 onCloseImageLaboratory()
                 if (editingCoverNow) {
                     coroutineScope.launch {
-                        val compressedCover = withContext(Dispatchers.IO) {
-                            ProfilePhotoManager.compressCoverToDataUri(context, Uri.parse(editedUri))
-                        } ?: editedUri
+                        val compressedCover = profileViewModel.compressCoverToDataUri(editedUri)
                         onUpdateCustomCoverUri(compressedCover)
-                        effectiveSettingsManager.setCustomCoverUrl(user.id, compressedCover)
+                        profileViewModel.saveCustomCover(user.id, compressedCover)
                         onUpdateCover(compressedCover)
-                        firestoreRepository?.updateCoverPhotoUrl(compressedCover)
+                        profileViewModel.updateCoverInCloud(compressedCover)
                         Toast.makeText(context, "Banyè pwofil ou modifye avèk siksè!", Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     coroutineScope.launch {
-                        val compressedAvatar = withContext(Dispatchers.IO) {
-                            ProfilePhotoManager.compressAvatarToDataUri(context, Uri.parse(editedUri))
-                        } ?: ProfilePhotoManager.resolveDisplayAvatar(editedUri)
+                        val compressedAvatar = profileViewModel.compressAvatarToDataUri(editedUri)
                         if (showEditProfileSheet) {
                             onEditAvatarUrlChange(compressedAvatar)
                             onUpdateAvatar(compressedAvatar)

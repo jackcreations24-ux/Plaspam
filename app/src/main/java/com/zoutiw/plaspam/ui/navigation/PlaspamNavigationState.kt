@@ -121,12 +121,12 @@ class PlaspamNavController(
                     MessagingSubScreen.GroupSelectMembers -> "group_select"
                     is MessagingSubScreen.GroupFinalize -> "group_finalize:" + sub.selectedIds.joinToString(",")
                 }
-                listOf(
+                arrayListOf<Any>(
                     controller.currentDestination.name,
-                    controller._tabHistory.map { it.name },
-                    controller._authorProfileStack.toList(),
+                    ArrayList(controller._tabHistory.map { it.name }),
+                    ArrayList(controller._authorProfileStack),
                     subScreenKey,
-                    controller.messagingGroupSelectedIds.toList()
+                    ArrayList(controller.messagingGroupSelectedIds)
                 )
             },
             restore = { saved ->

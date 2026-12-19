@@ -10,13 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.content.ContextCompat
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.local.ContactCustomInfo
 import com.zoutiw.plaspam.data.local.ConversationMuteConfig
 import com.zoutiw.plaspam.data.local.PhoneNotificationSyncState
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.User
+import com.zoutiw.plaspam.messaging.MessagingViewModel
 import com.zoutiw.plaspam.ui.components.ChatBackgroundPreset
 import com.zoutiw.plaspam.ui.components.ChatClearAllMessagesConfirmDialog
 import com.zoutiw.plaspam.ui.components.ChatContactInfoModalSheet
@@ -66,7 +66,8 @@ internal fun ChatDetailActionDialogsHost(
     postNotificationPermissionLauncher: ManagedActivityResultLauncher<String, Boolean>,
     onFollowAuthor: ((authorId: String, currentFollowing: Boolean) -> Unit)? = null,
     onSyncBlockUserToAccount: ((user: User, isNowBlocked: Boolean) -> Unit)? = null,
-    currentUserId: String = ""
+    currentUserId: String = "",
+    messagingViewModel: MessagingViewModel
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -85,8 +86,7 @@ internal fun ChatDetailActionDialogsHost(
                 onDismissClearAllMessagesDialog()
                 onClearSelection()
                 onClearReply()
-                val updatedDeleted = ChatDraftLocalStore.clearAllConversationMessages(
-                    context = context,
+                val updatedDeleted = messagingViewModel.clearAllConversationMessages(
                     conversationId = activeConvId,
                     allMessageIds = messages.map { it.id },
                     keepLockedMessages = keepLocked
@@ -112,31 +112,19 @@ internal fun ChatDetailActionDialogsHost(
             onDismiss = onDismissMuteModal,
             onApplyMute = { durationCode, showSilentVisual, vibrate ->
                 onDismissMuteModal()
-                val updated = ChatDraftLocalStore.muteConversationForDuration(
-                    context = context,
+                val (updated, syncedPhone) = messagingViewModel.muteConversationForDuration(
                     conversationId = activeConvId,
                     conversationTitle = partnerDisplayName,
                     durationCode = durationCode,
                     showSilentVisualNotification = showSilentVisual,
                     vibrateEnabled = vibrate
                 )
-                val syncedPhone = ChatDraftLocalStore.getPhoneNotificationSyncState(
-                    context = context,
-                    conversationId = activeConvId,
-                    conversationTitle = partnerDisplayName
-                )
                 onUpdateMuteAndPhoneState(updated, syncedPhone)
                 onShowNotice("🔕 ${updated.formattedStatusLabel()} • Senkronize ak paramèt telefòn ou")
             },
             onUnmute = {
                 onDismissMuteModal()
-                val updated = ChatDraftLocalStore.unmuteConversation(
-                    context = context,
-                    conversationId = activeConvId,
-                    conversationTitle = partnerDisplayName
-                )
-                val syncedPhone = ChatDraftLocalStore.getPhoneNotificationSyncState(
-                    context = context,
+                val (updated, syncedPhone) = messagingViewModel.unmuteConversation(
                     conversationId = activeConvId,
                     conversationTitle = partnerDisplayName
                 )
@@ -154,8 +142,7 @@ internal fun ChatDetailActionDialogsHost(
                 }
             },
             onOpenPhoneNotificationSettings = {
-                ChatDraftLocalStore.openSystemNotificationSettingsForConversation(
-                    context = context,
+                messagingViewModel.openSystemNotificationSettings(
                     conversationId = activeConvId,
                     conversationTitle = partnerDisplayName
                 )
@@ -186,8 +173,7 @@ internal fun ChatDetailActionDialogsHost(
             },
             onOpenSearchInChat = onOpenSearchInChat,
             onOpenMuteModal = {
-                val (syncedCfg, syncedPhone) = ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-                    context = context,
+                val (syncedCfg, syncedPhone) = messagingViewModel.syncConversationMuteWithPhone(
                     conversationId = activeConvId,
                     conversationTitle = partnerDisplayName,
                     defaultMuted = conversation?.isMuted == true
@@ -203,11 +189,10 @@ internal fun ChatDetailActionDialogsHost(
                 onOpenChangeBgSheet()
             },
             onSaveNicknameAndNote = { nickname, note ->
-                val updated = ChatDraftLocalStore.saveContactNicknameAndNote(
-                    context = context,
+                val updated = messagingViewModel.saveContactNicknameAndNote(
                     conversationId = activeConvId,
-                    customNickname = nickname,
-                    personalNote = note
+                    nickname = nickname,
+                    note = note
                 )
                 onUpdateContactCustomInfo(updated)
                 onShowNotice(
@@ -219,10 +204,7 @@ internal fun ChatDetailActionDialogsHost(
                 )
             },
             onToggleBlockContact = {
-                val updated = ChatDraftLocalStore.toggleBlockContact(
-                    context = context,
-                    conversationId = activeConvId
-                )
+                val updated = messagingViewModel.toggleBlockContact(activeConvId)
                 onUpdateContactCustomInfo(updated)
                 conversation?.participant?.let { targetUser ->
                     onSyncBlockUserToAccount?.invoke(targetUser, updated.isBlocked)
@@ -262,7 +244,9 @@ internal fun ChatDetailActionDialogsHost(
             onFollowToggle = { targetUser, currentFollowing ->
                 onFollowAuthor?.invoke(targetUser.id, currentFollowing)
             },
-            currentUserId = currentUserId
+            currentUserId = currentUserId,
+            resolveLocalSavedCover = messagingViewModel::resolvePartnerSavedCoverUrl,
+            observePublicProfile = messagingViewModel::observePartnerPublicProfile
         )
     }
 
@@ -276,8 +260,7 @@ internal fun ChatDetailActionDialogsHost(
                 onDismissDeleteConversationDialog()
                 onClearSelection()
                 onClearReply()
-                ChatDraftLocalStore.deleteEntireConversation(
-                    context = context,
+                messagingViewModel.deleteEntireConversation(
                     conversationId = activeConvId,
                     allMessageIds = messages.map { it.id },
                     resetCustomBackground = resetBgToo

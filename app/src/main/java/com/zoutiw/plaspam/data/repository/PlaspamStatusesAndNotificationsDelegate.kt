@@ -13,12 +13,10 @@ import com.zoutiw.plaspam.data.remote.PlaspamRealSocialAndStatusRepository
 import java.util.Collections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -38,10 +36,15 @@ internal class PlaspamStatusesAndNotificationsDelegate(
     private val locallyReadNotificationIds = Collections.synchronizedSet(mutableSetOf<String>())
     private val locallyDeletedStatusIds = Collections.synchronizedSet(mutableSetOf<String>())
     private val pendingCloudCreateStatusIds = Collections.synchronizedSet(mutableSetOf<String>())
-    private var cloudSyncJob: Job? = null
-    private var syncedUid: String? = null
-    private var statusDetailsSyncJob: Job? = null
-    private var syncedDetailStatusId: String? = null
+    private val cloudSyncHelper = PlaspamStatusCloudSyncHelper(
+        dao = dao,
+        coroutineScope = coroutineScope,
+        currentUser = currentUser,
+        socialRepo = socialRepo,
+        locallyReadNotificationIds = locallyReadNotificationIds,
+        locallyDeletedStatusIds = locallyDeletedStatusIds,
+        pendingCloudCreateStatusIds = pendingCloudCreateStatusIds
+    )
 
     private val publishingHelper = PlaspamStatusPublishingHelper(
         context = context,
@@ -52,88 +55,11 @@ internal class PlaspamStatusesAndNotificationsDelegate(
         locallyReadNotificationIds = locallyReadNotificationIds,
         locallyDeletedStatusIds = locallyDeletedStatusIds,
         pendingCloudCreateStatusIds = pendingCloudCreateStatusIds,
-        cancelDetailsIfViewing = { statusId ->
-            if (syncedDetailStatusId == statusId) {
-                statusDetailsSyncJob?.cancel()
-                syncedDetailStatusId = null
-            }
-        }
+        cancelDetailsIfViewing = cloudSyncHelper::cancelDetailsIfViewing
     )
 
     init {
-        coroutineScope.launch {
-            currentUser.collectLatest { user ->
-                val authUid = socialRepo.authenticatedUid()
-                if (!authUid.isNullOrBlank() && user.id == authUid && user.id != "usr_guest") {
-                    if (syncedUid != authUid) {
-                        syncedUid = authUid
-                        cloudSyncJob?.cancel()
-                        cloudSyncJob = coroutineScope.launch {
-                            launch {
-                                socialRepo.observeSharedStatusesWithSyncState(authUid).collectLatest { batch ->
-                                    val cloudStatuses = batch.statuses.filter { !locallyDeletedStatusIds.contains(it.id) }
-                                    val cloudIds = cloudStatuses.map { it.id }.toSet()
-                                    pendingCloudCreateStatusIds.removeAll(cloudIds)
-
-                                    val reconciled = cloudStatuses.map { cloud ->
-                                        val existing = dao.getStatusById(cloud.id)
-                                        if (existing != null) {
-                                            cloud.copy(
-                                                mediaUrl = existing.mediaUrl?.takeIf { it.startsWith("file://") } ?: cloud.mediaUrl,
-                                                audioTrackUri = existing.audioTrackUri?.takeIf { it.startsWith("file://") } ?: cloud.audioTrackUri,
-                                                viewsCount = maxOf(existing.viewsCount, cloud.viewsCount)
-                                            )
-                                        } else cloud
-                                    }
-                                    if (reconciled.isNotEmpty()) dao.insertStatuses(reconciled)
-                                    if (batch.isAuthoritative) {
-                                        val localStatuses = dao.getAllStatusesOnce()
-                                        localStatuses.forEach { local ->
-                                            if (!cloudIds.contains(local.id) &&
-                                                !pendingCloudCreateStatusIds.contains(local.id)
-                                            ) {
-                                                dao.deleteStatusCascade(local.id)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            launch {
-                                socialRepo.observeMyNotifications(authUid).collectLatest { cloudNotifs ->
-                                    val needsCloudSync = mutableListOf<String>()
-                                    val reconciled = cloudNotifs.map { notif ->
-                                        val existing = dao.getNotificationById(notif.id)
-                                        val isLocallyRead = (existing?.isRead == true) || locallyReadNotificationIds.contains(notif.id)
-                                        if (notif.isRead) {
-                                            locallyReadNotificationIds.remove(notif.id)
-                                        } else if (isLocallyRead) {
-                                            needsCloudSync.add(notif.id)
-                                        }
-                                        notif.copy(isRead = notif.isRead || isLocallyRead)
-                                    }
-                                    if (reconciled.isNotEmpty()) dao.insertNotifications(reconciled)
-                                    if (needsCloudSync.isNotEmpty()) {
-                                        coroutineScope.launch {
-                                            socialRepo.markAllNotificationsRead(authUid, needsCloudSync)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else if (user.id == "usr_guest") {
-                    cloudSyncJob?.cancel()
-                    cloudSyncJob = null
-                    statusDetailsSyncJob?.cancel()
-                    statusDetailsSyncJob = null
-                    syncedUid = null
-                    syncedDetailStatusId = null
-                    locallyReadNotificationIds.clear()
-                    locallyDeletedStatusIds.clear()
-                    pendingCloudCreateStatusIds.clear()
-                }
-            }
-        }
+        cloudSyncHelper.startObservingSession()
     }
 
     private val userAndFollowingFlow = currentUser.flatMapLatest { user ->
@@ -254,27 +180,8 @@ internal class PlaspamStatusesAndNotificationsDelegate(
         }
     }
 
-    fun syncStatusDetails(ownerUid: String, statusId: String) {
-        if (ownerUid.isBlank() || statusId.isBlank()) return
-        if (syncedDetailStatusId == statusId && statusDetailsSyncJob?.isActive == true) return
-        syncedDetailStatusId = statusId
-        statusDetailsSyncJob?.cancel()
-        statusDetailsSyncJob = coroutineScope.launch {
-            launch {
-                socialRepo.observeStatusReactions(ownerUid, statusId).collectLatest { reactions ->
-                    if (reactions.isNotEmpty()) dao.insertStatusReactions(reactions)
-                }
-            }
-            launch {
-                socialRepo.observeStatusComments(ownerUid, statusId).collectLatest { comments ->
-                    if (comments.isNotEmpty()) {
-                        dao.insertStatusComments(comments)
-                        dao.updateStatusCommentsCount(statusId, comments.size)
-                    }
-                }
-            }
-        }
-    }
+    fun syncStatusDetails(ownerUid: String, statusId: String) =
+        cloudSyncHelper.syncStatusDetails(ownerUid, statusId)
 
     suspend fun markStatusViewed(statusId: String) {
         if (statusId.isBlank() || !viewedStatusIdsThisSession.add(statusId)) return

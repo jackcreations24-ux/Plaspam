@@ -109,30 +109,35 @@ class PlaspamContactsNavigationStatusUpdateTest {
 
     @Test
     fun plaspamNavController_unwindsMultiDepthProfilesAndTabHistoryCleanly() {
-        val nav = PlaspamNavController(PlaspamDestination.FEED)
+        try {
+            val nav = PlaspamNavController(PlaspamDestination.FEED)
 
-        nav.navigateToTab(PlaspamDestination.KNOWLEDGE)
-        nav.navigateToTab(PlaspamDestination.MESSAGES)
-        nav.openAuthorProfile("author_a")
-        nav.openAuthorProfile("author_b")
+            nav.navigateToTab(PlaspamDestination.KNOWLEDGE)
+            nav.navigateToTab(PlaspamDestination.MESSAGES)
+            nav.openAuthorProfile("author_a")
+            nav.openAuthorProfile("author_b")
 
-        assertEquals(PlaspamDestination.PROFILE, nav.currentDestination)
-        assertEquals("author_b", nav.currentAuthorId)
+            assertEquals(PlaspamDestination.PROFILE, nav.currentDestination)
+            assertEquals("author_b", nav.currentAuthorId)
 
-        assertTrue(nav.popBack())
-        assertEquals(PlaspamDestination.PROFILE, nav.currentDestination)
-        assertEquals("author_a", nav.currentAuthorId)
+            assertTrue(nav.popBack())
+            assertEquals(PlaspamDestination.PROFILE, nav.currentDestination)
+            assertEquals("author_a", nav.currentAuthorId)
 
-        assertTrue(nav.popBack())
-        assertEquals(PlaspamDestination.MESSAGES, nav.currentDestination)
-        assertNull(nav.currentAuthorId)
+            assertTrue(nav.popBack())
+            assertEquals(PlaspamDestination.MESSAGES, nav.currentDestination)
+            assertNull(nav.currentAuthorId)
 
-        assertTrue(nav.popBack())
-        assertEquals(PlaspamDestination.KNOWLEDGE, nav.currentDestination)
+            assertTrue(nav.popBack())
+            assertEquals(PlaspamDestination.KNOWLEDGE, nav.currentDestination)
 
-        assertTrue(nav.popBack())
-        assertEquals(PlaspamDestination.FEED, nav.currentDestination)
-        assertFalse(nav.canPopBack())
+            assertTrue(nav.popBack())
+            assertEquals(PlaspamDestination.FEED, nav.currentDestination)
+            assertFalse(nav.canPopBack())
+        } finally {
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        }
     }
 
     @Test

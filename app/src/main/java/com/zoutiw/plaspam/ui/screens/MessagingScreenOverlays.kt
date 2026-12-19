@@ -10,26 +10,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.model.BlockedUserRecord
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.User
 import com.zoutiw.plaspam.data.model.UserModerationReport
-import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
-import com.zoutiw.plaspam.data.repository.PlaspamRepository
-import com.zoutiw.plaspam.data.settings.SettingsManager
+import com.zoutiw.plaspam.messaging.MessagingViewModel
 import com.zoutiw.plaspam.ui.components.BlockedUsersManagementSheet
 import com.zoutiw.plaspam.ui.components.ChatContactInfoModalSheet
 import com.zoutiw.plaspam.ui.components.resolveChatBackgroundPreset
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.util.PlaspamShareLinks
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun MessagingPreviewAvatarSheet(
     targetUser: User,
     currentUser: User,
+    messagingViewModel: MessagingViewModel,
     allUnfilteredConversations: List<Conversation>,
     deletedConversationIds: Set<String>,
     blockedIds: Set<String>,
@@ -44,12 +40,7 @@ internal fun MessagingPreviewAvatarSheet(
     onFollowAuthor: ((String, Boolean) -> Unit)?
 ) {
     val context = LocalContext.current
-    val previewRepo = remember(context) {
-        runCatching { PlaspamRepository.getInstance(context) }.getOrNull()
-    }
-    val previewFollowingIdsFlow = remember(previewRepo) { previewRepo?.followingIdsFlow }
-    val previewFollowingIds by (previewFollowingIdsFlow?.collectAsStateWithLifecycle(initialValue = emptySet())
-        ?: remember { mutableStateOf(emptySet()) })
+    val previewFollowingIds by messagingViewModel.followingIds.collectAsStateWithLifecycle()
     val isDarkTheme = LocalIsDarkTheme.current
     val targetConv = remember(targetUser.id, allUnfilteredConversations, previewFollowingIds) {
         val baseConv = allUnfilteredConversations.find { !it.isGroup && it.participant.id == targetUser.id }
@@ -70,25 +61,22 @@ internal fun MessagingPreviewAvatarSheet(
             baseConv
         }
     }
-    val targetMessagesFlow = remember(previewRepo, targetConv.id) {
-        previewRepo?.getMessages(targetConv.id)
+    val targetMessagesFlow = remember(messagingViewModel, targetConv.id) {
+        messagingViewModel.getMessagesFlow(targetConv.id)
     }
-    val targetMessages by (targetMessagesFlow?.collectAsStateWithLifecycle(initialValue = emptyList())
-        ?: remember { mutableStateOf(emptyList()) })
-    val targetDeletedIds = remember(targetConv.id, deletedConversationIds) {
-        ChatDraftLocalStore.getDeletedMessageIds(context, targetConv.id)
+    val targetMessages by targetMessagesFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val localSnapshot = remember(targetConv.id, deletedConversationIds) {
+        messagingViewModel.loadChatDetailSnapshot(
+            conversationId = targetConv.id,
+            partnerDisplayName = targetUser.name,
+            defaultMuted = targetConv.isMuted
+        )
     }
-    val targetVisibleMessages = remember(targetMessages, targetDeletedIds) {
-        targetMessages.filter { it.id !in targetDeletedIds }
+    val targetVisibleMessages = remember(targetMessages, localSnapshot.deletedMessageIds) {
+        targetMessages.filter { it.id !in localSnapshot.deletedMessageIds }
     }
-    val targetFavoriteIds = remember(targetConv.id) {
-        ChatDraftLocalStore.getFavoriteMessageIds(context, targetConv.id)
-    }
-    val targetLockedIds = remember(targetConv.id) {
-        ChatDraftLocalStore.getLockedMessageIds(context, targetConv.id)
-    }
-    var targetCustomInfo by remember(targetConv.id, blockedIds) {
-        val baseInfo = ChatDraftLocalStore.getContactCustomInfo(context, targetConv.id)
+    var targetCustomInfo by remember(targetConv.id, blockedIds, localSnapshot.contactCustomInfo) {
+        val baseInfo = localSnapshot.contactCustomInfo
         mutableStateOf(
             if (targetUser.id in blockedIds && !baseInfo.isBlocked) {
                 baseInfo.copy(isBlocked = true)
@@ -99,18 +87,14 @@ internal fun MessagingPreviewAvatarSheet(
     }
     val targetEffectiveName = targetCustomInfo.effectiveDisplayName(targetUser.name)
     val (targetMuteConfig, targetPhoneSync) = remember(targetConv.id, targetEffectiveName) {
-        ChatDraftLocalStore.syncConversationMuteWithPhoneSettings(
-            context = context,
+        messagingViewModel.syncConversationMuteWithPhone(
             conversationId = targetConv.id,
             conversationTitle = targetEffectiveName,
             defaultMuted = targetConv.isMuted
         )
     }
-    val targetBgSpec = remember(targetConv.id) {
-        ChatDraftLocalStore.getChatBackground(context, targetConv.id)
-    }
-    val targetBgPreset = remember(targetBgSpec, isDarkTheme) {
-        resolveChatBackgroundPreset(targetBgSpec, isDarkTheme = isDarkTheme)
+    val targetBgPreset = remember(localSnapshot.chatBackgroundSpec, isDarkTheme) {
+        resolveChatBackgroundPreset(localSnapshot.chatBackgroundSpec, isDarkTheme = isDarkTheme)
     }
 
     ChatContactInfoModalSheet(
@@ -119,10 +103,12 @@ internal fun MessagingPreviewAvatarSheet(
         muteConfig = targetMuteConfig,
         phoneSyncState = targetPhoneSync,
         visibleMessages = targetVisibleMessages,
-        favoriteMessageIds = targetFavoriteIds,
-        lockedMessageIds = targetLockedIds,
+        favoriteMessageIds = localSnapshot.favoriteMessageIds,
+        lockedMessageIds = localSnapshot.lockedMessageIds,
         bgPreset = targetBgPreset,
         currentUserId = currentUser.id,
+        resolveLocalSavedCover = { messagingViewModel.resolvePartnerSavedCoverUrl(it) },
+        observePublicProfile = { messagingViewModel.observePartnerPublicProfile(it) },
         onDismiss = onDismiss,
         onOpenFullProfile = { u ->
             onDismiss()
@@ -161,18 +147,14 @@ internal fun MessagingPreviewAvatarSheet(
             onOpenOrCreateChatForUser(targetUser)
         },
         onSaveNicknameAndNote = { nickname, note ->
-            targetCustomInfo = ChatDraftLocalStore.saveContactNicknameAndNote(
-                context = context,
+            targetCustomInfo = messagingViewModel.saveContactNicknameAndNote(
                 conversationId = targetConv.id,
-                customNickname = nickname,
-                personalNote = note
+                nickname = nickname,
+                note = note
             )
         },
         onToggleBlockContact = {
-            val updated = ChatDraftLocalStore.toggleBlockContact(
-                context = context,
-                conversationId = targetConv.id
-            )
+            val updated = messagingViewModel.toggleBlockContact(targetConv.id)
             targetCustomInfo = updated
             onSyncBlockUserToAccount(targetUser, updated.isBlocked)
         },
@@ -197,8 +179,7 @@ internal fun MessagingPreviewAvatarSheet(
         },
         onRequestDeleteConversation = {
             onDismiss()
-            ChatDraftLocalStore.deleteEntireConversation(
-                context = context,
+            messagingViewModel.deleteEntireConversation(
                 conversationId = targetConv.id,
                 allMessageIds = targetVisibleMessages.map { it.id },
                 resetCustomBackground = false
@@ -217,10 +198,8 @@ internal fun MessagingPreviewAvatarSheet(
 internal fun MessagingBlockedUsersModal(
     effectiveBlockedUsers: List<BlockedUserRecord>,
     submittedReports: List<UserModerationReport>,
-    settingsManager: SettingsManager?,
-    moderationRepository: PlaspamFirestoreRepository?,
+    messagingViewModel: MessagingViewModel,
     allUnfilteredConversations: List<Conversation>,
-    coroutineScope: CoroutineScope,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -228,16 +207,7 @@ internal fun MessagingBlockedUsersModal(
         blockedUsers = effectiveBlockedUsers,
         submittedReports = submittedReports,
         onUnblockUser = { blockedUid ->
-            settingsManager?.unblockUser(blockedUid)
-            ChatDraftLocalStore.setContactBlocked(context, "conv_$blockedUid", false)
-            allUnfilteredConversations
-                .filter { !it.isGroup && it.participant.id == blockedUid }
-                .forEach { conv ->
-                    ChatDraftLocalStore.setContactBlocked(context, conv.id, false)
-                }
-            coroutineScope.launch {
-                moderationRepository?.unblockUser(blockedUid)
-            }
+            messagingViewModel.unblockUserEverywhere(blockedUid, allUnfilteredConversations)
             Toast.makeText(context, "Kontak la debloke avèk siksè!", Toast.LENGTH_SHORT).show()
         },
         onOpenBlockNewUser = {
@@ -266,6 +236,7 @@ internal fun MessagingShareContactModal(
     phoneNum: String,
     knownContactUsers: List<User>,
     currentUser: User,
+    messagingViewModel: MessagingViewModel,
     allUnfilteredConversations: List<Conversation>,
     createdConversations: SnapshotStateList<Conversation>,
     onEnsureConversation: ((User) -> Conversation)?,
@@ -299,10 +270,7 @@ internal fun MessagingShareContactModal(
             if (createdConversations.none { it.id == targetConv.id }) {
                 createdConversations.add(0, targetConv)
             }
-            ChatDraftLocalStore.restoreDeletedConversation(
-                context = context,
-                conversationId = targetConv.id
-            )
+            messagingViewModel.restoreDeletedConversation(targetConv.id)
             val encodedContact = encodeContactAttachmentPayload(
                 name = target.name,
                 phone = phoneNum,

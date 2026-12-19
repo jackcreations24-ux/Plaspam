@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -41,7 +42,7 @@ class PlaspamRealSocialAndStatusRepository(
     private val db: FirebaseFirestore
         get() = dbOverride ?: resolveFirestore(context.applicationContext)
 
-    private val auth get() = Firebase.auth
+    private val auth: FirebaseAuth? get() = runCatching { Firebase.auth }.getOrNull()
 
     private val followAndNotificationHelper = PlaspamRealFollowAndNotificationHelper(
         dbProvider = { db },
@@ -49,7 +50,14 @@ class PlaspamRealSocialAndStatusRepository(
         isValidCloudId = ::isValidCloudId
     )
 
-    fun authenticatedUid(): String? = runCatching { auth.currentUser?.uid }.getOrNull()?.takeIf { it.isNotBlank() }
+    private val engagementHelper = PlaspamRealStatusEngagementHelper(
+        dbProvider = { db },
+        authenticatedUidProvider = ::authenticatedUid,
+        isValidCloudId = ::isValidCloudId,
+        sendNotificationAction = ::sendNotification
+    )
+
+    fun authenticatedUid(): String? = runCatching { auth?.currentUser?.uid }.getOrNull()?.takeIf { it.isNotBlank() }
 
     private fun isValidCloudId(id: String): Boolean {
         if (id.isBlank() || id.length > 128) return false
@@ -233,75 +241,11 @@ class PlaspamRealSocialAndStatusRepository(
         emit(SharedStatusesSyncBatch(emptyList(), isAuthoritative = false))
     }
 
-    fun observeStatusReactions(ownerUid: String, statusId: String): Flow<List<StatusReactionEntity>> = flow {
-        if (authenticatedUid() == null || !isValidCloudId(ownerUid) || !isValidCloudId(statusId)) {
-            emit(emptyList())
-            return@flow
-        }
-        val ref = db.collection("users").document(ownerUid).collection("statuses").document(statusId).collection("reactions")
-        emitAll(
-            ref.snapshots(MetadataChanges.INCLUDE).map { snapshot ->
-                snapshot.documents.mapNotNull { doc ->
-                    val parsed = runCatching {
-                        doc.toObject(CloudStatusReactionDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    }.getOrNull() ?: return@mapNotNull null
-                    val reactorUid = parsed.reactorUid.ifBlank { doc.id }
-                    if (reactorUid.isBlank()) return@mapNotNull null
-                    StatusReactionEntity(
-                        reactionKey = "${statusId}--$reactorUid",
-                        statusId = statusId,
-                        reactorUid = reactorUid,
-                        reactorName = parsed.reactorName.ifBlank { "Itilizatè Plaspam" },
-                        reactorAvatarUrl = parsed.reactorAvatarUrl,
-                        reactionId = parsed.reactionId,
-                        isLiked = parsed.isLiked,
-                        updatedAt = parsed.updatedAt?.toDate()?.time ?: System.currentTimeMillis()
-                    )
-                }
-            }
-        )
-    }.catch { error ->
-        if (error is CancellationException && error.cause !is FirebaseFirestoreException) throw error
-        emit(emptyList())
-    }
+    fun observeStatusReactions(ownerUid: String, statusId: String): Flow<List<StatusReactionEntity>> =
+        engagementHelper.observeStatusReactions(ownerUid, statusId)
 
-    fun observeStatusComments(ownerUid: String, statusId: String): Flow<List<StatusCommentEntity>> = flow {
-        if (authenticatedUid() == null || !isValidCloudId(ownerUid) || !isValidCloudId(statusId)) {
-            emit(emptyList())
-            return@flow
-        }
-        val query = db.collection("users")
-            .document(ownerUid)
-            .collection("statuses")
-            .document(statusId)
-            .collection("comments")
-            .orderBy("createdAt", Query.Direction.ASCENDING)
-        emitAll(
-            query.snapshots(MetadataChanges.INCLUDE).map { snapshot ->
-                snapshot.documents.mapNotNull { doc ->
-                    val parsed = runCatching {
-                        doc.toObject(CloudStatusCommentDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    }.getOrNull() ?: return@mapNotNull null
-                    val cid = parsed.commentId.ifBlank { doc.id }
-                    if (cid.isBlank() || parsed.text.isBlank()) return@mapNotNull null
-                    StatusCommentEntity(
-                        id = cid,
-                        statusId = statusId,
-                        authorId = parsed.authorUid,
-                        authorName = parsed.authorName.ifBlank { "Itilizatè Plaspam" },
-                        authorUsername = parsed.authorUsername,
-                        authorAvatarUrl = parsed.authorAvatarUrl,
-                        text = parsed.text,
-                        parentCommentId = parsed.parentCommentId,
-                        timestamp = parsed.createdAt?.toDate()?.time ?: System.currentTimeMillis()
-                    )
-                }
-            }
-        )
-    }.catch { error ->
-        if (error is CancellationException && error.cause !is FirebaseFirestoreException) throw error
-        emit(emptyList())
-    }
+    fun observeStatusComments(ownerUid: String, statusId: String): Flow<List<StatusCommentEntity>> =
+        engagementHelper.observeStatusComments(ownerUid, statusId)
 
     suspend fun syncStatusReactionAndAggregate(
         ownerUid: String,
@@ -314,81 +258,13 @@ class PlaspamRealSocialAndStatusRepository(
         latestReactorAvatarUrl: String?,
         latestReactionId: String?,
         latestReactorUid: String?
-    ) {
-        val myUid = authenticatedUid() ?: return
-        if (currentUser.id != myUid || !isValidCloudId(ownerUid) || !isValidCloudId(statusId)) return
-        val statusRef = db.collection("users").document(ownerUid).collection("statuses").document(statusId)
-        val reactionRef = statusRef.collection("reactions").document(myUid)
+    ) = engagementHelper.syncStatusReactionAndAggregate(
+        ownerUid, statusId, currentUser, myReaction, totalLikes, totalReactions,
+        latestReactorName, latestReactorAvatarUrl, latestReactionId, latestReactorUid
+    )
 
-        runCatching {
-            val statusSnap = statusRef.get().await()
-            if (!statusSnap.exists()) return
-            val batch = db.batch()
-            if (!myReaction.isLiked && myReaction.reactionId == null) {
-                batch.delete(reactionRef)
-            } else {
-                batch.set(
-                    reactionRef,
-                    mapOf(
-                        "reactorUid" to myUid,
-                        "statusId" to statusId,
-                        "reactorName" to currentUser.name.trim().ifBlank { currentUser.username }.take(80),
-                        "reactorAvatarUrl" to com.zoutiw.plaspam.util.PlaspamImageModelResolver.sanitizeCloudImageField(currentUser.avatarUrl),
-                        "reactionId" to myReaction.reactionId,
-                        "isLiked" to myReaction.isLiked,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                )
-            }
-            batch.update(
-                statusRef,
-                mapOf(
-                    "likesCount" to totalLikes.coerceAtLeast(0).toLong(),
-                    "reactionsCount" to totalReactions.coerceAtLeast(0).toLong(),
-                    "latestReactorUid" to latestReactorUid.orEmpty().take(128),
-                    "latestReactorName" to latestReactorName.orEmpty().take(80),
-                    "latestReactorAvatarUrl" to com.zoutiw.plaspam.util.PlaspamImageModelResolver.sanitizeCloudImageField(latestReactorAvatarUrl),
-                    "latestReactionId" to latestReactionId,
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            )
-            withTimeoutOrNull(3000L) { batch.commit().await() }
-
-            if (ownerUid != myUid && (myReaction.isLiked || myReaction.reactionId != null)) {
-                val senderLabel = currentUser.name.ifBlank { "@${currentUser.username}" }
-                val message = if (myReaction.reactionId != null) {
-                    "$senderLabel reyaji sou estati w la."
-                } else {
-                    "$senderLabel renmen estati w la."
-                }
-                sendNotification(
-                    recipientUid = ownerUid,
-                    sender = currentUser,
-                    title = "Reyaksyon sou Estati",
-                    message = message,
-                    type = "LIKE",
-                    targetId = statusId,
-                    thumbnailUrl = currentUser.avatarUrl.ifBlank { null }
-                )
-            }
-        }
-    }
-
-    suspend fun incrementStatusViews(ownerUid: String, statusId: String, newViewsCount: Int) {
-        val myUid = authenticatedUid() ?: return
-        if (!isValidCloudId(ownerUid) || !isValidCloudId(statusId)) return
-        val statusRef = db.collection("users").document(ownerUid).collection("statuses").document(statusId)
-        runCatching {
-            val snap = statusRef.get().await()
-            if (!snap.exists()) return
-            statusRef.update(
-                mapOf(
-                    "viewsCount" to newViewsCount.coerceAtLeast(1).toLong(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
-        }
-    }
+    suspend fun incrementStatusViews(ownerUid: String, statusId: String, newViewsCount: Int) =
+        engagementHelper.incrementStatusViews(ownerUid, statusId, newViewsCount)
 
     suspend fun addStatusComment(
         ownerUid: String,
@@ -396,52 +272,7 @@ class PlaspamRealSocialAndStatusRepository(
         comment: StatusCommentEntity,
         author: User,
         totalCommentsCount: Int
-    ) {
-        val myUid = authenticatedUid() ?: return
-        if (author.id != myUid || !isValidCloudId(ownerUid) || !isValidCloudId(statusId) || !isValidCloudId(comment.id)) return
-        val statusRef = db.collection("users").document(ownerUid).collection("statuses").document(statusId)
-        val commentRef = statusRef.collection("comments").document(comment.id)
-        runCatching {
-            val statusSnap = statusRef.get().await()
-            if (!statusSnap.exists()) return
-            val batch = db.batch()
-            batch.set(
-                commentRef,
-                mapOf(
-                    "commentId" to comment.id,
-                    "statusId" to statusId,
-                    "authorUid" to myUid,
-                    "authorName" to author.name.trim().ifBlank { author.username }.take(80),
-                    "authorUsername" to author.username.removePrefix("@").trim().take(50),
-                    "authorAvatarUrl" to com.zoutiw.plaspam.util.PlaspamImageModelResolver.sanitizeCloudImageField(author.avatarUrl),
-                    "text" to comment.text.trim().take(1000),
-                    "parentCommentId" to comment.parentCommentId,
-                    "createdAt" to FieldValue.serverTimestamp()
-                )
-            )
-            batch.update(
-                statusRef,
-                mapOf(
-                    "commentsCount" to totalCommentsCount.coerceAtLeast(1).toLong(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            )
-            withTimeoutOrNull(3000L) { batch.commit().await() }
-
-            if (ownerUid != myUid) {
-                val senderLabel = author.name.ifBlank { "@${author.username}" }
-                sendNotification(
-                    recipientUid = ownerUid,
-                    sender = author,
-                    title = "Kòmantè sou Estati",
-                    message = "$senderLabel kòmante sou estati w la: \"${comment.text.trim().take(40)}\"",
-                    type = "COMMENT",
-                    targetId = statusId,
-                    thumbnailUrl = author.avatarUrl.ifBlank { null }
-                )
-            }
-        }
-    }
+    ) = engagementHelper.addStatusComment(ownerUid, statusId, comment, author, totalCommentsCount)
 
     // ─────────────────────────────────────────────────────────────────────────────
     // 3. REAL NOTIFICATIONS (/users/{uid}/notifications/{notificationId})

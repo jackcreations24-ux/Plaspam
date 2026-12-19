@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [33], qualifiers = "w411dp-h1400dp")
+@Config(sdk = [34], qualifiers = "w411dp-h1400dp")
 class StudioEditPostScreenTest {
 
     @get:Rule

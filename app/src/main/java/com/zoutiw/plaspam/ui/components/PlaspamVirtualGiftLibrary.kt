@@ -45,17 +45,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.VirtualGiftCategory
 import com.zoutiw.plaspam.data.model.VirtualGiftItem
 import com.zoutiw.plaspam.data.model.VirtualGiftSurface
-import com.zoutiw.plaspam.data.repository.VirtualGiftRepository
 import com.zoutiw.plaspam.ui.theme.LocalIsDarkTheme
 import com.zoutiw.plaspam.ui.theme.PlaspamGlassTokens
 import com.zoutiw.plaspam.ui.theme.plaspam3DFrostedWhitePill
@@ -80,8 +79,7 @@ fun PlaspamVirtualGiftBottomSheet(
     onGiftSent: (gift: VirtualGiftItem, quantity: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val repository = remember { VirtualGiftRepository.getInstance(context) }
+    val repository = rememberAssetCatalogViewModel().virtualGiftRepository
     val allGifts by repository.gifts.collectAsState()
 
     var selectedCategory by remember { mutableStateOf<VirtualGiftCategory?>(null) }

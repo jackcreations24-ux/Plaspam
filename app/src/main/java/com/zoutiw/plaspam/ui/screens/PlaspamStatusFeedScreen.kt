@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -39,14 +38,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.StatusItem
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.repository.EmojiRepository
 import com.zoutiw.plaspam.ui.components.POPULAR_ANIMATED_STICKERS
 import com.zoutiw.plaspam.ui.components.PostReactionOption
 import com.zoutiw.plaspam.ui.components.StatusGiftCatalog
@@ -96,8 +91,7 @@ fun PlaspamStatusFeedScreen(
 
     val initialIndex = statuses.indexOfFirst { it.id == initialStatusId }.let { if (it >= 0) it else 0 }
     val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { statuses.size })
-    val hostContext = LocalContext.current
-    val emojiRepository = remember(hostContext) { EmojiRepository.getInstance(hostContext) }
+    val emojiRepository = rememberAssetCatalogViewModel().emojiRepository
     val allReactionEmojis = emojiRepository.emojis.value
 
     LaunchedEffect(statuses.size) {
@@ -249,53 +243,18 @@ fun PlaspamStatusFeedScreen(
             }
 
             val voiceContext = LocalContext.current
-            val shouldPlayVoiceAudio = (isCurrentPage || readingModeStatusId == stat.id) &&
-                !isOverlayModalOpen && isPlayingVoice && !voiceAudioUri.isNullOrBlank()
-            DisposableEffect(shouldPlayVoiceAudio, voiceAudioUri, stat.id) {
-                val player = if (shouldPlayVoiceAudio && voiceAudioUri != null) {
-                    try {
-                        val resolvedUri = com.zoutiw.plaspam.playback.PlaybackViewModel.resolvePlayableMediaUrl(voiceAudioUri)
-                        ExoPlayer.Builder(voiceContext.applicationContext).build().apply {
-                            repeatMode = Player.REPEAT_MODE_OFF
-                            setMediaItem(MediaItem.fromUri(resolvedUri))
-                            prepare()
-                            playWhenReady = true
-                        }
-                    } catch (_: Throwable) { null }
-                } else null
-                val listener = object : Player.Listener {
-                    override fun onPlaybackStateChanged(playbackState: Int) {
-                        if (playbackState == Player.STATE_ENDED) playingVoiceMap[stat.id] = false
-                    }
-                    override fun onPlayerError(error: PlaybackException) {
-                        playingVoiceMap[stat.id] = false
-                    }
-                }
-                if (player != null) player.addListener(listener)
-                else if (shouldPlayVoiceAudio) playingVoiceMap[stat.id] = false
-                onDispose {
-                    try { player?.removeListener(listener); player?.stop(); player?.release() } catch (_: Throwable) {}
-                }
-            }
-
-            val shouldPlayBgAudio = isCurrentPage && readingModeStatusId == null &&
-                !isOverlayModalOpen && !isPlayingVoice && !isBgAudioMuted && !bgAudioUri.isNullOrBlank()
-            DisposableEffect(shouldPlayBgAudio, bgAudioUri, stat.id) {
-                val bgPlayer = if (shouldPlayBgAudio && bgAudioUri != null) {
-                    try {
-                        val resolvedUri = com.zoutiw.plaspam.playback.PlaybackViewModel.resolvePlayableMediaUrl(bgAudioUri)
-                        ExoPlayer.Builder(voiceContext.applicationContext).build().apply {
-                            repeatMode = Player.REPEAT_MODE_ONE
-                            setMediaItem(MediaItem.fromUri(resolvedUri))
-                            prepare()
-                            playWhenReady = true
-                        }
-                    } catch (_: Throwable) { null }
-                } else null
-                onDispose {
-                    try { bgPlayer?.stop(); bgPlayer?.release() } catch (_: Throwable) {}
-                }
-            }
+            PlaspamStatusPageAudioEffects(
+                statusId = stat.id,
+                voiceContext = voiceContext,
+                isCurrentPage = isCurrentPage,
+                readingModeStatusId = readingModeStatusId,
+                isOverlayModalOpen = isOverlayModalOpen,
+                isPlayingVoice = isPlayingVoice,
+                isBgAudioMuted = isBgAudioMuted,
+                voiceAudioUri = voiceAudioUri,
+                bgAudioUri = bgAudioUri,
+                onVoicePlaybackStopped = { playingVoiceMap[stat.id] = false }
+            )
 
             val infiniteTransition = rememberInfiniteTransition(label = "disc")
             val voiceWavePhase by infiniteTransition.animateFloat(

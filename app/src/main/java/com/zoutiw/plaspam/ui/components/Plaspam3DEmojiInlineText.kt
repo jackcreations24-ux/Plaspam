@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zoutiw.plaspam.catalog.rememberAssetCatalogViewModel
 import com.zoutiw.plaspam.data.model.EmojiItem
 import com.zoutiw.plaspam.data.repository.EmojiRepository
 
@@ -174,8 +174,7 @@ fun InlineRich3DEmojiText(
     highlightMentionsAndTags: Boolean = false,
     searchHighlightQuery: String = ""
 ) {
-    val context = LocalContext.current
-    val repository = remember { EmojiRepository.getInstance(context) }
+    val repository = rememberAssetCatalogViewModel().emojiRepository
     val (plainText, emojis) = remember(text) { parseTextAnd3DEmojis(text, repository) }
 
     val isEmojiOnlyCluster = plainText.isBlank() && emojis.isNotEmpty()
@@ -225,8 +224,7 @@ fun Inline3DEmojiInputField(
     maxLines: Int = 6,
     textFieldTestTag: String? = null
 ) {
-    val context = LocalContext.current
-    val repository = remember { EmojiRepository.getInstance(context) }
+    val repository = rememberAssetCatalogViewModel().emojiRepository
     val normalizedValue = remember(value) { convertTagsToInlineChars(value, repository) }
     val effectivePlaceholder = placeholder.ifEmpty { placeholderText }
     val effectivePlaceholderColor = placeholderColor ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)

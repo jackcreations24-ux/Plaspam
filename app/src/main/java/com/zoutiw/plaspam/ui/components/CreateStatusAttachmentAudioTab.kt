@@ -17,12 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -353,99 +350,18 @@ internal fun CreateStatusAttachmentAudioTab(
                     val isTrackSelected = selectedAudioTrackUri == track.contentUri ||
                         selectedVoiceAudioUri == track.contentUri
                     val isPlayingThisTrack = playingPreviewAudioUri == track.contentUri
-                    Surface(
-                        shape = RoundedCornerShape(13.dp),
-                        color = if (isTrackSelected) {
-                            PlaspamCyanAccent.copy(alpha = 0.16f)
-                        } else {
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+                    CreateStatusAudioTrackRow(
+                        track = track,
+                        isDark = isDark,
+                        isTrackSelected = isTrackSelected,
+                        isPlayingThisTrack = isPlayingThisTrack,
+                        onSelectTrack = {
+                            onToggleTrackSelection(track, isTrackSelected, isPlayingThisTrack)
                         },
-                        border = BorderStroke(
-                            width = if (isTrackSelected) 1.2.dp else 0.8.dp,
-                            color = if (isTrackSelected) PlaspamCyanAccent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(13.dp))
-                            .clickable {
-                                onToggleTrackSelection(track, isTrackSelected, isPlayingThisTrack)
-                            }
-                            .testTag("status_audio_track_row_${track.id}")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clip(CircleShape)
-                                    .clickable { onToggleAudioPreview(track.contentUri) }
-                                    .testTag("status_audio_preview_play_${track.id}"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (isPlayingThisTrack) {
-                                        PlaspamCyanAccent
-                                    } else {
-                                        PlaspamIndigoPrimary.copy(alpha = 0.16f)
-                                    },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = if (isPlayingThisTrack) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                            contentDescription = if (isPlayingThisTrack) "Poz odyo" else "Jwe odyo",
-                                            tint = if (isPlayingThisTrack) Color(0xFF0F172A) else (if (isDark) PlaspamCyanAccent else PlaspamIndigoPrimary),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = track.title,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isTrackSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                        color = if (isTrackSelected) {
-                                            if (isDark) PlaspamCyanAccent else PlaspamIndigoPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        }
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = if (track.durationMs > 0L) {
-                                        "${track.artist} • ${track.formattedDuration}"
-                                    } else {
-                                        track.artist
-                                    },
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            if (isTrackSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = "Chwazi",
-                                    tint = PlaspamCyanAccent,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
+                        onToggleAudioPreview = {
+                            onToggleAudioPreview(track.contentUri)
                         }
-                    }
+                    )
                 }
             }
         } else if (hasAudioPermission) {

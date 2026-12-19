@@ -6,30 +6,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zoutiw.plaspam.data.local.ChatDraftLocalStore
 import com.zoutiw.plaspam.data.local.PlaspamChatStateStore
-import com.zoutiw.plaspam.data.model.BlockedUserRecord
 import com.zoutiw.plaspam.data.model.Comment
 import com.zoutiw.plaspam.data.model.Conversation
 import com.zoutiw.plaspam.data.model.Message
 import com.zoutiw.plaspam.data.model.StatusItem
 import com.zoutiw.plaspam.data.model.User
-import com.zoutiw.plaspam.data.remote.PlaspamContactsAndRecoveryRepository
-import com.zoutiw.plaspam.data.remote.PlaspamFirestoreRepository
-import com.zoutiw.plaspam.data.remote.SavedContactsSnapshotState
-import com.zoutiw.plaspam.data.settings.SettingsManager
+import com.zoutiw.plaspam.messaging.MessagingViewModel
+import com.zoutiw.plaspam.messaging.rememberMessagingViewModel
 import com.zoutiw.plaspam.ui.components.StatusSubmissionPayload
-import com.zoutiw.plaspam.util.DetectedDeviceContact
-import com.zoutiw.plaspam.util.NativeAndroidContactsHelper
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun MessagingScreen(
@@ -68,18 +57,11 @@ fun MessagingScreen(
     onGroupSelectedIdsChange: ((Set<String>) -> Unit)? = null,
     onEditStatus: ((StatusEditPayload) -> Unit)? = null,
     onDeleteStatus: ((String) -> Unit)? = null,
+    messagingViewModel: MessagingViewModel = rememberMessagingViewModel(),
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-    val contactsRepository = remember(context) {
-        runCatching { PlaspamContactsAndRecoveryRepository(context) }.getOrNull()
-    }
-    val moderationRepository = remember(context) {
-        runCatching { PlaspamFirestoreRepository(context) }.getOrNull()
-    }
-    val settingsManager = remember(context) {
-        runCatching { SettingsManager(context) }.getOrNull()
+    LaunchedEffect(currentUser.id) {
+        messagingViewModel.bindUser(currentUser.id)
     }
 
     var internalSubScreen by rememberSaveable(stateSaver = MessagingSubScreenSaver) {
@@ -104,96 +86,19 @@ fun MessagingScreen(
     var deletedLocalContactIds by remember { mutableStateOf(setOf<String>()) }
     var pendingChatLaunchAction by remember { mutableStateOf<PendingChatLaunchAction?>(null) }
     var showBlockedUsersSheet by remember { mutableStateOf(false) }
-    var isRefreshingContacts by remember { mutableStateOf(false) }
-    var detectedDeviceContacts by remember { mutableStateOf<List<DetectedDeviceContact>>(emptyList()) }
-    remember(context) {
-        ChatDraftLocalStore.getDeletedConversationIds(context)
-        true
-    }
-    val deletedConversationIds by ChatDraftLocalStore.deletedConversationIdsFlow.collectAsStateWithLifecycle()
+
+    val deletedConversationIds by messagingViewModel.deletedConversationIds.collectAsStateWithLifecycle()
+    val savedContactsState by messagingViewModel.savedContactsState.collectAsStateWithLifecycle()
+    val submittedReports by messagingViewModel.submittedReports.collectAsStateWithLifecycle()
+    val effectiveBlockedUsers by messagingViewModel.effectiveBlockedUsers.collectAsStateWithLifecycle()
+    val blockedIds by messagingViewModel.blockedIds.collectAsStateWithLifecycle()
+    val isRefreshingContacts by messagingViewModel.isRefreshingContacts.collectAsStateWithLifecycle()
+    val detectedDeviceContacts by messagingViewModel.detectedDeviceContacts.collectAsStateWithLifecycle()
 
     LaunchedEffect(subScreen, currentUser.id) {
-        if ((subScreen == MessagingSubScreen.Contacts || subScreen == MessagingSubScreen.AddContact) &&
-            NativeAndroidContactsHelper.hasReadContactsPermission(context)
-        ) {
-            val scanned = withContext(Dispatchers.IO) {
-                NativeAndroidContactsHelper.scanDeviceContacts(context)
-            }
-            val matched = if (contactsRepository != null && scanned.isNotEmpty()) {
-                runCatching { contactsRepository.matchDeviceContactsWithPlaspam(scanned) }.getOrDefault(scanned)
-            } else {
-                scanned
-            }
-            detectedDeviceContacts = matched
+        if (subScreen == MessagingSubScreen.Contacts || subScreen == MessagingSubScreen.AddContact) {
+            messagingViewModel.scanDeviceContactsIfPermitted()
         }
-    }
-
-    val syncBlockUserToAccount: (User, Boolean) -> Unit = { targetUser, isNowBlocked ->
-        if (isNowBlocked) {
-            settingsManager?.blockUser(
-                BlockedUserRecord(
-                    blockedUid = targetUser.id,
-                    blockedUsername = targetUser.username,
-                    blockedDisplayName = targetUser.name,
-                    blockedAvatarUrl = targetUser.avatarUrl,
-                    reason = "Bloke depi mesajri"
-                )
-            )
-            coroutineScope.launch {
-                moderationRepository?.blockUser(
-                    blockedUid = targetUser.id,
-                    blockedUsername = targetUser.username,
-                    blockedDisplayName = targetUser.name,
-                    blockedAvatarUrl = targetUser.avatarUrl,
-                    reason = "Bloke depi mesajri"
-                )
-            }
-        } else {
-            settingsManager?.unblockUser(targetUser.id)
-            coroutineScope.launch {
-                moderationRepository?.unblockUser(targetUser.id)
-            }
-        }
-    }
-
-    val savedContactsFlow = remember(contactsRepository, currentUser.id) {
-        contactsRepository?.observeSavedContacts(currentUser.id)
-    }
-    val savedContactsState by (savedContactsFlow?.collectAsStateWithLifecycle(
-        initialValue = SavedContactsSnapshotState()
-    ) ?: remember { mutableStateOf(SavedContactsSnapshotState()) })
-
-    val blockedUsersFlow = remember(settingsManager) { settingsManager?.blockedUsers }
-    val localBlockedUsers by (blockedUsersFlow?.collectAsStateWithLifecycle(
-        initialValue = emptyList()
-    ) ?: remember { mutableStateOf(emptyList()) })
-    val submittedReportsFlow = remember(settingsManager) { settingsManager?.submittedReports }
-    val submittedReports by (submittedReportsFlow?.collectAsStateWithLifecycle(
-        initialValue = emptyList()
-    ) ?: remember { mutableStateOf(emptyList()) })
-
-    val cloudBlockedFlow = remember(moderationRepository, currentUser.id) {
-        moderationRepository?.observeBlockedUsers(currentUser.id)
-    }
-    val cloudBlockedUsers by (cloudBlockedFlow?.collectAsStateWithLifecycle(
-        initialValue = emptyList()
-    ) ?: remember { mutableStateOf(emptyList()) })
-
-    val effectiveBlockedUsers = remember(localBlockedUsers, cloudBlockedUsers) {
-        val mappedCloud = cloudBlockedUsers.map { c ->
-            BlockedUserRecord(
-                blockedUid = c.blockedUid,
-                blockedUsername = c.blockedUsername,
-                blockedDisplayName = c.blockedDisplayName,
-                blockedAvatarUrl = c.blockedAvatarUrl,
-                reason = c.reason,
-                blockedAtMs = c.createdAt?.toDate()?.time ?: System.currentTimeMillis()
-            )
-        }
-        (mappedCloud + localBlockedUsers).distinctBy { it.blockedUid }
-    }
-    val blockedIds = remember(effectiveBlockedUsers) {
-        effectiveBlockedUsers.map { it.blockedUid }.toSet()
     }
 
     val cloudContactUsers = remember(savedContactsState.contacts) {
@@ -254,9 +159,9 @@ fun MessagingScreen(
             }
     }
 
-    val readStateVersion = PlaspamChatStateStore.readConversationState.size
+    val readStateVersion = messagingViewModel.readStateVersion()
     val allUnfilteredConversations = remember(conversations, createdConversations.size, readStateVersion) {
-        val base = PlaspamChatStateStore.applyReadState(conversations)
+        val base = messagingViewModel.applyReadState(conversations)
         createdConversations + base.filter { b -> createdConversations.none { it.id == b.id } }
     }
     val allConversations = remember(allUnfilteredConversations, deletedConversationIds) {
@@ -271,10 +176,10 @@ fun MessagingScreen(
         setSubScreen(MessagingSubScreen.Conversations)
         previewAvatarUser = null
         openOrCreateChatForUserHelper(
-            context = context,
             user = user,
             allUnfilteredConversations = allUnfilteredConversations,
             createdConversations = createdConversations,
+            onRestoreDeletedConversation = messagingViewModel::restoreDeletedConversation,
             onEnsureConversation = onEnsureConversation,
             onSelectConversation = onSelectConversation
         )
@@ -301,7 +206,6 @@ fun MessagingScreen(
 
     val forwardMessageToUsers: (List<User>, Message, String, Boolean) -> Unit = { targetUsers, sourceMsg, sourceBgSpec, openSingleTarget ->
         forwardMessageToUsersHelper(
-            context = context,
             currentUser = currentUser,
             activeConversationId = activeConversationId,
             allUnfilteredConversations = allUnfilteredConversations,
@@ -310,6 +214,7 @@ fun MessagingScreen(
             sourceMsg = sourceMsg,
             sourceBgSpec = sourceBgSpec,
             openSingleTarget = openSingleTarget,
+            onRestoreDeletedConversation = messagingViewModel::restoreDeletedConversation,
             onSendMessage = onSendMessage,
             onSelectConversation = onSelectConversation
         )
@@ -317,7 +222,7 @@ fun MessagingScreen(
 
     if (activeConversationId != null) {
         LaunchedEffect(activeConversationId) {
-            PlaspamChatStateStore.markConversationRead(activeConversationId)
+            messagingViewModel.markConversationRead(activeConversationId)
             onMarkConversationRead(activeConversationId)
         }
         val activeConv = allUnfilteredConversations.find { it.id == activeConversationId }
@@ -339,7 +244,7 @@ fun MessagingScreen(
             },
             onRetryMessage = onRetryMessage,
             onMarkRead = {
-                PlaspamChatStateStore.markConversationRead(activeConversationId)
+                messagingViewModel.markConversationRead(activeConversationId)
                 onMarkConversationRead(activeConversationId)
             },
             onAvatarClick = { user -> previewAvatarUser = user },
@@ -352,9 +257,10 @@ fun MessagingScreen(
             personalAutoReplyEnabled = personalAutoReplyEnabled,
             onOpenPersonalAutoReply = onOpenPersonalAutoReply,
             onFollowAuthor = onFollowAuthor,
-            onSyncBlockUserToAccount = syncBlockUserToAccount,
+            onSyncBlockUserToAccount = messagingViewModel::syncBlockUserToAccount,
             pendingLaunchAction = pendingChatLaunchAction,
             onConsumePendingLaunchAction = { pendingChatLaunchAction = null },
+            messagingViewModel = messagingViewModel,
             modifier = modifier
         )
     } else if (subScreen == MessagingSubScreen.Conversations) {
@@ -363,7 +269,7 @@ fun MessagingScreen(
             statuses = statuses,
             currentUser = currentUser,
             onSelectConversation = { convId ->
-                PlaspamChatStateStore.markConversationRead(convId)
+                messagingViewModel.markConversationRead(convId)
                 onMarkConversationRead(convId)
                 onSelectConversation(convId)
             },
@@ -390,11 +296,13 @@ fun MessagingScreen(
             },
             onEditStatus = onEditStatus,
             onDeleteStatus = onDeleteStatus,
+            messagingViewModel = messagingViewModel,
             modifier = modifier
         )
     } else {
         MessagingContactsAndGroupsRouter(
             currentSub = subScreen,
+            messagingViewModel = messagingViewModel,
             mergedPlaspamContacts = mergedPlaspamContacts,
             plaspamContacts = plaspamContacts,
             createdConversations = createdConversations,
@@ -407,19 +315,15 @@ fun MessagingScreen(
             onShareContact = { contactToShare = it },
             blockedUsersCount = effectiveBlockedUsers.size,
             onOpenBlockedUsers = { showBlockedUsersSheet = true },
-            contactsRepository = contactsRepository,
             savedContactsState = savedContactsState,
             isRefreshingContacts = isRefreshingContacts,
-            onSetRefreshingContacts = { isRefreshingContacts = it },
             pendingSyncContactIds = pendingSyncContactIds,
             cloudSyncedContactIds = cloudSyncedContactIds,
             contactPhoneById = contactPhoneById,
             contactDocIdByUserId = contactDocIdByUserId,
             onDeleteLocalContactId = { deletedLocalContactIds = deletedLocalContactIds + it },
             detectedDeviceContacts = detectedDeviceContacts,
-            onUpdateDetectedDeviceContacts = { detectedDeviceContacts = it },
             detectedPhoneContacts = detectedPhoneContacts,
-            coroutineScope = coroutineScope,
             modifier = modifier
         )
     }
@@ -428,6 +332,7 @@ fun MessagingScreen(
         MessagingPreviewAvatarSheet(
             targetUser = targetUser,
             currentUser = currentUser,
+            messagingViewModel = messagingViewModel,
             allUnfilteredConversations = allUnfilteredConversations,
             deletedConversationIds = deletedConversationIds,
             blockedIds = blockedIds,
@@ -436,7 +341,7 @@ fun MessagingScreen(
             onOpenAuthorProfile = onOpenAuthorProfile,
             onOpenOrCreateChatForUser = openOrCreateChatForUser,
             onSetPendingLaunchAction = { pendingChatLaunchAction = it },
-            onSyncBlockUserToAccount = syncBlockUserToAccount,
+            onSyncBlockUserToAccount = messagingViewModel::syncBlockUserToAccount,
             onShareContact = { contactToShare = it },
             onDeleteConversationsForMe = onDeleteConversationsForMe,
             onFollowAuthor = onFollowAuthor
@@ -447,10 +352,8 @@ fun MessagingScreen(
         MessagingBlockedUsersModal(
             effectiveBlockedUsers = effectiveBlockedUsers,
             submittedReports = submittedReports,
-            settingsManager = settingsManager,
-            moderationRepository = moderationRepository,
+            messagingViewModel = messagingViewModel,
             allUnfilteredConversations = allUnfilteredConversations,
-            coroutineScope = coroutineScope,
             onDismiss = { showBlockedUsersSheet = false }
         )
     }
@@ -461,6 +364,7 @@ fun MessagingScreen(
             phoneNum = contactPhoneById[target.id].orEmpty(),
             knownContactUsers = knownContactUsers,
             currentUser = currentUser,
+            messagingViewModel = messagingViewModel,
             allUnfilteredConversations = allUnfilteredConversations,
             createdConversations = createdConversations,
             onEnsureConversation = onEnsureConversation,
